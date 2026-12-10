@@ -1,0 +1,102 @@
+<?php
+
+namespace Tests\Unit\Warehouse;
+
+use App\Models\Part;
+use App\Models\PartKind;
+use App\Warehouse\Import\PartsImporter;
+use Database\Seeders\PartsLibrarySeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+/** Scenario C7 on a small fixture of TR-693's columns (tests/Fixtures/import): dry run, apply, idempotent, the report. */
+final class PartsImporterTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const DIR = __DIR__.'/../../Fixtures/import';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(PartsLibrarySeeder::class);
+    }
+
+    private function import(bool $apply): array
+    {
+        return app(PartsImporter::class)->run(self::DIR, $apply);
+    }
+
+    public function test_a_dry_run_reports_everything_and_writes_nothing(): void
+    {
+        $kinds = PartKind::query()->count();
+        $report = $this->import(false);
+
+        $this->assertSame(['parts.csv' => 10, 'materials.csv' => 2, 'accessories.csv' => 1], $report['files']);
+        $this->assertSame([10, 1, 0], [$report['new'], $report['updated'], $report['unchanged']]);
+        $this->assertSame([['parts.csv', 10], ['parts.csv', 11]], array_map(fn ($e) => [$e['file'], $e['line']], $report['errors']));
+        $this->assertSame(['Tesla Model 3' => 1], $report['unmatched_models']);
+        $this->assertSame(['Body › Sunroof glass'], $report['new_kinds']);
+        $this->assertSame(0, Part::query()->count());
+        $this->assertSame($kinds, PartKind::query()->count());
+    }
+
+    public function test_the_apply_writes_and_a_second_apply_changes_nothing(): void
+    {
+        $this->import(true);
+        $this->assertSame(10, Part::query()->count());
+
+        $again = $this->import(true);
+        $this->assertSame([0, 0, 11], [$again['new'], $again['updated'], $again['unchanged']]);
+        $this->assertSame(10, Part::query()->count());
+        $this->assertSame([], $again['new_kinds']);
+    }
+
+    public function test_rows_sharing_a_code_of_one_brand_are_one_part_fitting_both_models(): void
+    {
+        $this->import(true);
+        $pads = Part::query()->where('oem_code', 'SA2E-3501080')->sole();
+
+        $this->assertSame('BYD', $pads->brand);
+        $this->assertSame(['Han', 'Seal'], $pads->models()->orderBy('name')->pluck('name')->all());
+        $this->assertSame(['SA2E3501080', 'JML1'], $pads->codes()->pluck('code_norm')->all());
+        $this->assertSame('https://example.com/pads.jpg', $pads->image_url);
+        $this->assertSame('Brake pads', $pads->kind->name_en);
+        $this->assertSame('հավաքածու', $pads->unit);
+    }
+
+    public function test_rows_without_codes_are_one_part_per_model_and_models_match_without_asides_or_ev(): void
+    {
+        $this->import(true);
+
+        $this->assertSame(['Seal', 'Yuan Plus'], Part::query()->where('name_en', 'Front bumper')->get()
+            ->map(fn (Part $p) => $p->models()->value('name'))->sort()->values()->all());
+        $oil = Part::query()->where('name_en', 'Reducer oil')->sole();
+        $this->assertSame(['Eado'], $oil->models()->pluck('name')->all());
+        $this->assertSame('լ', $oil->unit);
+    }
+
+    public function test_materials_and_accessories_go_into_their_sections(): void
+    {
+        $this->import(true);
+
+        $this->assertSame('Fluids and materials', Part::query()->where('name_en', 'Brake fluid DOT 4')->sole()->kind->section->name_en);
+        $this->assertSame('Accessories', Part::query()->where('name_en', 'Floor mats')->sole()->kind->section->name_en);
+    }
+
+    public function test_an_unmatched_model_comes_in_without_it_under_its_own_brand(): void
+    {
+        $this->import(true);
+        $hood = Part::query()->where('name_en', 'Hood')->sole();
+
+        $this->assertSame('Tesla', $hood->brand);
+        $this->assertSame(0, $hood->models()->count());
+    }
+
+    public function test_a_missing_file_is_refused(): void
+    {
+        $this->expectException(ValidationException::class);
+        app(PartsImporter::class)->run(sys_get_temp_dir().'/no-such-folder', false);
+    }
+}

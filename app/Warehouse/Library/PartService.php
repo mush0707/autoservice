@@ -80,8 +80,12 @@ final class PartService
         }
         $brand = mb_strtolower(Text::clean((string) $brand));
 
-        return Part::query()
-            ->whereIn('id', PartCode::query()->select('part_id')->where('code_norm', $norm))
+        $ids = PartCode::query()->where('code_norm', $norm)->pluck('part_id')->all();
+        if ($ids === []) {
+            return null;
+        }
+
+        return Part::query()->whereKey($ids)
             ->whereRaw("lower(coalesce(brand, '')) = ?", [$brand])
             ->when($except, fn ($q) => $q->whereKeyNot($except))
             ->orderBy('id')->first();

@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['warehouse_id', 'text', 'text_norm', 'used_count'])]
 class PlaceDescription extends Model
 {
+    protected $attributes = ['used_count' => 0];
+
     protected function casts(): array
     {
         return ['used_count' => 'integer'];

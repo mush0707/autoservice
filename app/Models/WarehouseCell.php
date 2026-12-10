@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['warehouse_id', 'rack_id', 'code', 'full_code', 'is_active'])]
 class WarehouseCell extends Model
 {
+    protected $attributes = ['is_active' => true];
+
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];

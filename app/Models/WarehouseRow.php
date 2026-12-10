@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 #[Fillable(['warehouse_id', 'code', 'name', 'is_active'])]
 class WarehouseRow extends Model
 {
+    protected $attributes = ['is_active' => true];
+
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];

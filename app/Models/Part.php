@@ -14,6 +14,8 @@ class Part extends Model
 {
     public const UNITS = ['հատ', 'լ', 'կգ', 'մ', 'հավաքածու'];
 
+    protected $attributes = ['unit' => 'հատ', 'sale_price' => 0, 'min_stock' => '0.000', 'is_archived' => false];
+
     protected function casts(): array
     {
         return ['sale_price' => 'integer', 'min_stock' => 'decimal:3', 'is_archived' => 'boolean'];

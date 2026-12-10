@@ -1,0 +1,49 @@
+# autoservice — the program hub
+
+The management documents of the car service program **Ավտոսերվիս** (trennity's `autoservice`, `programs.json`): its
+tasks, backlog, review rules and versions. It lives in the same repository as the code (D-PX-973: «մի ռեպոն հերիք է,
+ֆրոնտը թող լինի laravel֊ում եվ inertia-ով բացվի»), so a ticket's code and its task files travel on one branch.
+
+## What the program is
+
+A system for a car service: its warehouse of parts (rows → racks → cells, the parts library, the stock), then its orders,
+its service work and its clients. The owner's first scope is **the warehouse only** (D-PX-966); the database is approved
+in `trennity/analysis/autoservice-warehouse/db.md` (D-PX-967, -968: no stock documents or movements for now), the
+warehouse page's scenarios in `trennity/analysis/autoservice-warehouse/scenarios.md`, its design is drawn in Claude
+Design's project «autoservice» on Tabler (D-PX-970…972). Paths starting with `trennity/` are in
+`/home/mush/projects/zipup-board/trennity/`.
+
+## The pages (today)
+
+| Page | Route | Permission | State |
+|---|---|---|---|
+| Login | `/login` | — (guests only) | built (TR-700): e-mail + password, errors per field, HY / EN, light / dark |
+| Home | `/` | `home.view` | the shell's first page |
+| Warehouse · Orders · Service · Clients | `/warehouse`, `/orders`, `/service`, `/clients` | `<section>.view` | an empty state «Այս բաժինը դեռ պատրաստ չէ» — the warehouse screens are the next tickets (AS-001…) |
+| UI kit | `/ui` | `ui.view` | every kit component in its states — the owner's place to look at the kit |
+
+## The stack
+
+Laravel 13 (PHP 8.3) + PostgreSQL 17; the pages through Inertia 3 + Vue 3 + TypeScript + Vite; Tabler's CSS and icons;
+HY + EN. How to run and test: [../README.md](../README.md); the rules of a code chat: [../CLAUDE.md](../CLAUDE.md).
+
+| Folder | What is in it |
+|---|---|
+| [tasks/](tasks/) | every ticket with a version, one folder each: `tasks/<type>/AS-<nnn>/` (`task.md`, `report.md`, `review.md`, `ledger.json`, sometimes `decisions.md`, `data/`); `<type>` is `features`, `refactoring`, `bugs` or `analysis`. [tasks/README.md](tasks/README.md) is the protocol |
+| [backlog/](backlog/) | tickets with no version yet (`backlog/AS-<nnn>/`) and [BACKLOG.md](backlog/BACKLOG.md) — ideas and bugs found along the way |
+| [review/](review/) | [the review rules](review/README.md): what the reviewer of a ticket reads and checks, for this stack |
+| [versions/](versions/) | [the versions](versions/README.md): none yet; created on the owner's word |
+
+**Origin.** Created on 2026-12-10 by trennity's TR-700, after Poxi's hub (`/home/mush/projects/poxi`, its
+`tasks/README.md`) cut to one repository. Where this hub and Poxi's differ, this hub wins for the car service.
+
+# Index
+
+One line per document of this folder level, with what to read it for. A new document is indexed in the `README.md` of
+its own folder, in the same commit. Task folders are not indexed: a ticket is found by its id
+(`ls -d program/tasks/*/AS-<nnn> program/backlog/AS-<nnn>`).
+
+- [tasks/README.md](tasks/README.md): the protocol — the cycle, the task file, the ticket's header, its working folder, the tests, the review, the ledger, landing. **Read** at the start of every chat.
+- [backlog/BACKLOG.md](backlog/BACKLOG.md): the open backlog rows (`B-`), not approved.
+- [review/README.md](review/README.md): the review rules. **Give** it to the reviewer at a ticket's Review item.
+- [versions/README.md](versions/README.md): how versions are written (none yet).

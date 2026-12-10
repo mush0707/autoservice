@@ -1,0 +1,163 @@
+<script setup lang="ts">
+/** An async search field: debounced, stale answers dropped, a keyboard cursor (↑ ↓ Enter Esc), and the
+ *  «+ Ավելացնել նոր …» row when the typed text is not found (emits `create`). */
+import { computed, onBeforeUnmount, ref, toRef, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { IconSearch, IconX } from '@tabler/icons-vue'
+import { useAutocomplete, type AcItem, type AcSource } from './logic/autocomplete'
+import { useOutside } from './useOutside'
+import TField from './TField.vue'
+
+const props = withDefaults(
+  defineProps<{
+    source: AcSource
+    label?: string
+    hint?: string
+    error?: string
+    placeholder?: string
+    required?: boolean
+    /** Offer «+ Ավելացնել նոր «text»» when the text is not found; pressing it emits `create`. */
+    canCreate?: boolean
+    debounceMs?: number
+    minChars?: number
+    id?: string
+  }>(),
+  { canCreate: false, debounceMs: 250, minChars: 0 },
+)
+const model = defineModel<AcItem | null>({ default: null })
+const emit = defineEmits<{ create: [label: string] }>()
+const { t } = useI18n()
+const uid = props.id ?? useId()
+
+const ac = useAutocomplete({ source: props.source, canCreate: toRef(props, 'canCreate'), debounceMs: props.debounceMs, minChars: props.minChars })
+const text = ref(model.value?.label ?? '')
+watch(model, (m) => {
+  text.value = m?.label ?? ''
+})
+
+const root = ref<HTMLElement | null>(null)
+useOutside(root, ac.open, () => {
+  ac.close()
+  text.value = model.value?.label ?? ''
+})
+
+function onInput(e: Event) {
+  text.value = (e.target as HTMLInputElement).value
+  ac.search(text.value)
+}
+function onFocus() {
+  if (!ac.open.value) ac.search(model.value ? '' : text.value)
+}
+function pickItem(item: AcItem) {
+  model.value = item
+  text.value = item.label
+  ac.close()
+}
+function pickCreate() {
+  const label = ac.query.value.trim()
+  ac.close()
+  emit('create', label)
+}
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    ac.move(e.key === 'ArrowDown' ? 1 : -1)
+  } else if (e.key === 'Enter') {
+    const c = ac.current()
+    if (!c) return
+    e.preventDefault()
+    if (c.kind === 'item') pickItem(c.item)
+    else pickCreate()
+  } else if (e.key === 'Escape' && ac.open.value) {
+    e.preventDefault()
+    ac.close()
+    text.value = model.value?.label ?? ''
+  }
+}
+function clear() {
+  model.value = null
+  text.value = ''
+  ac.search('')
+}
+const activeId = computed(() => (ac.open.value && ac.cursor.value >= 0 ? `${uid}-opt-${ac.cursor.value}` : undefined))
+onBeforeUnmount(ac.dispose)
+defineExpose({ ac })
+</script>
+
+<template>
+  <TField :id="uid" :label="label" :hint="hint" :error="error" :required="required">
+    <div ref="root" class="position-relative">
+      <div class="input-icon">
+        <span class="input-icon-addon"><IconSearch :size="18" stroke-width="1.75" /></span>
+        <input
+          :id="uid"
+          :value="text"
+          type="text"
+          class="form-control"
+          :class="{ 'is-invalid': error, 'pe-5': model }"
+          role="combobox"
+          autocomplete="off"
+          aria-autocomplete="list"
+          :aria-expanded="ac.open.value"
+          :aria-controls="`${uid}-list`"
+          :aria-activedescendant="activeId"
+          :aria-invalid="!!error || undefined"
+          :placeholder="placeholder"
+          @input="onInput"
+          @focus="onFocus"
+          @keydown="onKey"
+        />
+        <button
+          v-if="model"
+          type="button"
+          class="btn btn-icon btn-sm btn-quiet position-absolute top-50 translate-middle-y"
+          style="right: 6px"
+          :aria-label="t('ui.clear')"
+          :title="t('ui.clear')"
+          @click="clear"
+        >
+          <IconX :size="14" />
+        </button>
+      </div>
+      <div v-if="ac.open.value" :id="`${uid}-list`" class="dropdown-menu tb-pop show" role="listbox">
+        <div v-if="ac.loading.value" class="dropdown-item text-secondary" aria-live="polite">{{ t('ui.loading') }}</div>
+        <div v-else-if="ac.error.value" class="dropdown-item text-danger">{{ t('ui.loadError') }}</div>
+        <template v-else>
+          <button
+            v-for="(it, i) in ac.items.value"
+            :id="`${uid}-opt-${i}`"
+            :key="it.value"
+            type="button"
+            role="option"
+            tabindex="-1"
+            class="dropdown-item d-flex flex-column align-items-start"
+            :class="{ 'is-cursor': ac.cursor.value === i, active: model?.value === it.value }"
+            :aria-selected="ac.cursor.value === i"
+            @mousedown.prevent
+            @mouseenter="ac.cursor.value = i"
+            @click="pickItem(it)"
+          >
+            <span>{{ it.label }}</span>
+            <small v-if="it.hint" class="text-secondary">{{ it.hint }}</small>
+          </button>
+          <div v-if="!ac.items.value.length && !ac.createRow.value" class="dropdown-item text-secondary">{{ t('ui.nothingFound') }}</div>
+          <button
+            v-if="ac.createRow.value"
+            :id="`${uid}-opt-${ac.items.value.length}`"
+            type="button"
+            role="option"
+            tabindex="-1"
+            class="dropdown-item tb-create d-flex align-items-center gap-2"
+            :class="{ 'is-cursor': ac.cursor.value === ac.items.value.length }"
+            :aria-selected="ac.cursor.value === ac.items.value.length"
+            @mousedown.prevent
+            @mouseenter="ac.cursor.value = ac.items.value.length"
+            @click="pickCreate"
+          >
+            {{ t('ui.addNew', { q: ac.query.value.trim() }) }}
+          </button>
+        </template>
+      </div>
+    </div>
+  </TField>
+</template>

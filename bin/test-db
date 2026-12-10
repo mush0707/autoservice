@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# The PostgreSQL 17 of this application: the container `tb-pg-test` of trennity-blocks (TR-694) on 127.0.0.1:55432,
+# user tb / password tb, with this application's own databases autoservice_test (phpunit.xml) and autoservice_dev
+# (.env.example). Its data lives in memory (tmpfs): when the container stops, everything is forgotten.
+#
+#   bin/test-db start    start the container when it is not running (the same shape as trennity-blocks' bin/test-db),
+#                        then create the two databases when they are missing (idempotent)
+#   bin/test-db status   say whether it runs and whether the databases are there
+#
+# There is no `stop`: the container is shared with trennity-blocks (stop it there: trennity-blocks/bin/test-db stop).
+# The image: $TB_PG_IMAGE when set; otherwise a PostgreSQL 17 image already on this machine, so nothing is pulled.
+set -euo pipefail
+
+NAME=tb-pg-test
+PORT=55432
+DATABASES=(autoservice_test autoservice_dev)
+
+image() {
+    if [[ -n "${TB_PG_IMAGE:-}" ]]; then echo "$TB_PG_IMAGE"; return; fi
+    local have
+    have=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^postgres:17(\.[0-9]+)?(-alpine)?$' | sort -r | head -1 || true)
+    echo "${have:-postgres:17-alpine}"
+}
+
+running() { [[ "$(docker inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null || true)" == "true" ]]; }
+psql_tb() { docker exec "$NAME" psql -h 127.0.0.1 -U tb -d tb_test -tAc "$1"; }
+
+case "${1:-}" in
+    start)
+        if ! running; then
+            docker rm -f "$NAME" >/dev/null 2>&1 || true
+            img=$(image)
+            echo "starting $NAME ($img) on 127.0.0.1:$PORT"
+            docker run -d --name "$NAME" \
+                -e POSTGRES_USER=tb -e POSTGRES_PASSWORD=tb -e POSTGRES_DB=tb_test \
+                -p "127.0.0.1:$PORT:5432" \
+                --tmpfs /var/lib/postgresql/data:rw,size=512m \
+                --memory 512m \
+                "$img" -c fsync=off -c synchronous_commit=off -c full_page_writes=off >/dev/null
+        fi
+        for _ in $(seq 1 60); do
+            if psql_tb 'select 1' >/dev/null 2>&1; then
+                for db in "${DATABASES[@]}"; do
+                    psql_tb "select 1 from pg_database where datname = '$db'" | grep -q 1 \
+                        || docker exec "$NAME" createdb -h 127.0.0.1 -U tb "$db"
+                done
+                echo "ready: ${DATABASES[*]} on 127.0.0.1:$PORT (user tb)"
+                exit 0
+            fi
+            sleep 1
+        done
+        echo "$NAME did not answer in 60 s — see: docker logs $NAME" >&2
+        exit 1
+        ;;
+    status)
+        if ! running; then echo "$NAME is not running (bin/test-db start)"; exit 1; fi
+        for db in "${DATABASES[@]}"; do
+            if psql_tb "select 1 from pg_database where datname = '$db'" | grep -q 1; then echo "$db: there"; else echo "$db: missing (bin/test-db start)"; fi
+        done
+        ;;
+    *)
+        echo "usage: bin/test-db start|status" >&2
+        exit 2
+        ;;
+esac

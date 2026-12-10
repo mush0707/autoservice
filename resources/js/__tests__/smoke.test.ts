@@ -1,0 +1,138 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { defineComponent, h, reactive } from 'vue'
+import { makeI18n } from '@/test/helpers'
+import type { SharedProps } from '@/types'
+
+// Inertia's page and router stand in for the server: the tests see what Laravel shares (HandleInertiaRequests.php).
+const page = reactive({ url: '/', component: 'Home', props: {} as SharedProps & { errors: Record<string, string> } })
+const visits = vi.hoisted(() => ({ post: [] as { url: string; data?: unknown }[], visit: [] as string[] }))
+
+vi.mock('@inertiajs/vue3', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@inertiajs/vue3')>()
+  const { defineComponent: dc, h: hh } = await import('vue')
+  return {
+    ...real,
+    usePage: () => page,
+    Head: dc({ render: () => null }),
+    Link: dc({ props: { href: String }, setup: (p, { slots, attrs }) => () => hh('a', { ...attrs, href: p.href }, slots.default?.()) }),
+    router: {
+      post: (url: string, data?: unknown) => visits.post.push({ url, data }),
+      visit: (url: string) => visits.visit.push(url),
+    },
+  }
+})
+
+const ADMIN = {
+  id: 1,
+  name: 'Սոս Հարությունյան',
+  email: 'sos.harutyunyan@hotmail.com',
+  roles: [{ key: 'admin', name_hy: 'Ադմինիստրատոր' }],
+  permissions: ['clients.view', 'home.view', 'orders.view', 'service.view', 'ui.view', 'warehouse.view'],
+}
+
+function signIn(url: string, user: SharedProps['auth']['user'] = ADMIN) {
+  page.url = url
+  page.props = { auth: { user }, locale: 'hy', errors: {} }
+}
+
+async function render(component: unknown, locale: 'hy' | 'en' = 'hy', props: Record<string, unknown> = {}) {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const Root = defineComponent({ render: () => h(component as never, props) })
+  const w = mount(Root, { global: { plugins: [pinia, makeI18n(locale)] }, attachTo: document.body })
+  await flushPromises()
+  return w
+}
+
+beforeEach(() => {
+  visits.post.length = 0
+  visits.visit.length = 0
+})
+
+describe('the kit page /ui', () => {
+  for (const locale of ['hy', 'en'] as const) {
+    it(`renders every section in ${locale.toUpperCase()}`, async () => {
+      signIn('/ui')
+      const UiKit = (await import('@/Pages/UiKit.vue')).default
+      const w = await render(UiKit, locale)
+      for (const id of ['buttons', 'fields', 'autocomplete', 'segmented', 'filters', 'table', 'tree', 'badges', 'tabs', 'windows', 'toasts', 'states', 'codes'])
+        expect(w.find(`#${id}`).exists(), id).toBe(true)
+      expect(w.find('table').exists()).toBe(true)
+      expect(w.findAll('.btn-main').length).toBeGreaterThan(0)
+      expect(w.text()).toContain(locale === 'hy' ? 'Պահեստամասի անունը' : 'Part name')
+      w.unmount()
+    })
+  }
+})
+
+describe('the shell (the default layout)', () => {
+  it('draws the five sidebar items and the kit link, the account menu, in Armenian', async () => {
+    signIn('/warehouse')
+    const AppLayout = (await import('@/Layouts/AppLayout.vue')).default
+    const w = await render(AppLayout)
+    const items = w.findAll('#sidebar-menu .nav-link-title').map((x) => x.text())
+    expect(items).toEqual(['Գլխավոր', 'Պահեստ', 'Պատվերներ', 'Տեխսպասարկում', 'Հաճախորդներ', 'UI kit'])
+    expect(w.find('#sidebar-menu .nav-item.active a').attributes('href')).toBe('/warehouse')
+    // on a phone the sidebar is collapsed until the toggler opens it
+    expect(w.get('#sidebar-menu').classes()).not.toContain('show')
+    await w.get('.navbar-toggler').trigger('click')
+    expect(w.get('#sidebar-menu').classes()).toContain('show')
+    expect(w.findAll('[aria-label="Հաշվի ընտրացանկ"]').length).toBe(2)
+    w.unmount()
+  })
+
+  it('shows only the items the person may open', async () => {
+    signIn('/', { ...ADMIN, permissions: ['home.view', 'orders.view'] })
+    const AppLayout = (await import('@/Layouts/AppLayout.vue')).default
+    const w = await render(AppLayout)
+    expect(w.findAll('#sidebar-menu .nav-link-title').map((x) => x.text())).toEqual(['Գլխավոր', 'Պատվերներ'])
+    w.unmount()
+  })
+
+  it('logs out through the server', async () => {
+    signIn('/')
+    const AccountMenu = (await import('@/Layouts/AccountMenu.vue')).default
+    const w = await render(AccountMenu)
+    await w.get('button[aria-haspopup="menu"]').trigger('click')
+    expect(w.text()).toContain('sos.harutyunyan@hotmail.com')
+    expect(w.text()).toContain('Ադմինիստրատոր')
+    await w.get('[role="menuitem"]').trigger('click')
+    expect(visits.post).toEqual([{ url: '/logout', data: undefined }])
+    w.unmount()
+  })
+
+  it('a section page names itself and leads to the kit', async () => {
+    signIn('/orders')
+    const Section = (await import('@/Pages/Section.vue')).default
+    const w = await render(Section, 'en', { section: 'orders' })
+    expect(w.find('.page-title').text()).toBe('Orders')
+    await w.get('.btn').trigger('click')
+    expect(visits.visit).toEqual(['/ui'])
+    w.unmount()
+  })
+})
+
+describe('the login page', () => {
+  it('names an empty field in words before sending anything', async () => {
+    page.url = '/login'
+    page.props = { auth: { user: null }, locale: 'hy', errors: {} }
+    const Login = (await import('@/Pages/Auth/Login.vue')).default
+    const w = await render(Login)
+    await w.get('form').trigger('submit')
+    expect(w.text()).toContain('Գրեք էլ. փոստը')
+    expect(w.text()).toContain('Գրեք գաղտնաբառը')
+    expect(w.find('input[type="email"]').attributes('aria-invalid')).toBe('true')
+    w.unmount()
+  })
+
+  it('shows the error the server sent with the redirect (a switched-off account)', async () => {
+    page.url = '/login'
+    page.props = { auth: { user: null }, locale: 'hy', errors: { email: 'Այս հաշիվն անջատված է։ Դիմեք ադմինիստրատորին։' } }
+    const Login = (await import('@/Pages/Auth/Login.vue')).default
+    const w = await render(Login)
+    expect(w.text()).toContain('Այս հաշիվն անջատված է')
+    w.unmount()
+  })
+})

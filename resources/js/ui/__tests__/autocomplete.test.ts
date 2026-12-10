@@ -1,0 +1,109 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick, ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { useAutocomplete, type AcItem } from '../logic/autocomplete'
+import TAutocomplete from '../TAutocomplete.vue'
+import { mountKit } from '@/test/helpers'
+
+const ITEMS: AcItem[] = ['Autoplus', 'Autodoc', 'Motorline', 'Emex'].map((x) => ({ value: x, label: x }))
+const find = (q: string) => ITEMS.filter((i) => i.label.toLowerCase().includes(q.toLowerCase()))
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
+
+describe('useAutocomplete', () => {
+  it('debounces: typing fast calls the source once with the last text', async () => {
+    const source = vi.fn(async (q: string) => find(q))
+    const ac = useAutocomplete({ source, canCreate: ref(false), debounceMs: 200 })
+    ac.search('a')
+    ac.search('au')
+    ac.search('aut')
+    expect(ac.loading.value).toBe(true)
+    await vi.advanceTimersByTimeAsync(199)
+    expect(source).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    await flushPromises()
+    expect(source).toHaveBeenCalledTimes(1)
+    expect(source.mock.calls[0]![0]).toBe('aut')
+    expect(ac.items.value.map((i) => i.label)).toEqual(['Autoplus', 'Autodoc'])
+    expect(ac.cursor.value).toBe(0)
+  })
+
+  it('drops a stale answer that arrives after a newer one', async () => {
+    const resolvers: Record<string, (v: AcItem[]) => void> = {}
+    const source = (q: string) => new Promise<AcItem[]>((r) => (resolvers[q] = r))
+    const ac = useAutocomplete({ source, canCreate: ref(false), debounceMs: 0 })
+    ac.search('auto')
+    await vi.advanceTimersByTimeAsync(0)
+    ac.search('emex')
+    await vi.advanceTimersByTimeAsync(0)
+    resolvers.emex!(find('emex'))
+    await flushPromises()
+    resolvers.auto!(find('auto'))
+    await flushPromises()
+    expect(ac.items.value.map((i) => i.label)).toEqual(['Emex'])
+    expect(ac.loading.value).toBe(false)
+  })
+
+  it('offers the create row only when the text is not an exact match, and the cursor walks onto it', async () => {
+    const ac = useAutocomplete({ source: async (q) => find(q), canCreate: ref(true), debounceMs: 0 })
+    ac.search('Auto')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+    expect(ac.createRow.value).toBe(true)
+    expect(ac.rowCount.value).toBe(3)
+    ac.move(1)
+    ac.move(1)
+    expect(ac.current()).toEqual({ kind: 'create', label: 'Auto' })
+    ac.move(1)
+    expect(ac.current()).toEqual({ kind: 'item', item: ITEMS[0] })
+    ac.move(-1)
+    expect(ac.current()).toMatchObject({ kind: 'create' })
+
+    ac.search('emex')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+    expect(ac.createRow.value).toBe(false)
+  })
+
+  it('a failing source shows the error, not a stale list', async () => {
+    const ac = useAutocomplete({ source: async () => Promise.reject(new Error('x')), canCreate: ref(true), debounceMs: 0 })
+    ac.search('a')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+    expect(ac.error.value).toBe(true)
+    expect(ac.items.value).toEqual([])
+    expect(ac.current()).toBeNull()
+  })
+})
+
+describe('TAutocomplete', () => {
+  it('↓ and Enter pick an item; Escape closes', async () => {
+    const w = mountKit(TAutocomplete, { props: { source: async (q: string) => find(q), debounceMs: 0, label: 'Supplier' } })
+    const input = w.get('input')
+    await input.setValue('mo')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+    expect(w.findAll('[role="option"]').map((o) => o.text())).toEqual(['Motorline'])
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('update:modelValue')![0]).toEqual([{ value: 'Motorline', label: 'Motorline' }])
+    await nextTick()
+    expect(w.find('[role="listbox"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('the create row says «+ Ավելացնել նոր «…»» and emits create', async () => {
+    const w = mountKit(TAutocomplete, { props: { source: async (q: string) => find(q), debounceMs: 0, canCreate: true } })
+    const input = w.get('input')
+    await input.setValue('Nairi Parts')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+    const create = w.get('.tb-create')
+    expect(create.text()).toBe('+ Ավելացնել նոր «Nairi Parts»')
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    await input.trigger('keydown', { key: 'ArrowUp' })
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('create')![0]).toEqual(['Nairi Parts'])
+    w.unmount()
+  })
+})

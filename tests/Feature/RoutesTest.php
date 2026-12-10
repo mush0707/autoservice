@@ -1,0 +1,56 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Route as Router;
+use Tests\TestCase;
+
+/** Every route but the login, the logout and /up is behind the session and names exactly one key of config/permissions.php. */
+final class RoutesTest extends TestCase
+{
+    private const OPEN = ['login', 'login.store', 'logout'];
+
+    public function test_every_page_is_behind_the_session_and_one_listed_permission(): void
+    {
+        $listed = array_keys(config('permissions'));
+        $checked = 0;
+
+        foreach (Router::getRoutes()->getRoutes() as $route) {
+            /** @var Route $route */
+            if ($route->uri() === 'up' || str_starts_with($route->uri(), 'storage/') || in_array($route->getName(), self::OPEN, true)) {
+                continue;
+            }
+            $middleware = $route->gatherMiddleware();
+            $this->assertContains('auth', $middleware, $route->uri().' is not behind the session');
+            $this->assertContains('active', $middleware, $route->uri().' does not stop a switched-off account');
+            $permissions = array_values(array_filter($middleware, fn ($m) => is_string($m) && str_starts_with($m, 'permission:')));
+            $this->assertCount(1, $permissions, $route->uri().' must name exactly one permission');
+            $this->assertContains(substr($permissions[0], strlen('permission:')), $listed, $route->uri().' names an unlisted permission');
+            $checked++;
+        }
+
+        $this->assertSame(6, $checked);
+    }
+
+    public function test_every_listed_permission_guards_a_route(): void
+    {
+        $used = [];
+        foreach (Router::getRoutes()->getRoutes() as $route) {
+            foreach ($route->gatherMiddleware() as $m) {
+                if (is_string($m) && str_starts_with($m, 'permission:')) {
+                    $used[] = substr($m, strlen('permission:'));
+                }
+            }
+        }
+
+        $this->assertEqualsCanonicalizing(array_keys(config('permissions')), array_unique($used));
+    }
+
+    public function test_there_is_no_json_api(): void
+    {
+        foreach (Router::getRoutes()->getRoutes() as $route) {
+            $this->assertFalse(str_starts_with($route->uri(), 'api'), $route->uri());
+        }
+    }
+}

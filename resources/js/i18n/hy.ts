@@ -65,6 +65,22 @@ export default {
     collapse: 'Փակել',
     stock: { in: 'Առկա է', low: 'Քիչ է մնացել', none: 'Չկա' },
     device: { desktop: 'Մոնիտոր', tablet: 'Պլանշետ', phone: 'Հեռախոս' },
+    filter: {
+      title: 'Ֆիլտրեր',
+      more: 'Այլ ֆիլտրեր',
+      apply: 'Կիրառել',
+      applyCount: 'Կիրառել · {n}',
+      chosen: 'Ընտրված ֆիլտրեր',
+      remove: 'Հանել «{label}»',
+      showMore: 'Ցույց տալ ևս {n}',
+    },
+    guard: {
+      title: 'Չպահպանված փոփոխություններ',
+      text: 'Եթե փակեք, փոփոխությունները չեն պահպանվի։',
+      stay: 'Մնալ',
+      discard: 'Չպահպանել ու փակել',
+      leave: 'Չպահպանել ու դուրս գալ',
+    },
   },
   kit: {
     title: 'UI kit',

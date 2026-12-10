@@ -1,55 +1,43 @@
 import { nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
+import { popLayer, pushLayer, type LayerKind } from './layers'
 
-let openLayers = 0
-const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+/** A coarse pointer (a tablet, a phone): a window does not focus a text field on open, so no keyboard jumps up (B-FORM-4). */
+function coarse(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+}
 
-/** A window over the page: locks the page's scroll, closes on Escape, keeps Tab inside, returns focus on close. */
-export function useLayer(open: Ref<boolean>, panel: Ref<HTMLElement | null>, close: () => void, closeOnEsc: () => boolean = () => true) {
-  let back: HTMLElement | null = null
-  function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape' && closeOnEsc()) {
-      e.stopPropagation()
-      close()
-      return
-    }
-    if (e.key !== 'Tab' || !panel.value) return
-    const items = [...panel.value.querySelectorAll<HTMLElement>(FOCUSABLE)]
-    if (!items.length) return
-    const first = items[0]!
-    const last = items[items.length - 1]!
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault()
-      last.focus()
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault()
-      first.focus()
-    }
-  }
-  function lock(on: boolean) {
-    openLayers = Math.max(0, openLayers + (on ? 1 : -1))
-    document.body.classList.toggle('modal-open', openLayers > 0)
-    document.body.style.overflow = openLayers > 0 ? 'hidden' : ''
-  }
+/**
+ * A window over the page (B-MODAL-6, B-DRAWER-4): registers on the overlay stack (Escape closes only the
+ * uppermost layer, Tab stays inside, the page's scroll is locked), focuses its `[autofocus]` element or itself on
+ * open, and returns focus to the opener on close (B-BASE-14). `canEsc` false keeps it open (a busy confirm).
+ */
+export function useLayer(
+  open: Ref<boolean>,
+  panel: Ref<HTMLElement | null>,
+  close: () => void,
+  canEsc: () => boolean = () => true,
+  kind: LayerKind = 'modal',
+) {
+  let id = 0
   watch(
     open,
     async (o, was) => {
-      if (o) {
-        back = document.activeElement as HTMLElement | null
-        lock(true)
-        document.addEventListener('keydown', onKey)
+      if (o && !id) {
+        id = pushLayer(kind, () => canEsc() && close(), () => panel.value)
         await nextTick()
-        const target = panel.value?.querySelector<HTMLElement>('[autofocus]') ?? panel.value
-        target?.focus()
-      } else if (was) {
-        lock(false)
-        document.removeEventListener('keydown', onKey)
-        back?.focus?.()
+        const auto = panel.value?.querySelector<HTMLElement>('[autofocus]')
+        const isText = auto?.matches('input:not([type=checkbox]):not([type=radio]),textarea,select')
+        const target = auto && !(isText && coarse()) ? auto : panel.value
+        target?.focus({ preventScroll: true })
+      } else if (!o && was && id) {
+        popLayer(id)
+        id = 0
       }
     },
     { immediate: true },
   )
   onBeforeUnmount(() => {
-    if (open.value) lock(false)
-    document.removeEventListener('keydown', onKey)
+    if (id) popLayer(id, { restoreFocus: false })
+    id = 0
   })
 }

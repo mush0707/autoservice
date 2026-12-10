@@ -67,6 +67,22 @@ const en: typeof hy = {
     collapse: 'Collapse',
     stock: { in: 'In stock', low: 'Running low', none: 'Out of stock' },
     device: { desktop: 'Monitor', tablet: 'Tablet', phone: 'Phone' },
+    filter: {
+      title: 'Filters',
+      more: 'More filters',
+      apply: 'Apply',
+      applyCount: 'Apply · {n}',
+      chosen: 'Chosen filters',
+      remove: 'Remove «{label}»',
+      showMore: 'Show {n} more',
+    },
+    guard: {
+      title: 'Unsaved changes',
+      text: 'If you close, the changes will not be saved.',
+      stay: 'Stay',
+      discard: 'Discard and close',
+      leave: 'Discard and leave',
+    },
   },
   kit: {
     title: 'UI kit',

@@ -1,6 +1,11 @@
 <script setup lang="ts">
-/** A destructive confirm: a small centred window (G-UX-19), the danger status line, the consequence in words,
- *  «Չեղարկել» bordered and the destructive action outlined in the danger colour (G-UX-17). */
+/**
+ * A destructive confirm (B-CONFIRM-*): a small centred window (G-UX-19) that names the object in its title or text
+ * («Ջնջե՞լ «A-03-12» բջիջը» — B-CONFIRM-2), the danger status line, «Չեղարկել» bordered and focused (the safe
+ * answer, B-CONFIRM-5), the destructive verb outlined in the danger colour (G-UX-17, B-CONFIRM-4). An outside press
+ * does nothing; Escape means «Չեղարկել»; while the action runs nothing closes it (B-CONFIRM-6, -7). It is the one
+ * layer allowed above a window (B-MODAL-12).
+ */
 import { useI18n } from 'vue-i18n'
 import { IconAlertTriangle } from '@tabler/icons-vue'
 import TModal from './TModal.vue'
@@ -13,7 +18,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <TModal v-model:open="open" :title="title" size="sm" status="danger" :persistent="loading">
+  <TModal v-model:open="open" :title="title" size="sm" status="danger" :persistent="loading" layer="confirm" :close-on-outside="false">
     <div class="text-center py-2">
       <IconAlertTriangle class="text-danger mb-2" :size="40" stroke-width="1.5" aria-hidden="true" />
       <div v-if="text" class="text-secondary">{{ text }}</div>

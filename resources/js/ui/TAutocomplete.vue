@@ -119,45 +119,47 @@ defineExpose({ ac })
           <IconX :size="14" />
         </button>
       </div>
-      <div v-if="ac.open.value" :id="`${uid}-list`" class="dropdown-menu tb-pop show" role="listbox">
-        <div v-if="ac.loading.value" class="dropdown-item text-secondary" aria-live="polite">{{ t('ui.loading') }}</div>
-        <div v-else-if="ac.error.value" class="dropdown-item text-danger">{{ t('ui.loadError') }}</div>
-        <template v-else>
-          <button
-            v-for="(it, i) in ac.items.value"
-            :id="`${uid}-opt-${i}`"
-            :key="it.value"
-            type="button"
-            role="option"
-            tabindex="-1"
-            class="dropdown-item d-flex flex-column align-items-start"
-            :class="{ 'is-cursor': ac.cursor.value === i, active: model?.value === it.value }"
-            :aria-selected="ac.cursor.value === i"
-            @mousedown.prevent
-            @mouseenter="ac.cursor.value = i"
-            @click="pickItem(it)"
-          >
-            <span>{{ it.label }}</span>
-            <small v-if="it.hint" class="text-secondary">{{ it.hint }}</small>
-          </button>
-          <div v-if="!ac.items.value.length && !ac.createRow.value" class="dropdown-item text-secondary">{{ t('ui.nothingFound') }}</div>
-          <button
-            v-if="ac.createRow.value"
-            :id="`${uid}-opt-${ac.items.value.length}`"
-            type="button"
-            role="option"
-            tabindex="-1"
-            class="dropdown-item tb-create d-flex align-items-center gap-2"
-            :class="{ 'is-cursor': ac.cursor.value === ac.items.value.length }"
-            :aria-selected="ac.cursor.value === ac.items.value.length"
-            @mousedown.prevent
-            @mouseenter="ac.cursor.value = ac.items.value.length"
-            @click="pickCreate"
-          >
-            {{ t('ui.addNew', { q: ac.query.value.trim() }) }}
-          </button>
-        </template>
-      </div>
+      <Transition name="tb-pop">
+        <div v-if="ac.open.value" :id="`${uid}-list`" class="dropdown-menu tb-pop show" role="listbox">
+          <div v-if="ac.loading.value" class="dropdown-item text-secondary" aria-live="polite">{{ t('ui.loading') }}</div>
+          <div v-else-if="ac.error.value" class="dropdown-item text-danger">{{ t('ui.loadError') }}</div>
+          <template v-else>
+            <button
+              v-for="(it, i) in ac.items.value"
+              :id="`${uid}-opt-${i}`"
+              :key="it.value"
+              type="button"
+              role="option"
+              tabindex="-1"
+              class="dropdown-item d-flex flex-column align-items-start"
+              :class="{ 'is-cursor': ac.cursor.value === i, active: model?.value === it.value }"
+              :aria-selected="ac.cursor.value === i"
+              @mousedown.prevent
+              @mouseenter="ac.cursor.value = i"
+              @click="pickItem(it)"
+            >
+              <span>{{ it.label }}</span>
+              <small v-if="it.hint" class="text-secondary">{{ it.hint }}</small>
+            </button>
+            <div v-if="!ac.items.value.length && !ac.createRow.value" class="dropdown-item text-secondary">{{ t('ui.nothingFound') }}</div>
+            <button
+              v-if="ac.createRow.value"
+              :id="`${uid}-opt-${ac.items.value.length}`"
+              type="button"
+              role="option"
+              tabindex="-1"
+              class="dropdown-item tb-create d-flex align-items-center gap-2"
+              :class="{ 'is-cursor': ac.cursor.value === ac.items.value.length }"
+              :aria-selected="ac.cursor.value === ac.items.value.length"
+              @mousedown.prevent
+              @mouseenter="ac.cursor.value = ac.items.value.length"
+              @click="pickCreate"
+            >
+              {{ t('ui.addNew', { q: ac.query.value.trim() }) }}
+            </button>
+          </template>
+        </div>
+      </Transition>
     </div>
   </TField>
 </template>

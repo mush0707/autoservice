@@ -81,36 +81,38 @@ async function openList() {
       >
         {{ lbl.text }} <span v-if="lbl.more" class="text-secondary">{{ lbl.more }}</span>
       </button>
-      <div v-if="open" class="dropdown-menu tb-pop show p-0" role="listbox" aria-multiselectable="true">
-        <div class="p-2 border-bottom">
-          <div class="input-icon">
-            <span class="input-icon-addon"><IconSearch :size="16" /></span>
-            <input ref="search" v-model="q" type="search" class="form-control form-control-sm tb-field-text" :placeholder="t('ui.search')" :aria-label="t('ui.search')" />
+      <Transition name="tb-pop">
+        <div v-if="open" class="dropdown-menu tb-pop show p-0" role="listbox" aria-multiselectable="true">
+          <div class="p-2 border-bottom">
+            <div class="input-icon">
+              <span class="input-icon-addon"><IconSearch :size="16" /></span>
+              <input ref="search" v-model="q" type="search" class="form-control form-control-sm tb-field-text" :placeholder="t('ui.search')" :aria-label="t('ui.search')" />
+            </div>
+          </div>
+          <div v-if="!shown.length" class="dropdown-item text-secondary">{{ t('ui.nothingFound') }}</div>
+          <div v-for="g in shown" :key="g.label" role="group" :aria-label="g.label">
+            <label class="dropdown-header d-flex align-items-center gap-2 m-0 py-2">
+              <input
+                class="form-check-input m-0"
+                type="checkbox"
+                :checked="groupState(g) === 'all'"
+                :indeterminate="groupState(g) === 'some'"
+                @change="toggleGroup(g)"
+              />
+              <span class="fw-bold text-body">{{ g.label }}</span>
+              <span class="ms-auto text-secondary tb-num">{{ g.options.length }}</span>
+            </label>
+            <label v-for="o in g.options" :key="o.value" class="dropdown-item d-flex align-items-center gap-2 ps-4" role="option" :aria-selected="model.includes(o.value)">
+              <input class="form-check-input m-0" type="checkbox" :checked="model.includes(o.value)" @change="toggle(o.value)" />
+              <span>{{ o.label }}</span>
+            </label>
+          </div>
+          <div v-if="model.length" class="d-flex align-items-center justify-content-between p-2 border-top">
+            <small class="text-secondary">{{ t('ui.chosen', { n: model.length }) }}</small>
+            <button type="button" class="btn btn-sm btn-quiet" @click="model = []">{{ t('ui.clear') }}</button>
           </div>
         </div>
-        <div v-if="!shown.length" class="dropdown-item text-secondary">{{ t('ui.nothingFound') }}</div>
-        <div v-for="g in shown" :key="g.label" role="group" :aria-label="g.label">
-          <label class="dropdown-header d-flex align-items-center gap-2 m-0 py-2">
-            <input
-              class="form-check-input m-0"
-              type="checkbox"
-              :checked="groupState(g) === 'all'"
-              :indeterminate="groupState(g) === 'some'"
-              @change="toggleGroup(g)"
-            />
-            <span class="fw-bold text-body">{{ g.label }}</span>
-            <span class="ms-auto text-secondary tb-num">{{ g.options.length }}</span>
-          </label>
-          <label v-for="o in g.options" :key="o.value" class="dropdown-item d-flex align-items-center gap-2 ps-4" role="option" :aria-selected="model.includes(o.value)">
-            <input class="form-check-input m-0" type="checkbox" :checked="model.includes(o.value)" @change="toggle(o.value)" />
-            <span>{{ o.label }}</span>
-          </label>
-        </div>
-        <div v-if="model.length" class="d-flex align-items-center justify-content-between p-2 border-top">
-          <small class="text-secondary">{{ t('ui.chosen', { n: model.length }) }}</small>
-          <button type="button" class="btn btn-sm btn-quiet" @click="model = []">{{ t('ui.clear') }}</button>
-        </div>
-      </div>
+      </Transition>
     </div>
   </TField>
 </template>

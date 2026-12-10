@@ -1,7 +1,9 @@
 <script setup lang="ts">
-/** Tabler's tabs; ← → move between tabs. The panel is the default slot. */
+/** Tabler's tabs (B-TABS-*); ← → / Home / End move between tabs. The panel is the default slot: its new content fades
+ *  in 4 px (--motion-base), the old one leaves at once — never a slide between tabs (B-TABS-10). A tab presses with a tint. */
 import { nextTick, ref, useId } from 'vue'
 import { moveChoice } from './logic/segmented'
+import { vPress } from './press'
 
 export interface TabItem { key: string; label: string; count?: number; disabled?: boolean }
 const props = defineProps<{ tabs: TabItem[]; label: string }>()
@@ -25,6 +27,7 @@ function onKey(e: KeyboardEvent) {
       <li v-for="tab in tabs" :key="tab.key" class="nav-item" role="presentation">
         <button
           :id="`${uid}-tab-${tab.key}`"
+          v-press.tint
           type="button"
           role="tab"
           class="nav-link"
@@ -42,7 +45,9 @@ function onKey(e: KeyboardEvent) {
       </li>
     </ul>
     <div :id="`${uid}-panel`" role="tabpanel" :aria-labelledby="`${uid}-tab-${model}`" class="pt-3">
-      <slot :active="model" />
+      <Transition name="tb-swap" mode="out-in">
+        <div :key="model"><slot :active="model" /></div>
+      </Transition>
     </div>
   </div>
 </template>

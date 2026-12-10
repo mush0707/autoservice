@@ -1,0 +1,365 @@
+/*
+ * The motion law (program/design/behaviours.md § Tokens): the only durations, easings, distances and scales a page
+ * may use. resources/js/ui/motion.ts holds the same numbers for the few timings that live in script; the test
+ * resources/js/ui/__tests__/law.test.ts keeps the three in step. Never `transition: all` (B-MOTION-17).
+ */
+
+:root {
+  /* Durations (B-MOTION-2) */
+  --motion-instant: 0ms;
+  --motion-press: 80ms;
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 220ms;
+  --motion-settle: 300ms;
+  /* Repeating indicators only (B-MOTION-13) */
+  --motion-spin: 800ms;
+  --motion-pulse: 1600ms;
+  /* Delays and holds — never a transition's duration (B-MOTION-2) */
+  --delay-navigation: 150ms;
+  --delay-tooltip: 500ms;
+  --delay-loading: 200ms;
+  --hold-highlight: 2000ms;
+  /* Easings (B-MOTION-3): no spring, no bounce, no overshoot */
+  --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-linear: linear;
+  /* Distances and scales (B-MOTION-4) */
+  --distance-xs: 4px;
+  --distance-sm: 8px;
+  --distance-md: 16px;
+  --distance-lg: 24px;
+  --scale-press: 0.97;
+  --scale-modal: 0.98;
+  /* Tints (B-HOVER-2, B-FEEDBACK-2): theme-relative mixes, never a fixed black overlay */
+  --tint-hover: color-mix(in srgb, var(--tblr-body-color) 4%, transparent);
+  --tint-press: color-mix(in srgb, var(--tblr-body-color) 8%, transparent);
+  --tint-row-hover: color-mix(in srgb, var(--tblr-primary) 5%, transparent);
+  --tint-row-press: color-mix(in srgb, var(--tblr-primary) 14%, transparent);
+  --tint-selected: color-mix(in srgb, var(--tblr-primary) 10%, transparent);
+  --tint-success: color-mix(in srgb, var(--tblr-success) 14%, transparent);
+  --focus-ring: 0 0 0 2px var(--tblr-bg-surface), 0 0 0 4px var(--tblr-primary);
+}
+
+/* B-MOTION-12: reduced motion — every duration is zero, nothing slides or scales; colours and states stay. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-press: 0ms;
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-settle: 0ms;
+    --delay-navigation: 0ms;
+    --distance-xs: 0px;
+    --distance-sm: 0px;
+    --distance-md: 0px;
+    --distance-lg: 0px;
+    --scale-press: 1;
+    --scale-modal: 1;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Tabler's own transitions, overridden centrally (B-ARCH-2): one motion per element, ours ───────────── */
+.btn,
+.form-control,
+.form-select,
+.form-check-input,
+.nav-link,
+.page-link,
+.dropdown-item {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-standard);
+}
+
+/* ── Press (B-PRESS-*): v-press scales the surface, v-press.tint tints it ─────────────────────────────── */
+.tb-press {
+  transform-origin: center;
+  transition-property: transform, color, background-color, border-color, box-shadow;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-standard);
+}
+.tb-press.is-pressed {
+  transform: scale(var(--scale-press));
+  transition-duration: var(--motion-press);
+}
+.tb-press-tint {
+  transition-property: background-color, color;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-standard);
+}
+.tb-press-tint.is-pressed,
+tr.tb-press-tint.is-pressed > td {
+  background-color: var(--tint-row-press) !important;
+  transition-duration: var(--motion-press);
+}
+
+/* ── Hover: a fine pointer on a desktop only, colour only (B-HOVER-1…3) ────────────────────────────────── */
+@media (hover: hover) and (pointer: fine) {
+  .tb-press-tint:not(.is-pressed):hover,
+  tr.tb-press-tint:not(.is-pressed):hover > td {
+    background-color: var(--tint-row-hover);
+  }
+}
+
+/* ── Focus (B-FOCUS-*): a 2 px ring with a 2 px offset, instant, never clipped by a press ─────────────── */
+.tb-press:focus-visible,
+.tb-press-tint:focus-visible,
+.tb-focus:focus-visible {
+  outline: 2px solid var(--tblr-primary);
+  outline-offset: 2px;
+  transition-property: transform, background-color, color;
+}
+
+/* ── Transitions: Vue <Transition name="…"> classes, one per kind of surface ──────────────────────────── */
+
+/* A popover: dropdown, menu, autocomplete list, tooltip (B-FILTER-*, B-ROWACT-*, B-AUTO-*) */
+.tb-pop-enter-active {
+  transition: opacity var(--motion-fast) var(--ease-enter), transform var(--motion-fast) var(--ease-enter);
+}
+.tb-pop-leave-active {
+  transition: opacity var(--motion-fast) var(--ease-exit), transform var(--motion-fast) var(--ease-exit);
+}
+.tb-pop-enter-from,
+.tb-pop-leave-to {
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--distance-xs)));
+}
+
+/* A centred modal and its backdrop, concurrently (B-MODAL-14…16) */
+.tb-modal-enter-active {
+  transition: opacity var(--motion-slow) var(--ease-enter);
+}
+.tb-modal-enter-active .modal-dialog {
+  transition: transform var(--motion-slow) var(--ease-enter);
+}
+.tb-modal-leave-active {
+  transition: opacity var(--motion-fast) var(--ease-exit);
+}
+.tb-modal-leave-active .modal-dialog {
+  transition: transform var(--motion-fast) var(--ease-exit);
+}
+.tb-modal-enter-from,
+.tb-modal-leave-to {
+  opacity: 0;
+}
+.tb-modal-enter-from .modal-dialog,
+.tb-modal-leave-to .modal-dialog {
+  transform: scale(var(--scale-modal));
+}
+.tb-fade-enter-active {
+  transition: opacity var(--motion-base) var(--ease-standard);
+}
+.tb-fade-leave-active {
+  transition: opacity var(--motion-fast) var(--ease-exit);
+}
+.tb-fade-enter-from,
+.tb-fade-leave-to {
+  opacity: 0;
+}
+
+/* A window's layer: fixed over the viewport, so a fading or sliding window never drops under the bars (B-LAYER-1) */
+.tb-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+}
+.tb-layer-confirm {
+  z-index: 1070;
+}
+
+/* A side panel from the end: 24 px and a fade, never across the whole screen; the backdrop fades with it (B-DRAWER-9) */
+.tb-side-enter-active .offcanvas,
+.tb-sheet-enter-active .tb-sheet {
+  transition: opacity var(--motion-slow) var(--ease-enter), transform var(--motion-slow) var(--ease-enter);
+}
+.tb-side-leave-active .offcanvas,
+.tb-sheet-leave-active .tb-sheet {
+  transition: opacity var(--motion-fast) var(--ease-exit), transform var(--motion-fast) var(--ease-exit);
+}
+.tb-side-enter-active .offcanvas-backdrop,
+.tb-sheet-enter-active .offcanvas-backdrop {
+  transition: opacity var(--motion-slow) var(--ease-standard);
+}
+.tb-side-leave-active .offcanvas-backdrop,
+.tb-sheet-leave-active .offcanvas-backdrop {
+  transition: opacity var(--motion-fast) var(--ease-standard);
+}
+.tb-side-enter-from .offcanvas,
+.tb-side-leave-to .offcanvas {
+  opacity: 0;
+  transform: translateX(var(--distance-lg)) !important;
+}
+/* The phone filter sheet and every full-height phone surface: from the bottom (B-FILTER-51, B-DRAWER-10) */
+.tb-sheet-enter-from .tb-sheet,
+.tb-sheet-leave-to .tb-sheet {
+  opacity: 0;
+  transform: translateY(var(--distance-lg));
+}
+.tb-side-enter-from .offcanvas-backdrop,
+.tb-side-leave-to .offcanvas-backdrop,
+.tb-sheet-enter-from .offcanvas-backdrop,
+.tb-sheet-leave-to .offcanvas-backdrop {
+  opacity: 0;
+}
+/* Tabler's own offcanvas / modal transitions are off: ours run instead (B-ARCH-2) */
+.tb-layer .offcanvas,
+.tb-layer .modal,
+.tb-layer .modal-dialog {
+  transition-property: none;
+}
+.tb-side-enter-active .offcanvas,
+.tb-side-leave-active .offcanvas {
+  transition-property: opacity, transform;
+}
+.tb-modal-enter-active .modal-dialog,
+.tb-modal-leave-active .modal-dialog {
+  transition-property: transform;
+}
+
+/* A toast: up 16 px in, down 8 px out; the others move to their new place (B-TOAST-10, -11) */
+.tb-toast-enter-active {
+  transition: opacity var(--motion-base) var(--ease-enter), transform var(--motion-base) var(--ease-enter);
+}
+.tb-toast-leave-active {
+  transition: opacity var(--motion-fast) var(--ease-exit), transform var(--motion-fast) var(--ease-exit);
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+.tb-toast-enter-from {
+  opacity: 0;
+  transform: translateY(var(--distance-md));
+}
+.tb-toast-leave-to {
+  opacity: 0;
+  transform: translateY(var(--distance-sm));
+}
+.tb-toast-move {
+  transition: transform var(--motion-base) var(--ease-standard);
+}
+
+/* Local content: tabs' panel, a picker's body, skeleton → content, a conditional section (B-TABS-10, B-STATE-13) */
+.tb-swap-enter-active {
+  transition: opacity var(--motion-base) var(--ease-enter), transform var(--motion-base) var(--ease-enter);
+}
+.tb-swap-leave-active {
+  transition: none;
+}
+.tb-swap-enter-from {
+  opacity: 0;
+  transform: translateY(var(--distance-xs));
+}
+.tb-swap-leave-to {
+  opacity: 0;
+}
+
+/* A chip, a selected value, an inline error: a fade, no scale (B-FILTER-49, B-FIELD-11) */
+.tb-chip-enter-active {
+  transition: opacity var(--motion-fast) var(--ease-enter);
+}
+.tb-chip-leave-active {
+  transition: opacity var(--motion-fast) var(--ease-exit);
+}
+.tb-chip-enter-from,
+.tb-chip-leave-to {
+  opacity: 0;
+}
+
+/* A row created or removed by the person (not by a search / filter / page change): a fade (B-ROW-10, -11) */
+.tb-row-enter-active {
+  transition: opacity var(--motion-base) var(--ease-enter);
+}
+.tb-row-leave-active {
+  transition: opacity var(--motion-fast) var(--ease-exit);
+}
+.tb-row-enter-from,
+.tb-row-leave-to {
+  opacity: 0;
+}
+
+/* A selection bar (B-BULK-13) */
+.tb-bar-enter-active {
+  transition: opacity var(--motion-base) var(--ease-enter), transform var(--motion-base) var(--ease-enter);
+}
+.tb-bar-leave-active {
+  transition: opacity var(--motion-fast) var(--ease-exit), transform var(--motion-fast) var(--ease-exit);
+}
+.tb-bar-enter-from,
+.tb-bar-leave-to {
+  opacity: 0;
+  transform: translateY(var(--distance-sm));
+}
+
+/* A small tree branch fades into its final space; never its height (B-TREE-10, -14) */
+.tb-branch-enter-active {
+  transition: opacity var(--motion-base) var(--ease-enter), transform var(--motion-base) var(--ease-enter);
+}
+.tb-branch-leave-active {
+  transition: opacity var(--motion-fast) var(--ease-exit);
+}
+.tb-branch-enter-from {
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--distance-xs)));
+}
+.tb-branch-leave-to {
+  opacity: 0;
+}
+
+/* The page's content region on its first entry only (B-PAGE-8); never on Back or a partial reload */
+.tb-page-enter {
+  animation: tb-page-in var(--motion-base) var(--ease-enter) both;
+}
+@keyframes tb-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-xs));
+  }
+}
+
+/* ── Feedback (B-FEEDBACK-*): the success highlight of a just-changed row / value ───────────────────────── */
+.tb-flash,
+tr.tb-flash > td {
+  background-color: var(--tint-success) !important;
+  transition: none;
+}
+.tb-flash-out,
+tr.tb-flash-out > td {
+  transition: background-color var(--motion-settle) var(--ease-standard);
+}
+
+/* ── Skeleton: a slow soft pulse, three cycles, then still; none under reduced motion (B-STATE-5) ─────── */
+.tb-skeleton .placeholder {
+  animation: tb-pulse var(--motion-pulse) var(--ease-standard) 3;
+}
+.placeholder-glow .placeholder {
+  /* Tabler's own glow loops for ever; ours stops (B-MOTION-13). */
+  animation-iteration-count: 3;
+}
+@keyframes tb-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-skeleton .placeholder,
+  .placeholder-glow .placeholder {
+    animation: none;
+  }
+  .btn-loading::after,
+  .spinner-border {
+    animation-duration: 0s !important;
+  }
+}
+
+/* ── Chevrons: a disclosure turns 90° (tree) or 180° (dropdown) in --motion-base (B-TREE-12) ───────────── */
+.tb-chevron {
+  transition: transform var(--motion-base) var(--ease-standard);
+}
+.tb-chevron.is-open {
+  transform: rotate(180deg);
+}

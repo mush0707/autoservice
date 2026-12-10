@@ -19,7 +19,8 @@ Design's project «autoservice» on Tabler (D-PX-970…972). Paths starting with
 |---|---|---|---|
 | Login | `/login` | — (guests only) | built (TR-700): e-mail + password, errors per field, HY / EN, light / dark |
 | Home | `/` | `home.view` | the shell's first page |
-| Warehouse · Orders · Service · Clients | `/warehouse`, `/orders`, `/service`, `/clients` | `<section>.view` | an empty state «Այս բաժինը դեռ պատրաստ չէ» — the warehouse screens are the next tickets (AS-001…) |
+| Warehouse | `/warehouse`, `/warehouse/places`, `/warehouse/low-stock`, `/warehouse/parts/{part}` | `warehouse.view` (actions: `warehouse.structure.manage`, `.parts.manage`, `.parts.import`, `.stock.receive`, `.stock.adjust`, `.stock.move`) | the server built (AS-002): the Inertia props `Warehouse/Parts`, `Places`, `LowStock`, `Part`, the actions, three JSON lookups — the screens are TR-703's ticket |
+| Orders · Service · Clients | `/orders`, `/service`, `/clients` | `<section>.view` | an empty state «Այս բաժինը դեռ պատրաստ չէ» |
 | UI kit | `/ui` | `ui.view` | every kit component in its states — the owner's place to look at the kit |
 
 ## The stack

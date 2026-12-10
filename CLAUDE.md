@@ -8,7 +8,8 @@ write code, comments and the hub's files in English.
 ## The stack
 
 Laravel 13 (PHP 8.3 platform), PostgreSQL 17, Inertia 3 + Vue 3 + TypeScript + Vite, Pinia, vue-i18n (HY default, EN),
-`@tabler/core` CSS + `@tabler/icons-vue`. No other UI library, no Tailwind, no Bootstrap JS, no JSON API for the pages.
+`@tabler/core` CSS + `@tabler/icons-vue`. No other UI library, no Tailwind, no Bootstrap JS, no JSON API for the pages (the exception: the warehouse's three lookups — the places' autocomplete, the part search,
+the cell search — that a page fetches while a person types, AS-002).
 What is where: [README.md](README.md).
 
 ## Run and test

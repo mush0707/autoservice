@@ -10,7 +10,7 @@ remote, nothing pushed.
 |---|---|
 | Server | Laravel 13 on the PHP 8.3 platform (`composer.json` `config.platform.php` 8.3.0; the machine runs 8.5) |
 | Database | PostgreSQL 17 — locally the container `tb-pg-test` of trennity-blocks (`bin/test-db`): `autoservice_dev`, `autoservice_test` |
-| Pages | Inertia 3 (`inertiajs/inertia-laravel`, `@inertiajs/vue3`): a controller answers `Inertia::render('<Page>')`; no JSON API, no separate front |
+| Pages | Inertia 3 (`inertiajs/inertia-laravel`, `@inertiajs/vue3`): a controller answers `Inertia::render('<Page>')`; no JSON API (only the warehouse's three lookups a page fetches while a person types), no separate front |
 | Front | Vue 3, TypeScript, Vite 7 (`laravel-vite-plugin`), Pinia (theme, toasts), vue-i18n (HY default, EN) |
 | Look | `@tabler/core` (CSS only, no Bootstrap JS), `@tabler/icons-vue`; our rules on top (`resources/css/app.css`) |
 | Tests | PHPUnit feature tests on PostgreSQL; Vitest + @vue/test-utils + happy-dom |
@@ -23,7 +23,10 @@ Needs PHP ≥ 8.3 with `pdo_pgsql`, Composer, Node 20+ and Docker.
 bin/test-db start                  # the container tb-pg-test (127.0.0.1:55432) + the databases autoservice_dev, autoservice_test
 composer install
 cp .env.example .env && php artisan key:generate
-php artisan migrate --seed         # the access tables and the account sos.harutyunyan@hotmail.com / password
+php artisan migrate --seed         # the access tables, the account sos.harutyunyan@hotmail.com / password, the warehouse's
+                                   # places (rows A, B; racks 01–03; cells 01–06) and the parts library's sections, kinds, cars
+php artisan as:import-parts        # TR-693's parts / materials / accessories: a dry run with its report…
+php artisan as:import-parts --apply   # …then the import (idempotent; the folder: WAREHOUSE_IMPORT_DIR or config/warehouse.php)
 npm install && npm run build       # or `npm run dev` beside the server for hot reload
 php artisan serve                  # http://127.0.0.1:8000 → the login → the shell → /ui (the kit)
 ```
@@ -44,8 +47,16 @@ npm run build                            # vue-tsc + vite build, must stay clean
 app/Http/Controllers/        Auth/LoginController (the session login), PageController (the pages)
 app/Http/Middleware/         HandleInertiaRequests (shared props), RequirePermission (`permission:<key>`), EnsureActive, SetLocale
 app/Access/AccessSync.php    config/permissions.php → the permissions table, all given to the role admin
+app/Warehouse/               the warehouse's rules (AS-002): Structure (rows → racks → cells, KKTK's repaired), Places (the
+                             descriptions' library), Library (parts, codes per brand, the search, the seed Catalogue),
+                             Stock (put / set / move, totals, low stock), Import (as:import-parts); Text, Quantity, Refusal
+app/Http/Controllers/Warehouse/  the warehouse's pages, actions (back with `flash`) and lookups; Requests/Warehouse their forms
+app/Console/Commands/        as:import-parts
 config/permissions.php       every permission key a route names
 routes/web.php               every page; the login is the only route without a permission
+config/warehouse.php         the import's folder (WAREHOUSE_IMPORT_DIR)
+database/seeders/            DatabaseSeeder → WarehouseSeeder, PartsLibrarySeeder (idempotent)
+tests/Unit/Warehouse/        the warehouse's rules; tests/Feature/Warehouse/ its routes; tests/Fixtures/import a small CSV set
 resources/views/app.blade.php  the one HTML page Inertia mounts into
 resources/js/app.ts          createInertiaApp: the pages, the default layout, Pinia, i18n
 resources/js/Pages/          the Inertia pages (Auth/Login, Home, Section, UiKit)
@@ -65,3 +76,27 @@ The seeded account **sos.harutyunyan@hotmail.com / `password`** — change it be
 
 Carried over from `/home/mush/projects/trennity-blocks` (TR-694's access at `c666dd4`, TR-699's kit and shell at
 `1fce88c`) by TR-700; trennity-blocks itself is untouched.
+
+## The warehouse (AS-002)
+
+The server of the warehouse page (scenarios `trennity/analysis/autoservice-warehouse/scenarios.md` A1–D5, the tables of
+`db.md` §§ 2–4 without the documents, D-PX-968). Its screens are TR-703's.
+
+| Inertia page | Route | Props |
+|---|---|---|
+| `Warehouse/Parts` | `GET /warehouse?q=&section=&kind=&model=&archived=` | `filters`, `parts` (25 a page: names, codes, models, `total`, `low`), `sections` → `kinds`, `makes` → `models`, `units`, `codeTypes`, `lowStockCount` |
+| `Warehouse/Places` | `GET /warehouse/places?cell=&description=` | `warehouse`, `tree` (rows → racks → cells with `parts`, a cell with `quantity`), `descriptions` (with `parts`), `openCell`, `openDescription`, `lowStockCount` |
+| `Warehouse/LowStock` | `GET /warehouse/low-stock` | `parts` (below their minimum, the furthest first: `total`, `min_stock`, `short`), `lowStockCount` |
+| `Warehouse/Part` | `GET /warehouse/parts/{part}` | `part` (its fields, `codes` besides the OEM one, `model_ids`, `total`), `places` (each with its quantity), the library's lists |
+
+An action (`POST` / `PUT` / `DELETE` under `/warehouse/…`, `php artisan route:list --path=warehouse`) answers back to
+the page with the shared prop `flash` (`type`, `message`, and what it made: `id`, the cells `created` / `skipped`, the
+import's `report`); a refusal lands on its field as a validation error, in HY or EN. The JSON lookups:
+`/warehouse/lookup/descriptions?q=` (10, prefix first, the most used first), `/warehouse/lookup/parts?q=` (20, by name or
+any code), `/warehouse/lookup/cells?q=` (20 usable cells, «a0312» finds A-03-12).
+
+The rules: a row, a rack or a cell is switched off, never deleted, and not while stock lies there (the reason counts the
+cells and positions); a code change that would relabel stock is refused; a code is unique among the parts of one brand
+(the refusal names the holder); a part is archived, and deleted only while it lies nowhere; quantities are thousandths
+in integers (`App\Warehouse\Quantity`), never below zero, every change in one transaction; a description is the same
+place whatever its case or spaces.

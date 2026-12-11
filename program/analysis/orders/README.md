@@ -7,7 +7,7 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
 | 1 | The request | written 2026-12-11 | D-AS-4 in [../../decisions.md](../../decisions.md) |
 | 2 | Design examples found + ChatGPT's advice | **for the owner's pick** — AS-005, 2026-12-11: 12 examples; recommended Cin7 Core (the order, the invoice, «Remaining» and re-ordering) and Zoho Inventory (the list, receiving); ChatGPT asked on D-AS-6 | the private artifact https://claude.ai/artifact/GYzuaFb6VNiL2VMWCy9CXj; open [gallery/index.html](gallery/index.html) from the file to see the pictures (built by `gallery/build.py` from `gallery/src/`) |
 | 3 | The data | **the standard received** (D-AS-9, 2026-12-11): the PO contract (the invoice) and the DPL (kept with it); the questions below wait for the owner | [data/](data/), § The invoice's standard |
-| 4 | The database | after 3's answers | `db.md` |
+| 4 | The database | after 3's answers (Q6, Q7) and the warehouse's codes ([../warehouse/codes.md](../warehouse/codes.md)) | `db.md` |
 | 5 | The scenarios | after 4 | `scenarios.md` |
 | 6 | The design | after 5 | `program/design/prompts/orders.md` |
 | 7–10 | Behaviours, tickets, land, record | — | — |
@@ -82,3 +82,32 @@ and the amount in USD; from `PO` the contract no, the PO no, the date, the total
    the part later.
 5. **The DPL.** One DPL file per order, uploaded beside the invoice (any status from «pickup»), downloadable, not read.
    *Recommended* as said.
+
+**The answers (D-AS-10, verbatim in [../../decisions.md](../../decisions.md)):**
+1. **One invoice may confirm several orders** — its rows carry their order numbers (replaces D-AS-6 (3)). Scenario 1's
+   order names its **supplier**; the suppliers' list is managed (a new small block of the page).
+2. The contract was sent to show the standard.
+3. A part never lacks a code; its code changes over time with a history like the price — a warehouse change, analysed in
+   [../warehouse/codes.md](../warehouse/codes.md).
+4. The invoice's unit price **and currency** are kept per line; more later.
+5. He asks what the DPL is — answered in the chat (below), with a new reading for his correction.
+
+### The planner's new reading of the two files (the owner corrects)
+
+- **The PO contract** is the supplier's confirmation of **one** of our orders: its `Contract No` (shape `2612…MS…ED`) is
+  the supplier's order number entered at step 2 («active»); its `PART_LIST` holds the quantities and prices the supplier
+  accepted.
+- **The DPL** (Detailed Packing List) is the shipment's list — what is physically in the boxes: per box, the part no, the
+  quantity, the FOB price, weights and sizes, and **`ORDER NO` per row** (the same shape as `Contract No`). It is the file
+  that carries several orders in one shipment — so the document of step 3 (one invoice / shipment over several orders) has
+  the DPL's shape (a commercial invoice usually has the same rows without the weights).
+- Hence: step 3 uploads the shipment's document; each row goes to the order whose supplier number equals its `ORDER NO`;
+  a row whose order is not ours (or not «active») is refused or shown apart.
+
+### Questions (asked 2026-12-11)
+
+6. **Which file is read at step 3?** The document whose rows carry `ORDER NO` — the DPL itself, or a Commercial Invoice
+   of the same rows (then send a sample). *Recommended:* the DPL's shape is read (part no, qty, unit price, currency from
+   the header «USD», `ORDER NO`); the PO contract is kept with its order as a file.
+7. **The supplier.** Its fields: *recommended* — name, country, contact (phone, e-mail), a note; active / archived; no
+   bank details for now.

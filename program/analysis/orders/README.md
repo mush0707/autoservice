@@ -11,7 +11,7 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
 | 5 | The scenarios | **approved** (D-AS-13, 2026-12-11) | [scenarios.md](scenarios.md) |
 | 6 | The design | **approved** (D-AS-14, 2026-12-12) | the artifact https://claude.ai/artifact/VoU38NbgxTbjqpgL2F3oRi; the prompt [../../design/prompts/orders.md](../../design/prompts/orders.md) |
 | 7 | The behaviours | in AS-009 (the law amended with the screens) | `program/design/behaviours.md` |
-| 8 | The tickets | AS-008 (the server, D-AS-15's reader) → AS-009 (the screens to the design) | `program/tasks/features/` |
+| 8 | The tickets | AS-008 (the server, D-AS-15's reader) — **built 2026-12-12** → AS-009 (the screens to the design) | `program/tasks/features/` |
 | 9–10 | Land, run, the record | — | `build-steps.md` |
 
 ## The planner's readings (the owner corrects)

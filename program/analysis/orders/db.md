@@ -3,7 +3,9 @@
 On D-AS-4, D-AS-6, D-AS-9…11. PostgreSQL 17, as the warehouse (`trennity/analysis/autoservice-warehouse/db.md`): money in
 whole units of its currency (drams; a foreign price in its **minor units**, cents, with its currency), quantities
 `numeric(12,3)`, every table with `created_at` / `updated_at` unless it says «never edited», every write of several rows
-in one transaction. **Status: approved 2026-12-11 (D-AS-12)** — Q1–Q3 (a), Q4 as the owner changed it (below).
+in one transaction. **Status: approved 2026-12-11 (D-AS-12)** — Q1–Q3 (a), Q4 as the owner changed it (below). **Built
+2026-12-12 by AS-008** (`database/migrations/2026_12_12_00000{1,2}_*.php`): the tables as written; the file paths are
+under the private local disk (`storage/app/private/{invoices,orders}/`).
 
 ## 1. The suppliers (D-AS-10 (1), D-AS-11 (7))
 

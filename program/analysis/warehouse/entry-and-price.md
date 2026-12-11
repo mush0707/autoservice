@@ -1,8 +1,8 @@
-# The warehouse — entering a part and the sale price's window (D-AS-3) — for the owner's approval
+# The warehouse — entering a part and the sale price's window (D-AS-3) — approved (D-AS-8)
 
 A change to the built warehouse (AS-002, AS-003), not a new page: the phases of [pages-process.md](../../pages-process.md)
 start at 4 (the database) — 2 and 3 do not apply. The approved base: `trennity/analysis/autoservice-warehouse/db.md` and
-`scenarios.md`. **Status: waiting for the owner** (the database and the scenarios below, and the open questions).
+`scenarios.md`. **Status: approved 2026-12-11 (D-AS-8)** — the database, the scenarios and Q1–Q4 as recommended (a); built by AS-006.
 
 ## The database — what is added (phase 4)
 
@@ -39,3 +39,9 @@ The parts' import (C7) that sets a price writes a history row too, by the person
   (b) an optional text field.
 - **Q4.** The design (phase 6): (a) the two windows built from the kit like the approved stock windows (put / change /
   move), the owner clicks through — *recommended*; (b) drawn in Claude Design first on the approved warehouse design.
+
+## The answers (D-AS-8, 2026-12-11)
+
+Q1 (a), Q2 (a), Q3 (a), Q4 (a) — the recommended ones: «D-AS-3-ով սկսենք, Q1–Q4 առաջարկվածներով». So `part_price_changes`
+has no `reason` column; the history starts today (no back-dated rows for the prices already set); the parts' import sets no
+price today (`PartsImporter` has none), so it writes no history row.

@@ -5,24 +5,55 @@
   "zb": "D-AS-16",
   "repo": "autoservice",
   "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "done"}],
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-010 (181241c…db3b556 + the report's commit); 233 PHP, 178 Vitest, build clean; dry-run merge onto main acf6df0 clean; waits for the planner to land",
-  "apps": ["app"],
-  "screens": ["warehouse", "orders"],
+  "state_note": "landed on main d124633 by the planner, clean; built; as:check-whole run; its test database dropped; worktree, branch and folder removed",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "warehouse",
+    "orders"
+  ],
   "complexity": 3,
   "report": "tasks/features/AS-010/report.md",
   "source": null,
-  "needs": ["AS-008", "AS-009"],
-  "decisions": ["D-AS-16", "D-AS-17"],
-  "backlog": {"opened": ["B-011"], "closed": []},
+  "needs": [
+    "AS-008",
+    "AS-009"
+  ],
+  "decisions": [
+    "D-AS-16",
+    "D-AS-17"
+  ],
+  "backlog": {
+    "opened": [
+      "B-011"
+    ],
+    "closed": []
+  },
   "deviations": [
     "outside Pre-approved: the command as:check-whole, the warehouse's and the orders' PageController (deleteRefused, the invoice page's reason), InvoiceMatcher, the kit's v-digits (digits.ts, plugin.ts, index.ts), EntryModal, MoveModal, QtyModal, PartForm, useWh, Orders/Invoice.vue, review/README.md, BACKLOG.md",
     "a rule the ticket did not name: a part becomes «հատ» / «հավաքածու» only while no counted quantity of it holds a fraction (B-PARTFORM-8)",
     "the refused point is said under the field until it is left (B-FIELD-8), so «1.5» typed fast is never a silent «15»"
   ],
-  "review": {"at": "2026-12-12 02:30 +04:00", "by": "reviewer subagent (opus)", "findings": 6, "fixed": 5, "deferred": 1, "rejected": 0, "kept": 0, "owner": 0},
+  "review": {
+    "at": "2026-12-12 02:30 +04:00",
+    "by": "reviewer subagent (opus)",
+    "findings": 6,
+    "fixed": 5,
+    "deferred": 1,
+    "rejected": 0,
+    "kept": 0,
+    "owner": 0
+  },
   "product": {
     "done": [
       "a quantity in «հատ» or «հավաքածու» is whole everywhere it is typed (entry, change, move, minimum, order line, remaining, damaged); լ, կգ, մ keep three decimals",
@@ -41,5 +72,5 @@
     ],
     "planned": []
   },
-  "updated_at": "2026-12-12 02:35 +04:00"
+  "updated_at": "2026-12-12 02:33 +04:00"
 }

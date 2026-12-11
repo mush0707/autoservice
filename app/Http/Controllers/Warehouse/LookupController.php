@@ -35,7 +35,7 @@ final class LookupController
     public function parts(Request $request, PartSearch $search, StockQueries $stock): JsonResponse
     {
         $q = self::q($request);
-        $parts = $search->query(['q' => $q])->limit(self::LIMIT)->get(['id', 'name_hy', 'name_en', 'oem_code', 'brand', 'unit', 'sale_price']);
+        $parts = $search->query(['q' => $q])->limit(self::LIMIT)->get(['id', 'name_hy', 'name_en', 'oem_code', 'brand', 'unit', 'sale_price'])->load('models.make');
         $ids = $parts->pluck('id')->all();
         $old = $search->oldHits($ids, $q);
         $totals = $stock->totals($ids);
@@ -47,6 +47,8 @@ final class LookupController
             'unit' => $p->unit, 'total' => Quantity::human($totals[$p->id]), 'sale_price' => $p->sale_price,
             // D-AS-10: found by a code it no longer has («հին կոդ … → …»); a part without its main code cannot be entered
             'old_code' => $old[$p->id] ?? null,
+            // the order's part search draws the models it fits as chips (AS-009, the approved design D-AS-14)
+            'models' => $p->models->map(fn ($m) => $m->make->name.' '.$m->name)->sort()->values()->all(),
             'places' => ($where[$p->id] ?? collect())->map(fn (Stock $s) => [
                 'cell_id' => $s->cell_id, 'description_id' => $s->place_description_id, 'quantity' => Quantity::human(Quantity::toMilli($s->quantity)),
             ])->values()->all(),

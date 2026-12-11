@@ -24,6 +24,7 @@ final class OrdersAccessTest extends TestCase
             ['get', '/orders', 'orders.view'], ['get', '/orders/remaining', 'orders.view'], ['get', "/orders/{$order->id}", 'orders.view'],
             ['get', "/orders/invoices/{$invoice->id}", 'orders.view'], ['get', "/orders/invoices/{$invoice->id}/file", 'orders.view'],
             ['get', "/orders/{$order->id}/files/{$file->id}", 'orders.view'],
+            ['get', '/orders/new', 'orders.manage'], ['get', "/orders/{$order->id}/edit", 'orders.manage'],
             ['post', '/orders', 'orders.manage'], ['put', "/orders/{$order->id}", 'orders.manage'], ['put', "/orders/{$order->id}/waiting", 'orders.manage'],
             ['put', "/orders/{$order->id}/active", 'orders.manage'], ['put', "/orders/{$order->id}/cancel", 'orders.manage'],
             ['post', '/orders/remaining/new', 'orders.manage'], ['post', "/orders/{$order->id}/files", 'orders.manage'],
@@ -43,7 +44,7 @@ final class OrdersAccessTest extends TestCase
         $file = app(\App\Orders\OrderService::class)->addFile($order, \Illuminate\Http\UploadedFile::fake()->create('a.pdf', 1), 'other', $this->someone());
         $invoice = $this->invoice([['A-1', '1', 'ORD-1']]);
         $routes = $this->routes($order, $invoice, $file, $s);
-        $this->assertCount(21, $routes); // every route of the orders and the suppliers (RoutesTest counts them)
+        $this->assertCount(23, $routes); // every route of the orders and the suppliers (RoutesTest counts them)
 
         foreach ($routes as [$method, $url]) {
             $this->{$method}($url)->assertRedirect('/login');

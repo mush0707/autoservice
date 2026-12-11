@@ -7,7 +7,7 @@ import { AUTOCOMPLETE_DEBOUNCE } from '../motion'
  * A found item. `disabled` is the reason it cannot be picked («Կոդ չկա» — B-AUTO-12): the row is greyed with it, the
  * cursor still reaches it, a press never picks it; `action` names the way to fix it (a press on the row runs it).
  */
-export interface AcItem { value: string; label: string; hint?: string; disabled?: string; action?: string }
+export interface AcItem { value: string; label: string; hint?: string; disabled?: string; action?: string; /** What the page's `item` slot draws (B-AUTO-13). */ data?: unknown }
 export type AcSource = (query: string, signal: AbortSignal) => Promise<AcItem[]>
 
 export interface AcOptions {

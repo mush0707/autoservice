@@ -21,8 +21,8 @@ use RuntimeException;
 
 /**
  * The development database's sample orders (AS-008) — the design's sample data (D-AS-14): three suppliers (one archived),
- * orders in every status, the owner's DPL sample read as an invoice («pickup», 10 of 150 keys remaining), two generated
- * invoices taken to «at customs» and «received» (one damaged). Made through the services, so the history, the numbers and the
+ * orders in every status, the order the owner's DPL sample names left active for it (AS-009's acceptance path enters the
+ * file), three generated invoices at «pickup», «at customs» and «received» (one damaged). Made through the services, so the history, the numbers and the
  * stock are real. Never run by `db:seed`: `php artisan db:seed --class=OrdersDemoSeeder` on the dev database only; it does
  * nothing when the sample supplier is already there.
  */
@@ -70,12 +70,20 @@ class OrdersDemoSeeder extends Seeder
         $active = $orders->create(['supplier_id' => $mobitech->id, 'lines' => [$line('C673F280401-0109-AA', '3')]], $by, toWaiting: true);
         $orders->activate($active, '261212MS09701ED', null, $by);
 
-        // pickup: the owner's DPL sample (ORDER NO 261120MS09167ED, 140 + 25 + 25 keys) — 150 of the first ordered, 10 remain
+        // active, waiting for the owner's DPL sample (ORDER NO 261120MS09167ED, 140 + 25 + 25 keys): the acceptance's path
+        // enters it from «Մուտքագրել ինվոյս» (AS-009) — 150 of the first ordered, so 10 will remain
         $keys = $orders->create(['supplier_id' => $mobitech->id, 'lines' => [
             $line('C385F280703-0305', '150'), $line('C385F280703-0307', '25'), $line('C236F280705-0200', '25'),
         ]], $by, toWaiting: true);
         $orders->activate($keys, '261120MS09167ED', null, $by);
-        $invoices->save(self::upload(base_path('program/analysis/orders/data/dpl-sample.xls'), 'DPL 261120MS09167ED-AIR.xls'), '261120MS09167ED', $by);
+
+        // pickup: a generated invoice of the same shape — 28 of 30 keys came, 2 remain
+        $pickup = $orders->create(['supplier_id' => $mobitech->id, 'lines' => [$line('C385F280703-0305', '30'), $line('C236F280705-0200', '10')]], $by, toWaiting: true);
+        $orders->activate($pickup, '261120MS09160ED', null, $by);
+        $invoices->save(self::upload(self::dpl([
+            ['C385F280703-0305', 'SMART KEY ASSY', 28, 54, 1512, '261120MS09160ED'],
+            ['C236F280705-0200', 'SMART KEY ASSY', 10, 54, 540, '261120MS09160ED'],
+        ]), 'DPL 261128MS09344ED-AIR.xlsx'), '261128MS09344ED', $by);
 
         // at customs and received: generated invoices of the same shape
         $heater = $orders->create(['supplier_id' => $mobitech->id, 'lines' => [$line('C673F280104-3803', '1'), $line('C673F280401-0109-AA', '2')]], $by, toWaiting: true);

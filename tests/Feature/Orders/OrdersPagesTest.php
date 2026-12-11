@@ -14,7 +14,7 @@ use Tests\Orders\Builds;
 use Tests\TestCase;
 use Tests\Warehouse\Http;
 
-/** O1, O5, O8, O10 through their pages: the interim pages (AS-009 draws them) answer the props the screens will draw. */
+/** O1, O2 / O3, O5, O8, O10 through their pages: each answers the props its screen draws (AS-009). */
 final class OrdersPagesTest extends TestCase
 {
     use Builds, Http, RefreshDatabase;
@@ -51,7 +51,7 @@ final class OrdersPagesTest extends TestCase
             ->where('orders.data.1.remaining_count', 0)
             ->where('remainingCount', 2)
             ->has('suppliers', 2)
-            ->where('activeSuppliers', [['id' => $s->id, 'name' => $s->name, 'is_active' => true]])
+            ->missing('activeSuppliers') // the form is its page now: `/orders/new` sends the active ones (AS-009)
             ->where('statuses', Order::STATUSES)
             ->missing('remaining'));
 
@@ -65,6 +65,23 @@ final class OrdersPagesTest extends TestCase
         }
         $this->get("/orders?supplier={$other->id}")->assertInertia(fn (Assert $page) => $page->has('orders.data', 0));
         $this->get('/orders?status=nonsense')->assertInertia(fn (Assert $page) => $page->where('filters.status', null)->has('orders.data', 2));
+    }
+
+    public function test_the_lists_filter_counts(): void
+    {
+        $s = $this->supplier();
+        $this->order(['A-1' => '1'], $s);
+        $this->order(['A-1' => '1'], $s, Order::ACTIVE, 'ORD-2');
+        $this->order(['A-1' => '1']);
+
+        $this->get('/orders')->assertInertia(fn (Assert $page) => $page
+            ->where('counts.status', ['draft' => 2, 'active' => 1])
+            ->where('counts.supplier', [$s->id => 2])
+            ->where('counts.scenario', fn ($c) => collect($c)->sum() === 3));
+        // each filter's counts follow the search and the other filters, never their own
+        $this->get("/orders?supplier={$s->id}&status=active")->assertInertia(fn (Assert $page) => $page
+            ->where('counts.status', ['draft' => 1, 'active' => 1])
+            ->where('counts.supplier', [$s->id => 1]));
     }
 
     public function test_the_general_remaining_filtered_by_supplier(): void
@@ -103,10 +120,10 @@ final class OrdersPagesTest extends TestCase
             ->where('order.files.0.original_name', 'PO.xlsx')
             ->where('order.files.0.kind', 'po_contract')
             ->has('remaining', 1)
-            ->where('suppliers', []));
+            ->missing('suppliers'));
 
         $draft = $this->order(['A-1' => '1']);
-        $this->get("/orders/{$draft->id}")->assertInertia(fn (Assert $page) => $page->where('order.supplier', null)->where('remaining', [])->has('suppliers', 1));
+        $this->get("/orders/{$draft->id}")->assertInertia(fn (Assert $page) => $page->where('order.supplier', null)->where('remaining', []));
         $this->get('/orders/999999')->assertNotFound();
     }
 
@@ -133,7 +150,41 @@ final class OrdersPagesTest extends TestCase
             ->where('invoice.lines.1.is_ignored', true)
             ->where('invoice.lines.1.reason', "Այս կոդը {$order->number}-ի մեկ տողի չի համապատասխանում · անտեսվում է")
             ->where('invoice.lines.2.reason', 'Դրա պատվերը մեր ակտիվ պատվերներից չէ · անտեսվում է')
-            ->where('invoice.totals', ['rows' => 1, 'ignored' => 2, 'quantity' => '5', 'amount' => 27000]));
+            ->where('invoice.totals', ['rows' => 1, 'ignored' => 2, 'quantity' => '5', 'amount' => 27000])
+            // the steps line's who / when (AS-009): one entry per step, the first order's
+            ->has('invoice.history', 3)
+            ->where('invoice.history.0.to', 'pickup')
+            ->where('invoice.history.2.to', 'received')
+            ->where('invoice.size', fn ($size) => is_int($size) && $size > 0));
+
+        // the order's page shows what was set aside as damaged under its line
+        $this->get("/orders/{$order->id}")->assertInertia(fn (Assert $page) => $page->where('order.lines.0.damaged', '2'));
+    }
+
+    public function test_the_order_form_is_a_page_new_and_edit_only_while_editable(): void
+    {
+        $s = $this->supplier();
+        $this->get('/orders/new')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Orders/Form')
+            ->where('order', null)
+            ->has('suppliers', 1)
+            ->has('scenarios'));
+
+        $draft = $this->order(['A-1' => '2.5'], $s);
+        $this->get("/orders/{$draft->id}/edit")->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Orders/Form')
+            ->where('order.id', $draft->id)
+            ->where('order.status', 'draft')
+            ->where('order.supplier.id', $s->id)
+            ->where('order.lines.0.quantity', '2.5')
+            ->where('order.lines.0.part.oem_code', 'A-1')
+            ->has('order.lines.0.part.models')
+            ->has('scenarios', 1));
+
+        // from «active» the order is read-only (D-AS-4): its form sends back to its page
+        $active = $this->order(['A-1' => '1'], $s, Order::ACTIVE, 'ORD-7');
+        $this->get("/orders/{$active->id}/edit")->assertRedirect("/orders/{$active->id}");
+        $this->get('/orders/999999/edit')->assertNotFound();
     }
 
     public function test_the_files_download_by_their_name(): void

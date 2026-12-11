@@ -10,19 +10,23 @@ use App\Models\OrderFile;
 use App\Models\OrderLine;
 use App\Models\OrderScenario;
 use App\Models\OrderStatusChange;
+use App\Models\Part;
 use App\Models\Supplier;
+use App\Orders\OrderService;
 use App\Orders\RemainingService;
 use App\Warehouse\Price\PriceService;
 use App\Warehouse\Quantity;
 use App\Warehouse\Text;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Պատվերներ' Inertia answers (O1, O5, O8, O10 — AS-009 draws them; until then the interim pages dump the props): the list
- * with its filters and the page's counts, one order, one invoice, the general «Մնացած». Each prop is what the screen draws.
+ * Պատվերներ' Inertia answers (O1, O2 / O3, O5, O8, O10 — the pages AS-009 draws): the list with its filters and the page's
+ * counts, the order's form, one order, one invoice, the general «Մնացած». Each prop is what the screen draws.
  * Every viewer with `orders.view` sees the invoice's prices (D-AS-13 Q3).
  */
 final class PageController
@@ -48,12 +52,46 @@ final class PageController
         ]);
     }
 
+    /** O2: the new order's form — a page of its own (the approved design: the lines need the width and a draft its address). */
+    public function create(): Response
+    {
+        return Inertia::render('Orders/Form', [
+            'order' => null,
+            'suppliers' => self::activeSuppliers(null),
+            'scenarios' => OrderScenario::query()->orderBy('id')->get(['id', 'key', 'name_hy', 'name_en']),
+        ]);
+    }
+
+    /** O3: the form of a draft or a waiting order; any other status is read-only — back to its page. */
+    public function edit(Order $order): Response|RedirectResponse
+    {
+        if (! in_array($order->status, Order::EDITABLE, true)) {
+            return redirect()->route('orders.show', $order);
+        }
+        $order->load(['scenario', 'supplier', 'lines.part' => fn ($q) => $q->select('id', 'name_hy', 'name_en', 'oem_code', 'unit')->with('models.make')]);
+
+        return Inertia::render('Orders/Form', [
+            'order' => [
+                ...self::orderRow($order, null),
+                'lines' => $order->lines->map(fn (OrderLine $l) => [
+                    'id' => $l->id, 'part' => self::part($l->part), 'quantity' => Quantity::human(Quantity::toMilli($l->quantity)),
+                ])->all(),
+            ],
+            'suppliers' => self::activeSuppliers($order->supplier_id),
+            'scenarios' => OrderScenario::query()->orderBy('id')->get(['id', 'key', 'name_hy', 'name_en']),
+        ]);
+    }
+
     /** O5: the header, the steps with the history, the lines with the invoice's price, the files, its «Մնացած». */
     public function show(Order $order): Response
     {
-        $order->load(['scenario', 'supplier', 'creator:id,name', 'lines.part:id,name_hy,name_en,oem_code,unit', 'lines.carriedTo.order:id,number']);
+        $order->load(['scenario', 'supplier', 'creator:id,name', 'lines.part' => fn ($q) => $q->select('id', 'name_hy', 'name_en', 'oem_code', 'unit')->with('models.make'), 'lines.carriedTo.order:id,number']);
         $invoice = $order->invoice();
         $prices = InvoiceLine::query()->where('order_id', $order->id)->where('is_ignored', false)->orderBy('row_no')->get()->groupBy('order_line_id');
+        // what «Ստացված» set aside as damaged, per line (the page's red badge under «Հաստատված», AS-009)
+        $lineOf = $prices->flatten(1)->pluck('order_line_id', 'id');
+        $damaged = DamagedItem::query()->whereIn('invoice_line_id', $lineOf->keys())->get()
+            ->groupBy(fn (DamagedItem $d) => $lineOf[$d->invoice_line_id]);
 
         return Inertia::render('Orders/Show', [
             'order' => [
@@ -62,8 +100,9 @@ final class PageController
                 'created_by' => $order->creator?->name,
                 'lines' => $order->lines->map(fn (OrderLine $l) => [
                     'id' => $l->id,
-                    'part' => ['id' => $l->part->id, 'name_hy' => $l->part->name_hy, 'name_en' => $l->part->name_en, 'oem_code' => $l->part->oem_code, 'unit' => $l->part->unit],
+                    'part' => self::part($l->part),
                     'quantity' => Quantity::human(Quantity::toMilli($l->quantity)),
+                    'damaged' => isset($damaged[$l->id]) ? Quantity::human($damaged[$l->id]->sum(fn (DamagedItem $d) => Quantity::toMilli($d->quantity))) : null,
                     'confirmed' => Quantity::human(Quantity::toMilli($l->confirmed_quantity)),
                     'remaining' => Quantity::human($l->is_filled ? 0 : RemainingService::remainingMilli($l)),
                     'is_filled' => $l->is_filled,
@@ -83,8 +122,6 @@ final class PageController
                     ])->all(),
             ],
             'remaining' => in_array($order->status, Order::INVOICED, true) ? $this->remaining->list($order->id) : [],
-            // the form of O3 picks an active supplier (the order's own stays, archived or not)
-            'suppliers' => in_array($order->status, Order::EDITABLE, true) ? self::activeSuppliers($order->supplier_id) : [],
         ]);
     }
 
@@ -103,6 +140,11 @@ final class PageController
                 'id' => $invoice->id, 'number' => $invoice->number, 'currency' => $invoice->currency, 'status' => $invoice->status,
                 'supplier' => ['id' => $invoice->supplier->id, 'name' => $invoice->supplier->name],
                 'original_name' => $invoice->original_name, 'uploaded_by' => $invoice->uploader?->name, 'at' => self::at($invoice->created_at),
+                'size' => self::fileSize($invoice->file_path),
+                // the steps line's who / when (O8): an invoice's step moves all its orders at once, so its first order's changes tell it
+                'history' => OrderStatusChange::query()->whereIn('order_id', $orders->pluck('id'))->whereIn('to_status', Order::INVOICED)
+                    ->with('user:id,name')->orderBy('id')->get()->unique('to_status')
+                    ->map(fn (OrderStatusChange $c) => ['to' => $c->to_status, 'who' => (string) $c->user?->name, 'at' => self::at($c->created_at)])->values()->all(),
                 'orders' => $orders->map(fn (Order $o) => ['id' => $o->id, 'number' => $o->number, 'supplier_order_no' => $o->supplier_order_no, 'status' => $o->status])->all(),
                 'lines' => $rows->map(fn (InvoiceLine $l) => [
                     'id' => $l->id, 'row_no' => $l->row_no, 'code' => $l->code, 'description' => $l->description,
@@ -154,11 +196,24 @@ final class PageController
                 ->map(fn (Supplier $s) => ['id' => $s->id, 'name' => $s->name, 'is_active' => $s->is_active, ...($manages ? [
                     'country' => $s->country, 'phone' => $s->phone, 'email' => $s->email, 'note' => $s->note, 'orders' => $s->orders_count,
                 ] : [])])->all(),
-            // the new order's form (O2) offers the active ones only
-            'activeSuppliers' => self::activeSuppliers(null),
+            // the filters' counts (the design's dropdowns): each filter's options counted under the search and the other filters
+            'counts' => [
+                'status' => $this->facet($filters, 'status'),
+                'supplier' => $this->facet($filters, 'supplier', 'supplier_id'),
+                'scenario' => $this->facet($filters, 'scenario', 'scenario_id'),
+            ],
             // the general «Մնացած» button's count (O10)
             'remainingCount' => $this->remaining->query()->count(),
         ];
+    }
+
+    /** @param array{q: string, status: ?string, supplier: ?int, scenario: ?int} $filters @return array<string|int, int> a filter's value => its orders under the other filters */
+    private function facet(array $filters, string $key, ?string $column = null): array
+    {
+        $column ??= $key;
+
+        return $this->search([...$filters, $key => null])->whereNotNull($column)->groupBy($column)
+            ->selectRaw("{$column} as v, count(*) as n")->pluck('n', 'v')->map(fn ($n) => (int) $n)->all();
     }
 
     /** @param array{q: string, status: ?string, supplier: ?int, scenario: ?int} $filters @return Builder<Order> */
@@ -207,6 +262,20 @@ final class PageController
         return Supplier::query()->where(fn ($q) => $q->where('is_active', true)->when($own, fn ($w) => $w->orWhere('id', $own)))
             ->orderBy('name')->get(['id', 'name', 'is_active'])
             ->map(fn (Supplier $s) => ['id' => $s->id, 'name' => $s->name, 'is_active' => $s->is_active])->all();
+    }
+
+    /** @return array{id: int, name_hy: string, name_en: ?string, oem_code: ?string, unit: string, models: list<string>} */
+    private static function part(Part $part): array
+    {
+        return [
+            'id' => $part->id, 'name_hy' => $part->name_hy, 'name_en' => $part->name_en, 'oem_code' => $part->oem_code, 'unit' => $part->unit,
+            'models' => $part->relationLoaded('models') ? $part->models->map(fn ($m) => $m->make->name.' '.$m->name)->sort()->values()->all() : [],
+        ];
+    }
+
+    private static function fileSize(?string $path): ?int
+    {
+        return $path !== null && Storage::disk(OrderService::DISK)->exists($path) ? Storage::disk(OrderService::DISK)->size($path) : null;
     }
 
     private static function at(\DateTimeInterface $at): string

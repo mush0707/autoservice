@@ -65,7 +65,9 @@ final class ImportAndLookupRoutesTest extends TestCase
             ->assertJsonPath('data.0.name_hy', 'Կոճղակ')->assertJsonPath('data.0.total', '2')
             // the entry window's price prefill and its result line (E1, B-STOCK-12)
             ->assertJsonPath('data.0.sale_price', 12500)
-            ->assertJsonPath('data.0.places', [['cell_id' => $cell->id, 'description_id' => null, 'quantity' => '2']]);
+            ->assertJsonPath('data.0.places', [['cell_id' => $cell->id, 'description_id' => null, 'quantity' => '2']])
+            // the order's part search draws the models it fits (AS-009)
+            ->assertJsonPath('data.0.models', []);
     }
 
     public function test_the_cell_search_by_a_partly_typed_code_offers_only_usable_cells(): void

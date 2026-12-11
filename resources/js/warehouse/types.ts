@@ -26,6 +26,8 @@ export interface PartRow {
   low: boolean
   /** The list found it by a code it no longer has (D-AS-10: «հին կոդ … → …»). */
   old_code?: string | null
+  /** Its quantity an invoice brought with no place yet (O12, B-STOCK-24): the source of «Տեղադրել». */
+  unplaced?: { stock_id: number; quantity: string } | null
 }
 
 export interface PartFull extends PartRow {

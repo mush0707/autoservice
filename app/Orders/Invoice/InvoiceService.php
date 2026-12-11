@@ -202,6 +202,8 @@ final class InvoiceService
             'quantity' => Quantity::human($m['row']->quantityMilli), 'unit_price' => $m['row']->unitPrice, 'amount' => $m['row']->amount,
             'order_no' => $m['row']->orderNo, 'case_no' => $m['row']->caseNo, 'package_no' => $m['row']->packageNo, 'remark' => $m['row']->remark,
             'part' => $part($m['part_id']), 'old_code' => $m['old_code'], 'is_ignored' => $m['line'] === null,
+            // an ignored row's own order when it is ours but not active (the preview's group badge — AS-009)
+            'other' => $m['other'] ? ['id' => $m['other']->id, 'number' => $m['other']->number, 'status' => $m['other']->status] : null,
             'reason' => $m['reason'] === null ? null : __('app.orders.ignored.'.$m['reason'], [
                 'order' => $m['order']?->number ?? $m['other']?->number ?? '', 'number' => $m['row']->orderNo,
                 'status' => $m['other'] ? __('app.orders.status.'.$m['other']->status) : '',

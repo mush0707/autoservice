@@ -7,7 +7,9 @@ import { vPress } from '@/ui'
 import { step } from './logic'
 import { useWh } from './useWh'
 
-const props = withDefaults(defineProps<{ unit: string; label: string; error?: string; hint?: string; min?: number }>(), { min: 1000 })
+/* `hideLabel`: inside a table's cell the column names it (the label stays for a screen reader); `disabled`: a remaining
+   line not picked (B-REMAIN-5) — AS-009. */
+const props = withDefaults(defineProps<{ unit: string; label: string; error?: string; hint?: string; min?: number; hideLabel?: boolean; disabled?: boolean }>(), { min: 1000 })
 const model = defineModel<string>({ required: true })
 const { t, unit: unitText } = useWh()
 const uid = useId()
@@ -15,14 +17,15 @@ const uid = useId()
 
 <template>
   <div>
-    <label class="form-label" :for="uid">{{ label }}</label>
+    <label class="form-label" :class="{ 'visually-hidden': hideLabel }" :for="uid">{{ label }}</label>
     <div class="input-group tb-stepper" style="width: auto; max-width: 300px" :class="{ 'is-invalid': error }">
-      <button v-press type="button" class="btn btn-icon" :aria-label="t('wh.putWin.less')" :title="t('wh.putWin.less')" @click="model = step(model, -1, props.min)">
+      <button v-press type="button" class="btn btn-icon" :disabled="disabled" :aria-label="t('wh.putWin.less')" :title="t('wh.putWin.less')" @click="model = step(model, -1, props.min)">
         <IconMinus :size="18" />
       </button>
       <input
         :id="uid"
         v-model="model"
+        :disabled="disabled"
         class="form-control tb-num"
         :class="{ 'is-invalid': error }"
         inputmode="decimal"
@@ -30,7 +33,7 @@ const uid = useId()
         :aria-invalid="!!error || undefined"
         :aria-describedby="error ? `${uid}-err` : hint ? `${uid}-hint` : undefined"
       />
-      <button v-press type="button" class="btn btn-icon" :aria-label="t('wh.putWin.more')" :title="t('wh.putWin.more')" @click="model = step(model, 1, props.min)">
+      <button v-press type="button" class="btn btn-icon" :disabled="disabled" :aria-label="t('wh.putWin.more')" :title="t('wh.putWin.more')" @click="model = step(model, 1, props.min)">
         <IconPlus :size="18" />
       </button>
       <span class="input-group-text">{{ unitText(unit) }}</span>

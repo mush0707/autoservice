@@ -10,6 +10,9 @@
  * The main button «Մուտքագրել» opens the entry (E1, B-STOCK-2, -19…22); a row's «⋯» the sale price's window (E2, B-PRICE-1)
  * and the main code's window (K1, B-CODE-1). A part without its main code reads «Կոդ չկա» and the bar's filter «Կոդ չկա»
  * lists them with its count (D-AS-10, Q1 (a); B-CODE-9); a part found by an old code says «հին կոդ … → …» (B-CODE-10).
+ * O12 (AS-009, B-STOCK-24): «Չդասավորված» — a pressed-state toggle with its count beside the filters (`?place=none`, in the
+ * URL) lists the parts an invoice left with no place; such a row reads «Առանց տեղի · N» and «Տեղադրել» opens the move
+ * window from no place, the whole quantity offered (B-STOCK-8).
  * Rules carried: B-PARTS-1…11, B-ROWACT-1…3, B-FILTER-1…34 (by TFilterBar), B-SEARCH-*, B-TABLE-*, B-ROW-1…9, B-PAG-*, B-HEADER-1…3,
  * B-TABS-3, -6, B-STATE-2…11, B-PRESS-*, B-DRAWER-* (the part form), B-MODAL-* (makes, import), B-IMPORT-*.
  */
@@ -45,6 +48,7 @@ import ImportModal from '@/warehouse/ImportModal.vue'
 import EntryModal from '@/warehouse/EntryModal.vue'
 import PriceModal from '@/warehouse/PriceModal.vue'
 import CodeModal, { type CodePart } from '@/warehouse/CodeModal.vue'
+import MoveModal from '@/warehouse/MoveModal.vue'
 import { sectionIcon } from '@/warehouse/icons'
 import { STATE_TONE, fmtQty, matchedOther, pick, splitHit, stockState } from '@/warehouse/logic'
 import { rememberList, useVisitState } from '@/warehouse/useVisitState'
@@ -54,7 +58,7 @@ import { isModifiedClick } from '@/ui/navigate'
 import type { CodeHistory, Make, Paginated, PartRow, PriceHistory, Section, TreeRow } from '@/warehouse/types'
 
 const props = defineProps<{
-  filters: { q: string; section: number | null; kind: number | null; model: number | null; archived: boolean; nocode: boolean }
+  filters: { q: string; section: number | null; kind: number | null; model: number | null; archived: boolean; nocode: boolean; unplaced?: boolean }
   parts: Paginated<PartRow>
   sections: Section[]
   makes: Make[]
@@ -66,6 +70,8 @@ const props = defineProps<{
   codeHistory?: CodeHistory | null
   /** The parts the filter «Կոդ չկա» would list under the other filters (D-AS-10, Q1 (a)). */
   noCodeCount: number
+  /** O12: the parts «Չդասավորված» would list under the other filters. */
+  unplacedCount?: number
 }>()
 const { t, en, name, unit, money, can } = useWh()
 const toasts = useToasts()
@@ -82,9 +88,11 @@ const defs = computed<FilterDef[]>(() => [
   { key: 'archived', label: t('wh.parts.archive'), options: [{ value: '0', label: t('wh.parts.active') }, { value: '1', label: t('wh.parts.archived') }], default: ['0'] },
   // B-CODE-9: the parts without their main code, with the count
   { key: 'code', label: t('wh.parts.codeFilter'), options: [{ value: 'none', label: t('wh.code.none'), count: props.noCodeCount }] },
+  // O12: «Չդասավորված» is its own toggle beside the bar (the approved design), not one of the bar's filters
+  { key: 'place', label: t('wh.unsorted.filter'), options: [{ value: 'none', label: t('wh.unsorted.filter'), count: props.unplacedCount ?? 0 }] },
 ])
 // the «Կոդ չկա» count follows the other filters, so it comes back with the list (B-CODE-9)
-const list = useListQuery(() => defs.value, { only: ['parts', 'filters', 'flash', 'noCodeCount'] })
+const list = useListQuery(() => defs.value, { only: ['parts', 'filters', 'flash', 'noCodeCount', 'unplacedCount'] })
 const visit = useVisitState('/warehouse')
 const sectionNow = computed(() => Number(list.values.value.section?.[0]) || null)
 const kindNow = computed(() => Number(list.values.value.kind?.[0]) || null)
@@ -117,7 +125,10 @@ const arch = computed({
 
 /* ── the rows ── */
 const q = computed(() => props.filters.q)
-const filtered = computed(() => !!q.value || !!props.filters.section || !!props.filters.kind || !!props.filters.model || props.filters.archived || props.filters.nocode)
+const filtered = computed(() => !!q.value || !!props.filters.section || !!props.filters.kind || !!props.filters.model || props.filters.archived || props.filters.nocode || !!props.filters.unplaced)
+/** O12's toggle (B-STOCK-24): on / off in the URL like any filter (B-PAGE-4); shown while there is something to sort or it is on. */
+const unsortedOn = computed(() => list.values.value.place?.[0] === 'none')
+const toggleUnsorted = () => (list.values.value = { ...list.values.value, place: unsortedOn.value ? [] : ['none'] })
 const libraryEmpty = computed(() => props.parts.total === 0 && !filtered.value)
 const kindName = (p: PartRow) => {
   const s = props.sections.find((x) => x.id === p.section_id)
@@ -149,6 +160,8 @@ const rowsView = computed(() =>
       tone: STATE_TONE[state],
       price: money(p.sale_price),
       icon: sectionIcon(props.sections.find((s) => s.id === p.section_id)?.name_en),
+      // O12: under «Չդասավորված» the row says what lies with no place and offers «Տեղադրել»
+      uns: unsortedOn.value && p.unplaced ? t('wh.unsorted.badge', { qty: fmtQty(p.unplaced.quantity) }) : null,
     }
   }),
 )
@@ -162,7 +175,7 @@ const columns = computed<Column<RowView>[]>(() =>
         { key: 'brand', label: t('wh.parts.col.brand'), width: '9%' },
         { key: 'models', label: t('wh.parts.col.models'), width: '14%' },
         { key: 'qty', label: `${t('wh.parts.col.qty')} · ${t('wh.parts.col.unit')}`, align: 'end', width: '12%' },
-        { key: 'price', label: t('wh.parts.col.price'), align: 'end', numeric: true, width: '9%' },
+        { key: 'price', label: unsortedOn.value ? t('wh.unsorted.actions') : t('wh.parts.col.price'), align: 'end', numeric: true, width: '9%' },
       ]
     : [
         { key: 'label', label: `${t('wh.parts.col.name')} · ${t('wh.parts.col.code')}`, width: '54%' },
@@ -237,6 +250,14 @@ function onRowAction(key: string, r: RowView) {
     codeOpen.value = true
   }
 }
+/* ── O12: «Տեղադրել» — the move window from no place (B-STOCK-24) ── */
+const putOpen = ref(false)
+const putRow = ref<RowView | null>(null)
+const putPlace = computed(() => (putRow.value?.unplaced ? { id: putRow.value.unplaced.stock_id, quantity: putRow.value.unplaced.quantity, cell: null, description: null } : null))
+function putUnplaced(r: RowView) {
+  putRow.value = r
+  putOpen.value = true
+}
 function loadTree() {
   router.reload({ only: ['tree'] })
 }
@@ -283,6 +304,15 @@ function loadTree() {
                     @update:values="setBarValues"
                   />
                 </div>
+                <TButton
+                  v-if="(unplacedCount ?? 0) > 0 || unsortedOn"
+                  :icon="IconPackageImport"
+                  :class="{ 'border-primary text-primary': unsortedOn }"
+                  :aria-pressed="unsortedOn"
+                  @click="toggleUnsorted"
+                >
+                  {{ t('wh.unsorted.filter') }}<span class="badge bg-orange text-orange-fg tb-count-badge tb-num">{{ unplacedCount ?? 0 }}</span>
+                </TButton>
                 <TSegmented v-model="arch" :options="archOptions" :label="t('wh.parts.archive')" />
               </div>
               <div v-if="q && parts.data.length" class="text-secondary small">{{ t('wh.parts.searchedNote') }}</div>
@@ -355,9 +385,14 @@ function loadTree() {
               </template>
               <template #cell-qty="{ row }">
                 <div class="tb-num fw-bold text-nowrap">{{ row.qtyText }} <span class="fw-normal text-secondary">{{ row.unitText }}</span></div>
-                <TBadge :tone="row.tone">{{ t(`wh.state.${row.state}`) }}</TBadge>
+                <TBadge v-if="row.uns" tone="orange">{{ row.uns }}</TBadge>
+                <TBadge v-else :tone="row.tone">{{ t(`wh.state.${row.state}`) }}</TBadge>
+                <div v-if="row.uns && !desktop && can('warehouse.stock.move')" class="mt-2"><TButton @click.stop="putUnplaced(row)">{{ t('wh.unsorted.put') }}</TButton></div>
               </template>
-              <template #cell-price="{ row }"><span class="text-nowrap">{{ row.price }}</span></template>
+              <template #cell-price="{ row }">
+                <TButton v-if="row.uns && can('warehouse.stock.move')" size="sm" @click.stop="putUnplaced(row)">{{ t('wh.unsorted.put') }}</TButton>
+                <span v-else class="text-nowrap">{{ row.price }}</span>
+              </template>
               <template #item="{ row }">
                 <div class="d-flex gap-3 align-items-start">
                   <span class="avatar tb-wh-avatar"><component :is="row.icon" :size="20" aria-hidden="true" /></span>
@@ -380,6 +415,10 @@ function loadTree() {
                     <TBadge :tone="row.tone">{{ t(`wh.state.${row.state}`) }}</TBadge>
                     <div class="tb-num text-secondary small mt-1">{{ row.price }}</div>
                   </div>
+                </div>
+                <div v-if="row.uns" class="mt-2 d-flex gap-2 align-items-center" style="padding-inline-start: 52px">
+                  <TBadge tone="orange">{{ row.uns }}</TBadge>
+                  <TButton v-if="can('warehouse.stock.move')" class="ms-auto" @click.stop="putUnplaced(row)">{{ t('wh.unsorted.put') }}</TButton>
                 </div>
                 <div v-if="row.is_archived && can('warehouse.parts.manage')" class="mt-2" style="padding-inline-start: 52px">
                   <TButton size="sm" :icon="IconArchiveOff" :loading="unarchiving === row.id" @click.stop="unarchive(row)">{{ t('wh.parts.unarchive') }}</TButton>
@@ -407,5 +446,6 @@ function loadTree() {
     <EntryModal v-model:open="entryOpen" :sections="sections" :tree="tree ?? null" @need-tree="loadTree" @saved="entered" />
     <PriceModal v-model:open="priceOpen" :part="pricePart" :history="priceHistory" @saved="(id) => (lit = [id])" />
     <CodeModal v-model:open="codeOpen" :part="codePart" :history="codeHistory" @saved="(id) => (lit = [id])" />
+    <MoveModal v-model:open="putOpen" :place="putPlace" :part-name="putRow?.label ?? ''" :unit="putRow?.unit ?? 'հատ'" :tree="tree ?? null" @need-tree="loadTree" @saved="() => putRow && (lit = [putRow.id])" />
   </WarehouseFrame>
 </template>

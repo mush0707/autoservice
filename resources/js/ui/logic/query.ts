@@ -1,10 +1,13 @@
+import type { BadgeTone } from '../TBadge.vue'
+
 /**
  * A list's committed state in its URL (B-FILTER-28…32, B-PAGE-4): the search, the filters, the sort and the page
  * live in the query string, one canonical URL per state — defaults, empty values and page 1 left out, a filter's
  * several values in their options' order. Kept apart from Inertia so it is tested alone; `useListQuery` moves it.
  */
 
-export interface FilterOptionDef { value: string; label: string; count?: number }
+/** `tone`: the option is a state drawn as its badge in the list (an order's status — B-FILTER-35, AS-009). */
+export interface FilterOptionDef { value: string; label: string; count?: number; tone?: BadgeTone }
 export interface FilterDef {
   key: string
   label: string

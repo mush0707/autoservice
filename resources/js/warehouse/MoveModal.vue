@@ -4,9 +4,12 @@
  * place it was opened from, «Ուր» the place picker (a cell or a description, never the same place), the quantity with
  * «Ամբողջը · 4 հավաքածու». More than the place holds is said on the field («A-03-12-ում կա միայն 4 …») and the move stays
  * off; it is one step on the server (less here, more there, never below 0).
+ * From «Առանց տեղի» (O12, B-STOCK-24 — what an invoice's «Ստացված» left with no place): the source reads «Առանց տեղի · N»,
+ * the whole quantity is offered at once and the hint says the rest stays with no place (AS-009).
  */
 import { computed, ref, watch } from 'vue'
 import { useForm } from '@inertiajs/vue3'
+import { IconPackageImport } from '@tabler/icons-vue'
 import { TButton, TModal, useToasts } from '@/ui'
 import PlacePicker, { type PlaceValue } from './PlacePicker.vue'
 import QtyStepper from './QtyStepper.vue'
@@ -20,7 +23,8 @@ const emit = defineEmits<{ 'need-tree': []; saved: [stockId: number | null, sour
 const { t, qty } = useWh()
 const toasts = useToasts()
 
-const from = computed(() => props.place?.cell?.full_code ?? props.place?.description?.text ?? '')
+const unplaced = computed(() => !!props.place && !props.place.cell && !props.place.description)
+const from = computed(() => props.place?.cell?.full_code ?? props.place?.description?.text ?? t('wh.move.noPlace'))
 const to = ref<PlaceValue>({ mode: 'cell', cell: null, desc: '', descNew: false })
 const form = useForm({ quantity: '1' })
 const clientErr = ref<{ place?: string }>({})
@@ -29,7 +33,9 @@ watch(open, (o) => {
   // B-PICKER-2: «Բջիջ» first, unless the place it leaves is a description
   to.value = { mode: props.place?.description ? 'desc' : 'cell', cell: null, desc: '', descNew: false }
   // B-STOCK-6's spirit: start at 1, or the whole when the place holds less (never the last window's number)
-  form.defaults({ quantity: fromMilli(Math.min(1000, toMilli(props.place?.quantity ?? '1') ?? 1000)) })
+  // B-STOCK-24: from no place the whole quantity is offered (the common case — B-STOCK-8)
+  const have = toMilli(props.place?.quantity ?? '1') ?? 1000
+  form.defaults({ quantity: fromMilli(unplaced.value ? have : Math.min(1000, have)) })
   form.reset()
   form.clearErrors()
   clientErr.value = {}
@@ -47,8 +53,10 @@ const dirty = computed(() => form.isDirty || !!target.value)
 /** B-STOCK-12: both places' numbers after the move, before it is sent. */
 const result = computed(() => {
   const m = toMilli(form.quantity)
-  if (problem.value || m === null || !target.value || same.value) return t('wh.move.hint')
-  const there = (props.places ?? []).find((p) =>
+  if (problem.value || m === null || !target.value || same.value) return unplaced.value ? t('wh.move.wholeOffered', { qty: qty(props.place?.quantity ?? '0', props.unit) }) : t('wh.move.hint')
+  // the part's other places unknown (Պահեստամասեր's «Տեղադրել»): the destination's numbers are not guessed (B-STOCK-12)
+  if (!props.places) return t('wh.move.resultFrom', { from: from.value, a: fmtQty(props.place?.quantity), b: fmtQty(fromMilli(have.value - m)), to: target.value })
+  const there = props.places.find((p) =>
     to.value.mode === 'cell' ? p.cell?.id === to.value.cell?.id : p.description?.text.toLowerCase() === to.value.desc.toLowerCase(),
   )
   const thereNow = toMilli(there?.quantity ?? '0') ?? 0
@@ -74,7 +82,7 @@ function save() {
       preserveScroll: true,
       preserveState: true,
       onSuccess: (pg) => {
-        toasts.show('success', t('wh.move.done', { qty: qty(amount, props.unit), place: where }))
+        toasts.show('success', t(unplaced.value ? 'wh.move.placed' : 'wh.move.done', { qty: qty(amount, props.unit), place: where }))
         open.value = false
         emit('saved', (pg.props.flash as { id?: number } | null)?.id ?? null, source)
       },
@@ -89,7 +97,9 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
       <div class="fw-medium">{{ partName }}</div>
       <div>
         <div class="form-label">{{ t('wh.move.from') }}</div>
-        <div class="form-control font-monospace bg-body-secondary" aria-readonly="true">{{ from }} · {{ place ? qty(place.quantity, unit) : '' }}</div>
+        <div class="form-control bg-body-secondary d-flex gap-2 align-items-center" :class="{ 'font-monospace': !unplaced }" aria-readonly="true">
+          <IconPackageImport v-if="unplaced" :size="18" class="text-secondary" aria-hidden="true" />{{ from }} · {{ place ? qty(place.quantity, unit) : '' }}
+        </div>
       </div>
       <PlacePicker
         v-model="to"

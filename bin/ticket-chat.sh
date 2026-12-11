@@ -8,7 +8,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 AS=$1; TITLE=$2
 RUNS=/home/mush/projects/.work/runs; mkdir -p "$RUNS"
-TASK=$(ls -d "$ROOT"/program/tasks/*/"$AS" "$ROOT"/program/backlog/"$AS" 2>/dev/null | head -1)
+TASK=$(ls -d "$ROOT"/program/tasks/*/"$AS" "$ROOT"/program/backlog/"$AS" 2>/dev/null | head -1 || true)  # ls fails on the folder that is not there
 [ -n "$TASK" ] || { echo "no ticket folder for $AS" >&2; exit 1; }
 SID=$(python3 -c 'import uuid; print(uuid.uuid4())'); echo "$SID" > "$RUNS/$AS.session"
 cd "$ROOT"

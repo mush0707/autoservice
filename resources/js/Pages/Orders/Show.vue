@@ -249,7 +249,7 @@ const fileKind = (k: string) => (k === 'po_contract' ? t('orders.show.poContract
                 <div v-for="l in lines" :key="l.id" class="list-group-item">
                   <div class="fw-medium lh-sm">{{ l.name }}</div>
                   <div class="font-monospace small">{{ l.part.oem_code }}</div>
-                  <div class="d-grid tb-num mt-2" style="grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+                  <div class="d-grid gap-2 tb-num mt-2" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
                     <div><div class="text-secondary small">{{ t('orders.show.ordered') }}</div><div class="fw-medium">{{ fmtQty(l.quantity) }}</div></div>
                     <div><div class="text-secondary small">{{ t('orders.show.confirmed') }}</div><div class="fw-medium">{{ l.confText }}</div></div>
                     <div><div class="text-secondary small">{{ t('orders.show.remaining') }}</div><div class="fw-medium" :class="l.remCls">{{ l.remText }}</div></div>

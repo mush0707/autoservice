@@ -1,7 +1,8 @@
 /**
  * The law in step with the code (program/design/behaviours.md, CLAUDE.md rule 9): every rule id cited in the kit, the
  * layout or the CSS exists in the law; the law's ids are unique; the motion tokens of the law's § 0, motion.css and
- * motion.ts are the same numbers; no component writes a literal duration.
+ * motion.ts are the same numbers; no component writes a literal duration; the spacing tokens of § 0 and app.css are the
+ * same, and no padding, margin, gap or inset leaves the scale (B-LAYOUT-9, AS-012).
  */
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
@@ -29,6 +30,30 @@ const sources = {
   ...import.meta.glob<string>(['../*.ts', '../*.vue', '../logic/*.ts', '../../Layouts/*.vue', '../../stores/*.ts', '../../kit/*.vue', '../../Pages/*.vue', '../../Pages/Warehouse/*.vue', '../../warehouse/*.vue', '../../warehouse/*.ts', '../../Pages/Orders/*.vue', '../../orders/*.vue', '../../orders/*.ts'], { query: '?raw', import: 'default', eager: true }),
   'motion.css': motionCss,
   'app.css': appCss,
+}
+
+// every .vue of the application, for the inline spacing check (B-LAYOUT-9)
+const allVue = import.meta.glob<string>(['../../**/*.vue'], { query: '?raw', import: 'default', eager: true })
+
+const SCALE = new Set([4, 8, 12, 16, 20, 24, 32, 40])
+/** Removes each balanced `calc(…)` group that names a token or a Tabler variable, and nothing around it. */
+function stripTokenCalcs(value: string): string {
+  let out = ''
+  let i = 0
+  while (i < value.length) {
+    const at = value.indexOf('calc(', i)
+    if (at < 0) return out + value.slice(i)
+    let depth = 0
+    let end = at + 4
+    for (; end < value.length; end++) {
+      if (value[end] === '(') depth++
+      else if (value[end] === ')' && --depth === 0) break
+    }
+    const group = value.slice(at, end + 1)
+    out += value.slice(i, at) + (/var\(--(?:space|tblr|page)/.test(group) ? '' : group)
+    i = end + 1
+  }
+  return out
 }
 
 const ROW_ID = /^\| (B-[A-Z]+(?:-[A-Z]+)?-\d+) \|/gm
@@ -82,6 +107,49 @@ describe('the behaviours law', () => {
       for (const m of text.matchAll(/(?:transition|animation)[^;{}\n]*?\b\d+m?s\b/g)) offenders.push(`${file}: ${m[0]}`)
       // a script wait must be a motion.ts constant (the /ui page's simulated server is exempt)
       if (!file.includes('/kit/') && !file.endsWith('UiKit.vue')) for (const m of text.matchAll(/setTimeout\([^;]*?,\s*\d{2,}\s*\)/g)) offenders.push(`${file}: ${m[0]}`)
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('§ 0 and app.css give the same spacing scale and gutter (B-LAYOUT-1, -9)', () => {
+    const root = appCss.slice(0, appCss.indexOf('/* ── Buttons'))
+    for (let n = 1; n <= 8; n++) {
+      const v = root.match(new RegExp(`--space-${n}:\\s*(\\d+)px`))?.[1]
+      expect(v, `--space-${n}`).toBeDefined()
+      expect(law, `--space-${n}`).toContain(`| \`--space-${n}\` | ${v}px |`)
+    }
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((n) => Number(root.match(new RegExp(`--space-${n}:\\s*(\\d+)px`))?.[1]))).toEqual([4, 8, 12, 16, 20, 24, 32, 40])
+    expect(root).toMatch(/--page-gutter:\s*var\(--space-4\)/)
+    expect(root).toMatch(/@media \(min-width: 1100px\)\s*\{\s*:root\s*\{\s*--page-gutter:\s*var\(--space-6\)/)
+    expect(law).toContain('| `--page-gutter` | 16px phone and tablet (< 1100 px) · 24px desktop (≥ 1100 px) |')
+  })
+
+  it('B-LAYOUT-9: no padding, margin, gap or inset off the scale in app.css', () => {
+    const offenders: string[] = []
+    const decl = /(?:^|[;{\s])((?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left)(?:-[a-z]+)*)\s*:\s*([^;}]*)/g
+    for (const [file, text] of [['app.css', appCss], ['motion.css', motionCss]] as const) {
+      for (const m of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(decl)) {
+        // a calc() of tokens or of Tabler's variables may name an element's size (B-LAYOUT-12): only that group is exempt
+        const value = stripTokenCalcs(m[2]!)
+        for (const v of value.matchAll(/-?(\d*\.?\d+)(px|rem|em)\b/g)) {
+          const px = Number(v[1]) * (v[2] === 'px' ? 1 : 16)
+          if (px > 2 && !SCALE.has(px)) offenders.push(`${file}: ${m[1]}: ${m[2]}`)
+          else if (v[2] === 'px' && px > 2) offenders.push(`${file}: ${m[1]}: ${m[2]} (a literal on the scale — write its token)`)
+        }
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('B-LAYOUT-9: no inline px spacing and no Tabler spacing utility above 5 in a .vue file', () => {
+    const offenders: string[] = []
+    for (const [file, text] of Object.entries(allVue)) {
+      for (const m of text.matchAll(/\bstyle="([^"]*)"/g)) {
+        for (const d of m[1]!.matchAll(/(?:^|;)\s*((?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left)[a-z-]*)\s*:\s*([^;]*\d+px[^;]*)/g)) offenders.push(`${file}: ${d[1]}: ${d[2]}`)
+      }
+      for (const m of text.matchAll(/\bclass="([^"]*)"/g)) {
+        for (const u of m[1]!.matchAll(/(?:^|\s)((?:p|m|px|py|pt|pb|ps|pe|mx|my|mt|mb|ms|me|gap|g|gx|gy)-(?:[6-9]|\d{2,}))(?=\s|$)/g)) offenders.push(`${file}: ${u[1]}`)
+      }
     }
     expect(offenders).toEqual([])
   })

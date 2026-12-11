@@ -122,8 +122,7 @@ defineExpose({ ac })
         <button
           v-if="model"
           type="button"
-          class="btn btn-icon btn-sm btn-quiet position-absolute top-50 translate-middle-y"
-          style="right: 6px"
+          class="btn btn-icon btn-sm btn-quiet position-absolute top-50 translate-middle-y tb-field-x"
           :aria-label="t('ui.clear')"
           :title="t('ui.clear')"
           @click="clear"

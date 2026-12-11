@@ -12,6 +12,22 @@
   --main-cta-hover: #0b121b;
   --seg-pill: #ffffff;
   --seg-pill-shadow: 0 1px 2px rgba(24, 36, 51, 0.16), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  /* B-LAYOUT-9: the spacing scale — no other padding, margin, gap or inset (behaviours.md § 0, § 18; law.test.ts) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  /* B-LAYOUT-1: the one edge line — 16 px on a phone and a tablet, 24 px on a desktop (B-BASE-1's widths) */
+  --page-gutter: var(--space-4);
+}
+@media (min-width: 1100px) {
+  :root {
+    --page-gutter: var(--space-6);
+  }
 }
 [data-bs-theme='dark'] {
   --dev-desktop: #a78bfa;
@@ -133,7 +149,7 @@
 .tb-pop {
   position: absolute;
   top: 100%;
-  margin-top: 4px !important;
+  margin-top: var(--space-1) !important;
   z-index: 1060;
   min-width: 100%;
   max-height: 320px;
@@ -168,7 +184,7 @@
 .tb-code {
   font-family: var(--tblr-font-monospace);
   font-size: 0.8125em;
-  padding: 1px 6px;
+  padding: 1px var(--space-2);
   border-radius: 4px;
   border: 1px solid var(--tblr-border-color);
   background: var(--tblr-bg-surface-secondary);
@@ -180,7 +196,7 @@
 .tb-dev {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -194,7 +210,7 @@
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .tb-table th .tb-sort:focus-visible {
   outline: 2px solid var(--tblr-primary);
@@ -216,21 +232,21 @@
   padding: 0;
 }
 .tb-tree .tb-tree {
-  padding-left: 22px;
+  padding-left: var(--space-6);
 }
 .tb-tree-line {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .tb-tree-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   flex: 1 1 auto;
   min-width: 0;
   min-height: 40px;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -284,21 +300,21 @@
 .tb-toasts {
   position: fixed;
   z-index: 1090;
-  right: 24px;
-  bottom: 24px;
+  right: var(--space-6);
+  bottom: var(--space-6);
   max-width: calc(100vw - 32px);
 }
 .tb-toast-stack {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 @media (max-width: 599.98px) {
   .tb-toasts {
-    left: 16px;
-    right: 16px;
-    bottom: 16px;
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: var(--space-4);
   }
 }
 
@@ -322,7 +338,7 @@
 .tb-filterbar-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
 }
 .tb-filterbar-search {
@@ -335,15 +351,15 @@
 }
 .tb-search-x {
   position: absolute;
-  right: 6px;
+  right: var(--space-2);
   top: 50%;
-  margin-top: -12px;
+  margin-top: calc(-1 * var(--space-3));
   z-index: 5;
 }
 .tb-filterbar-end {
   margin-left: auto;
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .tb-filterbar.is-phone .tb-filterbar-search {
   flex: 1 1 100%;
@@ -360,16 +376,16 @@
 .tb-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 .tb-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: 32px;
-  padding: 2px 4px 2px 10px;
+  padding: 2px var(--space-1) 2px var(--space-3);
   border: 1px solid var(--tblr-primary);
   border-radius: 16px;
   background: var(--tblr-primary-lt);
@@ -411,8 +427,8 @@
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
 }
 .tb-sheet-head {
   justify-content: space-between;
@@ -420,31 +436,31 @@
 }
 .tb-sheet-foot {
   border-top: 1px solid var(--tblr-border-color);
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
 }
 .tb-sheet-body {
   flex: 1 1 auto;
   overflow: auto;
-  padding: 8px 16px 16px;
+  padding: var(--space-2) var(--space-4) var(--space-4);
 }
 .tb-sheet-group {
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
 }
 .tb-sheet-group legend {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--tblr-secondary);
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 .tb-sheet-option {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
   min-height: 48px;
-  padding: 8px 12px;
-  margin-bottom: 4px;
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-1);
   border: 1px solid var(--tblr-border-color);
   border-radius: 8px;
   background: var(--tblr-bg-surface);
@@ -461,18 +477,18 @@
 .tb-kit-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
 }
 .tb-rules {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .tb-rule {
   font-family: var(--tblr-font-monospace);
   font-size: 0.6875rem;
-  padding: 0 5px;
+  padding: 0 var(--space-1);
   border-radius: 4px;
   border: 1px solid var(--tblr-border-color);
   color: var(--tblr-secondary);
@@ -483,7 +499,7 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--tblr-secondary);
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 
 /* The vertical sidebar on a phone opens under its bar (Tabler collapses it). */
@@ -500,9 +516,9 @@
 .tb-kit-token {
   display: grid;
   grid-template-columns: 11rem 4rem 1fr;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 .tb-kit-track {
   position: relative;
@@ -528,7 +544,7 @@
   display: block;
   width: 100%;
   min-height: 56px;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--tblr-border-color);
   border-radius: 8px;
   background: var(--tblr-bg-surface);
@@ -541,16 +557,20 @@
 .tb-table-note {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--tblr-border-color);
   color: var(--tblr-secondary);
   font-size: 0.8125rem;
 }
 
-/* ── The shell as the approved design draws it (AS-003) ───────────── */
-.tb-sidebar {
-  border-inline-end: 1px solid var(--tblr-border-color);
+/* ── The shell as the approved design draws it (AS-003); its layout by the law's § 18 (AS-012) ── */
+/* the sidebar's edge only while it is a sidebar: below 992 px it is the top bar, and a side border would take the end
+   gutter's last pixel (B-LAYOUT-10) */
+@media (min-width: 992px) {
+  .tb-sidebar {
+    border-inline-end: 1px solid var(--tblr-border-color);
+  }
 }
 .tb-sidebar .nav-item.active > .nav-link {
   background: var(--tblr-primary-lt);
@@ -558,11 +578,81 @@
   font-weight: 600;
   border-radius: var(--tblr-border-radius);
 }
-@media (min-width: 992px) {
-  .tb-sidebar .navbar-nav .nav-link {
-    margin-inline: 12px;
-    padding: 10px 12px;
-    border-radius: var(--tblr-border-radius);
+/* B-LAYOUT-1: the page's header, body and the desktop bar stand on the one gutter */
+.page-wrapper .container-xl,
+.page > header.navbar > .container-xl,
+.tb-sidebar.navbar-vertical > .container-fluid {
+  padding-inline: var(--page-gutter);
+}
+/* B-LAYOUT-7: one control height per bar — 40 px, 46 px on touch (B-BASE-2); an icon button square */
+.tb-bar-control {
+  height: 40px;
+  min-height: 40px;
+}
+.btn-icon.tb-bar-control {
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+}
+@media (pointer: coarse) {
+  .tb-bar-control {
+    height: 46px;
+    min-height: 46px;
+  }
+  .btn-icon.tb-bar-control {
+    width: 46px;
+    min-width: 46px;
+  }
+}
+/* B-LAYOUT-2: an item's icon on the edge line, its tint growing outward by its own padding */
+/* scoped to the menu: the account menu sits in the same bar below 992 px and its segmented links are not nav rows */
+.tb-sidebar.navbar #sidebar-menu .navbar-nav {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.tb-sidebar.navbar #sidebar-menu .navbar-nav .nav-link {
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-3);
+  border-radius: var(--tblr-border-radius);
+}
+.tb-sidebar.navbar-vertical .navbar-brand {
+  margin: 0;
+  padding: var(--space-2) 0;
+}
+@media (max-width: 991.98px) {
+  /* B-LAYOUT-10: the toggler on the start gutter, the brand centred on the screen, the account on the end gutter;
+     the menu opens under them, its content on the same gutter (B-LAYOUT-1) */
+  .tb-sidebar > .container-fluid {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
+    align-items: center;
+    column-gap: var(--space-2);
+  }
+  .tb-sidebar .navbar-toggler {
+    justify-self: start;
+    margin: 0;
+  }
+  .tb-sidebar .navbar-brand {
+    justify-self: center;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .tb-sidebar .navbar-brand > a {
+    min-width: 0;
+  }
+  /* a narrow phone (320) shortens the name rather than run it under the account */
+  .tb-sidebar .tb-brand-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tb-sidebar.navbar .navbar-nav.tb-topbar-end {
+    justify-self: end;
+    margin: 0;
+    padding: 0;
+  }
+  .tb-sidebar #sidebar-menu {
+    grid-column: 1 / -1;
   }
 }
 /* The logo and the name stay placeholders until the owner gives them (D-PX-975). */
@@ -592,33 +682,104 @@
   line-height: 1.2;
 }
 .tb-account {
-  gap: 8px;
-  padding: 4px 10px 4px 4px;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+}
+/* Tabler pulls a button's avatar 4 px outward; the account's avatar keeps the button's inset (B-LAYOUT-3, -10) */
+.tb-account .avatar {
+  margin: 0;
+  flex-shrink: 0;
 }
 .tb-avatar {
   background: var(--tblr-primary-lt);
   color: var(--tblr-primary);
   font-weight: 600;
 }
-.tb-account-menu {
+/* The account menu: one inset for every row (B-LAYOUT-4), its end on its trigger's end (B-LAYOUT-5), never clipped —
+   the body scrolls, «Ելք» a sticky foot (B-LAYOUT-6; the height from popoverRoom) */
+.tb-account-menu.tb-pop {
+  --tblr-dropdown-item-padding-x: var(--space-4);
   width: 300px;
-  max-width: calc(100vw - 24px);
-  padding: 8px 0;
+  max-width: calc(100vw - 2 * var(--page-gutter));
+  max-height: none;
+  padding: 0;
+  inset-inline-end: 0;
+  inset-inline-start: auto;
+  margin-inline: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tb-account-menu .tb-menu-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding-top: var(--space-2);
+}
+.tb-account-menu .tb-menu-foot {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--tblr-border-color);
+  padding-block: var(--space-1);
 }
 .tb-account-menu .tb-seg {
   width: 100%;
 }
-.tb-account-menu .tb-seg .nav-link {
+.tb-account-menu .tb-seg.nav .nav-link {
   flex: 1;
+  justify-content: center;
+}
+@media (pointer: coarse) {
+  /* B-NEVER-1: «Ելք» is a 44 px target on touch */
+  .tb-account-menu .tb-menu-foot .dropdown-item {
+    min-height: 44px;
+  }
+}
+/* B-FOCUS-1: the toggler shows the keyboard's ring like every control of the bar */
+.tb-sidebar .navbar-toggler:focus-visible {
+  outline: 2px solid var(--tblr-primary);
+  outline-offset: 2px;
+}
+/* B-LAYOUT-11: the breadcrumb on one line; the title's column takes its content's width first, so the actions wrap */
+.tb-header-main {
+  position: relative;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.tb-header-sub {
+  contain: inline-size;
+}
+.tb-crumbs {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+/* the measuring copy stands in a clipped box of the column's size, so its one line never widens the page */
+.tb-crumbs-probe {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.tb-crumbs-measure {
+  width: max-content;
+  margin: 0;
+}
+.tb-crumb-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
 }
 
 /* ── The warehouse (AS-003) ───────────────────────────────────────── */
 .tb-wh-avatar {
+  flex-shrink: 0; /* B-LAYOUT-12: a list's avatar never shrinks, so every row's text starts on one line */
   background: var(--tblr-bg-surface-secondary);
   color: var(--tblr-secondary);
 }
 .tb-wh-tabs .tb-seg .nav-link .badge {
-  margin-inline-start: 6px;
+  margin-inline-start: var(--space-2);
 }
 .tb-sec-nav .list-group-item.active {
   background: var(--tblr-primary-lt);
@@ -627,7 +788,8 @@
   font-weight: 600;
 }
 .tb-sec-nav .tb-kind {
-  padding-inline-start: 44px;
+  /* B-LAYOUT-12: a kind's text under its section's text — the item's padding, the 18 px icon, the gap */
+  padding-inline-start: calc(var(--tblr-list-group-item-padding-x) + 18px + var(--space-2));
   font-size: 0.8125rem;
 }
 .tb-row-archived {
@@ -640,7 +802,7 @@
   gap: 2px;
   width: 100%;
   min-height: 64px;
-  padding: 10px 12px;
+  padding: var(--space-3);
   border: 1px solid var(--tblr-border-color);
   border-radius: var(--tblr-border-radius);
   background: var(--tblr-bg-surface);
@@ -661,7 +823,7 @@
 .tb-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
 }
 @media (max-width: 1099.98px) {
   .tb-tiles {
@@ -670,7 +832,7 @@
 }
 .tb-places {
   display: flex;
-  gap: 16px;
+  gap: var(--space-4);
   align-items: flex-start;
 }
 .tb-places > .tb-places-side {
@@ -698,17 +860,17 @@
 .tb-dropzone {
   border: 2px dashed var(--tblr-border-color);
   border-radius: var(--tblr-border-radius-lg);
-  padding: 20px;
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   text-align: center;
 }
 .tb-stat {
   border: 1px solid var(--tblr-border-color);
   border-radius: var(--tblr-border-radius);
-  padding: 10px 12px;
+  padding: var(--space-3);
 }
 .tb-stat .tb-stat-n {
   font-size: 1.375rem;
@@ -748,7 +910,7 @@
 }
 /* A button beside a labelled field lines up with the field, not with its label. */
 .tb-label-offset {
-  margin-top: 1.75rem;
+  margin-top: calc(1.25rem + var(--space-2)); /* B-LAYOUT-12: the label's line (1.25rem) and its gap */
 }
 /* B-NEVER-1: a small text button is still a 44 px target on touch (an icon one keeps its invisible `tb-hit` area). */
 @media (pointer: coarse) {
@@ -772,19 +934,19 @@
 .tb-file-drop {
   border: 2px dashed var(--tblr-border-color);
   border-radius: var(--tblr-border-radius);
-  padding: 14px;
+  padding: var(--space-4);
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: center;
   flex-wrap: wrap;
   transition: border-color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard);
 }
 .tb-file-drop.is-block {
   border-radius: var(--tblr-border-radius-lg);
-  padding: 24px 16px;
+  padding: var(--space-6) var(--space-4);
   flex-direction: column;
   text-align: center;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .tb-file-drop.is-over {
   border-color: var(--tblr-primary);
@@ -796,11 +958,11 @@
 }
 .tb-file-row {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: center;
   border: 1px solid var(--tblr-border-color);
   border-radius: var(--tblr-border-radius);
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
 }
 .tb-break {
   overflow-wrap: anywhere;
@@ -829,21 +991,21 @@
   background: var(--tblr-bg-surface);
   border: 1px solid var(--tblr-border-color);
   border-radius: var(--tblr-border-radius);
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   flex-wrap: wrap;
   box-shadow: var(--tblr-box-shadow-dropdown);
 }
 /* the «Մնացած» count inside its orange-outlined button (B-REMAIN-1) */
 .tb-count-badge {
-  margin-inline-start: 6px;
+  margin-inline-start: var(--space-2);
 }
 /* the order's and the invoice's two columns: the main column and the 340 px side (desktop); one column below */
 .tb-split {
   display: flex;
-  gap: 16px;
+  gap: var(--space-4);
   align-items: flex-start;
 }
 .tb-split > .tb-split-main {
@@ -851,14 +1013,14 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 .tb-split > .tb-split-side {
   flex: 0 0 340px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 @media (max-width: 1099.98px) {
   .tb-split {
@@ -880,7 +1042,7 @@
 }
 .tb-tip {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + var(--space-2));
   inset-inline-end: 0;
   width: max-content;
   max-width: 280px;
@@ -888,7 +1050,7 @@
   background: var(--tblr-gray-900);
   color: var(--tblr-white);
   border-radius: var(--tblr-border-radius);
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
   font-size: 0.8125rem;
   line-height: 1.35;
   text-align: start;
@@ -923,6 +1085,30 @@
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  margin: -12px;
+  margin: calc(-1 * var(--space-3));
   cursor: pointer;
+}
+
+/* ── AS-012: the layout law's kit classes (behaviours.md § 18) ───────── */
+/* B-LAYOUT-3: a panel that only holds a list's bar is flat on a phone — its controls stand on the edge line */
+@media (max-width: 599.98px) {
+  .card.tb-bar-panel {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .card.tb-bar-panel > .card-body {
+    padding: 0 !important; /* over the body's own py-3 utility */
+  }
+}
+/* B-LAYOUT-12: a line under an avatar's row starts under its text — the avatar's size plus the row's gap */
+.tb-under-avatar {
+  padding-inline-start: calc(40px + var(--space-4));
+}
+.tb-under-avatar-sm {
+  padding-inline-start: calc(32px + var(--space-2));
+}
+/* a field's own clear button, on its end inset (TAutocomplete) */
+.tb-field-x {
+  inset-inline-end: var(--space-2);
 }

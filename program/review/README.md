@@ -125,6 +125,12 @@ Look for, most important first:
   its columns must test the same conditions the matcher did (a fraction is the reason only for a row of its own line).
 - **An input filter trusted as the only guard** (AS-010): a `beforeinput` refusal reads `data` only (a drop / paste brings
   `dataTransfer`), or an uncancellable composition — the value's own check must still say it and keep the save off.
+- **A fit measured against the wrong box** (AS-012): a «does it fit» check that compares content with a container wider
+  than the box the content sits in (a `.row` with its gutters instead of its column) lets it overflow by the difference.
+- **A shell selector that reaches into a popover** (AS-012): a rule for the bar's rows (`.navbar .nav-link`) also hits a
+  popover that opens inside the same bar (the account menu's segmented links); scope it to the menu's own id.
+- **A check that reads one unit only** (AS-012): a value test that matches `px` and lets `rem` / `em` (or a whole
+  declaration beside an exempt `calc()`) through.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

@@ -205,7 +205,7 @@ function onMenu(key: string) {
         </TEmptyState>
       </div>
       <template v-else>
-        <div class="card mb-0">
+        <div class="card mb-0 tb-bar-panel">
           <div class="card-body py-3 d-flex flex-column gap-2">
             <TFilterBar
               v-model:search="list.search.value"

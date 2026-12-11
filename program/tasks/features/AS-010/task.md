@@ -13,10 +13,10 @@
 | Not pre-approved | changing a column's type, rounding or changing stored data (→ STOP if any fraction is found in these units) |
 
 ## Request
-The owner, 2026-12-12 (D-AS-16): «հատը միայն ամբողջ թիվ թող լինի».
+The owner, 2026-12-12 (D-AS-16): «հատը միայն ամբողջ թիվ թող լինի» → «այո, հավաքածուն էլ ամբողջ թիվ թող լինի».
 
 ## Task
-For a part whose unit is **«հատ» or «հավաքածու»** (the planner's reading — the owner may narrow it to «հատ»), every
+For a part whose unit is **«հատ» or «հավաքածու»** (the owner confirmed «հավաքածու», 2026-12-12), every
 quantity is a whole number; «լ», «կգ», «մ» keep three decimals as today.
 - **Refused on its field**, HY / EN: «Քանակը պետք է ամբողջ թիվ լինի (հատ)» — in the entry, change, move, the part's
   minimum, an order's line, the general «Remaining»'s new quantity, the damaged quantity at «Ստացված».

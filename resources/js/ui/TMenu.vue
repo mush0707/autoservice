@@ -1,10 +1,13 @@
 <script setup lang="ts">
 /** A row's action menu: a bordered «⋯» button (G-UX-03), apart from the row's own press (G-UX-08);
- *  a destructive item in the danger colour. */
+ *  a destructive item in the danger colour. It drops 4 px with a fade (B-ROWACT-10); the first item takes the focus,
+ *  ↑ ↓ move, Escape / an outside press / a pick close it (B-ROWACT-6, -8); a pick closes the menu before its window opens
+ *  (B-ROWACT-7). */
 import { nextTick, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconDots } from '@tabler/icons-vue'
 import { useOutside } from './useOutside'
+import { vPress } from './press'
 
 export interface MenuAction { key: string; label: string; icon?: Component; danger?: boolean; disabled?: boolean }
 defineProps<{ actions: MenuAction[]; label?: string }>()
@@ -37,8 +40,9 @@ function onKey(e: KeyboardEvent) {
 <template>
   <div ref="root" class="dropdown position-relative d-inline-block" @click.stop @keydown="onKey">
     <button
+      v-press
       type="button"
-      class="btn btn-icon btn-sm btn-quiet"
+      class="btn btn-icon btn-sm btn-quiet tb-hit"
       :aria-label="label ?? t('ui.actions')"
       :title="label ?? t('ui.actions')"
       :aria-expanded="open"
@@ -47,20 +51,23 @@ function onKey(e: KeyboardEvent) {
     >
       <IconDots :size="16" />
     </button>
-    <div v-if="open" class="dropdown-menu dropdown-menu-end show tb-pop end-0" style="min-width: 12rem" role="menu">
-      <button
-        v-for="a in actions"
-        :key="a.key"
-        type="button"
-        role="menuitem"
-        class="dropdown-item"
-        :class="{ 'text-danger': a.danger }"
-        :disabled="a.disabled"
-        @click="pick(a.key)"
-      >
-        <component :is="a.icon" v-if="a.icon" class="dropdown-item-icon" :size="16" aria-hidden="true" />
-        {{ a.label }}
-      </button>
-    </div>
+    <Transition name="tb-pop">
+      <div v-if="open" class="dropdown-menu dropdown-menu-end show tb-pop end-0" style="min-width: 12rem" role="menu">
+        <button
+          v-for="a in actions"
+          v-press.tint
+          :key="a.key"
+          type="button"
+          role="menuitem"
+          class="dropdown-item"
+          :class="{ 'text-danger': a.danger }"
+          :disabled="a.disabled"
+          @click="pick(a.key)"
+        >
+          <component :is="a.icon" v-if="a.icon" class="dropdown-item-icon" :size="16" aria-hidden="true" />
+          {{ a.label }}
+        </button>
+      </div>
+    </Transition>
   </div>
 </template>

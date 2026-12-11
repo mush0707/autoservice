@@ -21,7 +21,7 @@ Design's project «autoservice» on Tabler (D-PX-970…972). Paths starting with
 | Home | `/` | `home.view` | the shell's first page |
 | Warehouse | `/warehouse`, `/warehouse/places`, `/warehouse/low-stock`, `/warehouse/parts/{part}` | `warehouse.view` (actions: `warehouse.structure.manage`, `.parts.manage`, `.parts.import`, `.stock.receive`, `.stock.adjust`, `.stock.move`) | the server built (AS-002): the Inertia props `Warehouse/Parts`, `Places`, `LowStock`, `Part`, the actions, three JSON lookups — the screens are TR-703's ticket |
 | Orders · Service · Clients | `/orders`, `/service`, `/clients` | `<section>.view` | an empty state «Այս բաժինը դեռ պատրաստ չէ» |
-| UI kit | `/ui` | `ui.view` | every kit component in its states — the owner's place to look at the kit |
+| UI kit | `/ui` | `ui.view` | every kit component in its states, and each behaviour of the law live with its rule ids (AS-001) — the owner's place to look at the kit |
 
 ## The stack
 
@@ -33,6 +33,7 @@ HY + EN. How to run and test: [../README.md](../README.md); the rules of a code 
 | [tasks/](tasks/) | every ticket with a version, one folder each: `tasks/<type>/AS-<nnn>/` (`task.md`, `report.md`, `review.md`, `ledger.json`, sometimes `decisions.md`, `data/`); `<type>` is `features`, `refactoring`, `bugs` or `analysis`. [tasks/README.md](tasks/README.md) is the protocol |
 | [backlog/](backlog/) | tickets with no version yet (`backlog/AS-<nnn>/`) and [BACKLOG.md](backlog/BACKLOG.md) — ideas and bugs found along the way |
 | [review/](review/) | [the review rules](review/README.md): what the reviewer of a ticket reads and checks, for this stack |
+| [design/](design/) | [the behaviours and motion law](design/behaviours.md) every front change follows (CLAUDE.md rule 9) |
 | [versions/](versions/) | [the versions](versions/README.md): none yet; created on the owner's word |
 
 **Origin.** Created on 2026-12-10 by trennity's TR-700, after Poxi's hub (`/home/mush/projects/poxi`, its
@@ -46,5 +47,6 @@ its own folder, in the same commit. Task folders are not indexed: a ticket is fo
 
 - [tasks/README.md](tasks/README.md): the protocol — the cycle, the task file, the ticket's header, its working folder, the tests, the review, the ledger, landing. **Read** at the start of every chat.
 - [backlog/BACKLOG.md](backlog/BACKLOG.md): the open backlog rows (`B-`), not approved.
+- [design/behaviours.md](design/behaviours.md): the behaviours and motion law of every block (AS-001, D-PX-974) — the tokens, the «never» list, B-<BLOCK>-<n> rules by block, HTML element and warehouse block, the kit map. **Read** before every front change; the review checks it.
 - [review/README.md](review/README.md): the review rules. **Give** it to the reviewer at a ticket's Review item.
 - [versions/README.md](versions/README.md): how versions are written (none yet).

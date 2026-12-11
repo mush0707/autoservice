@@ -69,7 +69,8 @@ Goal, scope (pages and their states), acceptance (what the owner will click thro
 ## Project
 The screens and the canvas they are built from (Claude Design, project «autoservice»), the scenarios they cover
 (`trennity/analysis/autoservice-warehouse/scenarios.md` ids), the design rule ids to keep (`trennity/design/rules.md`),
-the tables they read and write (`db.md` §).
+**the behaviour rules it touches** (`program/design/behaviours.md` ids, e.g. `B-FILTER-1…34, B-STOCK-1…18` — every front
+ticket names them; a behaviour the law lacks is an amendment item of the ticket), the tables they read and write (`db.md` §).
 
 ## Engineering
 ### Done — what exists that this builds on (path:line)

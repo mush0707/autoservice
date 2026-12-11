@@ -61,10 +61,12 @@ resources/views/app.blade.php  the one HTML page Inertia mounts into
 resources/js/app.ts          createInertiaApp: the pages, the default layout, Pinia, i18n
 resources/js/Pages/          the Inertia pages (Auth/Login, Home, Section, UiKit)
 resources/js/Layouts/        the shell: AppLayout (Tabler's vertical sidebar), PageHeader, AccountMenu, nav.ts
-resources/js/ui/             the UI kit (thin components over Tabler's markup, listed in ui/index.ts; their logic in ui/logic/)
+resources/js/ui/             the UI kit (thin components over Tabler's markup, listed in ui/index.ts; their logic in ui/logic/);
+                             it carries the behaviours law: v-press, the overlay stack, TFilterBar + useListQuery, the guard
 resources/js/i18n/           HY and EN
 resources/css/app.css        our rules over Tabler (PX-20, -22, -23, -24, G-UX-01, -09, -16, -19)
-program/                     the program's hub: tasks, backlog, review, versions (program/README.md)
+resources/css/motion.css     the motion tokens and every transition class (program/design/behaviours.md § 0)
+program/                     the program's hub: tasks, backlog, review, versions, design/behaviours.md (program/README.md)
 ```
 
 ## Access

@@ -1,22 +1,55 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { TOAST_HOLD } from '@/ui/motion'
+import { addToast, type Toast, type ToastKind } from '@/ui/logic/toasts'
 
-export type ToastKind = 'success' | 'info' | 'warning' | 'danger'
-export interface Toast { id: number; kind: ToastKind; title: string; text?: string; timeout: number }
+export type { Toast, ToastKind }
 
 let seq = 0
 
+/**
+ * The toasts (B-TOAST-*): one per kind, at most three; a new one of the same kind replaces the old in its slot.
+ * Each stays its kind's hold (success 4 s, info 5 s, warning / danger 8 s), paused while hovered or focused.
+ * A toast is never the only place of an error the person must act on (B-TOAST-3) — that stays on its field.
+ */
 export const useToasts = defineStore('toasts', () => {
   const items = ref<Toast[]>([])
+  const timers = new Map<number, { t: ReturnType<typeof setTimeout> | null; left: number; at: number }>()
+
+  function clear(id: number) {
+    const x = timers.get(id)
+    if (x?.t) clearTimeout(x.t)
+    timers.delete(id)
+  }
+  function arm(id: number, ms: number) {
+    clear(id)
+    if (ms <= 0) return
+    timers.set(id, { t: setTimeout(() => dismiss(id), ms), left: ms, at: Date.now() })
+  }
   function dismiss(id: number) {
+    clear(id)
     items.value = items.value.filter((t) => t.id !== id)
   }
-  /** A danger toast stays until closed; the others leave after 5 s. */
-  function show(kind: ToastKind, title: string, text?: string, timeout = kind === 'danger' ? 0 : 5000) {
-    const id = ++seq
-    items.value.push({ id, kind, title, text, timeout })
-    if (timeout > 0) setTimeout(() => dismiss(id), timeout)
-    return id
+  function show(kind: ToastKind, title: string, text?: string, timeout: number = TOAST_HOLD[kind]) {
+    const before = new Set(items.value.map((t) => t.id))
+    items.value = addToast(items.value, { id: ++seq, kind, title, text, timeout })
+    // the oldest pushed out loses its timer; the shown one (new or renewed) gets a fresh one
+    for (const id of before) if (!items.value.some((t) => t.id === id)) clear(id)
+    const shown = items.value.find((t) => t.kind === kind)!
+    arm(shown.id, timeout)
+    return shown.id
   }
-  return { items, show, dismiss }
+  /** Hover / focus holds a toast; leaving gives it back the time it had left. */
+  function pause(id: number) {
+    const x = timers.get(id)
+    if (!x?.t) return
+    clearTimeout(x.t)
+    timers.set(id, { t: null, left: Math.max(0, x.left - (Date.now() - x.at)), at: Date.now() })
+  }
+  function resume(id: number) {
+    const x = timers.get(id)
+    if (!x || x.t) return
+    arm(id, Math.max(1000, x.left))
+  }
+  return { items, show, dismiss, pause, resume }
 })

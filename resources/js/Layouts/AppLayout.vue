@@ -1,12 +1,17 @@
 <script setup lang="ts">
 /** The shell — the default layout of every page but the login (resources/js/app.ts). Tabler's vertical layout: the
- *  sidebar (collapses under its bar below 992 px, as Tabler does), the top bar with the account on a desktop, the page. */
+ *  sidebar (collapses under its bar below 992 px, as Tabler does), the top bar with the account on a desktop, the page.
+ *  A new page's content fades in 4 px (--motion-base) while the shell stays still; a partial reload or a filter change
+ *  of the same page never replays it (B-PAGE-7, -8). The menu closes on a route change (B-NAV-4); its items press with
+ *  a tint (B-PRESS-2). */
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Link, usePage } from '@inertiajs/vue3'
 import { IconMenu2, IconX, IconComponents } from '@tabler/icons-vue'
 import { KIT, NAV, isActive } from './nav'
 import AccountMenu from './AccountMenu.vue'
+import { vPress } from '@/ui/press'
+import { pressNavigate } from '@/ui/navigate'
 
 const { t } = useI18n()
 const page = usePage()
@@ -48,18 +53,18 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
         <div id="sidebar-menu" class="collapse navbar-collapse" :class="{ show: menuOpen }">
           <ul class="navbar-nav pt-lg-3">
             <li v-for="n in items" :key="n.to" class="nav-item" :class="{ active: active(n.to, 'exact' in n && n.exact) }">
-              <Link class="nav-link" :href="n.to" :aria-current="active(n.to, 'exact' in n && n.exact) ? 'page' : undefined">
+              <a v-press.tint class="nav-link" :href="n.to" :aria-current="active(n.to, 'exact' in n && n.exact) ? 'page' : undefined" @click="pressNavigate($event, n.to)">
                 <span class="nav-link-icon d-md-none d-lg-inline-block"><component :is="n.icon" :size="20" stroke-width="1.75" /></span>
                 <span class="nav-link-title">{{ t(n.key) }}</span>
-              </Link>
+              </a>
             </li>
           </ul>
           <ul v-if="can(KIT.permission)" class="navbar-nav mt-lg-auto pb-lg-3">
             <li class="nav-item" :class="{ active: active(KIT.to) }">
-              <Link class="nav-link" :href="KIT.to" :aria-current="active(KIT.to) ? 'page' : undefined">
+              <a v-press.tint class="nav-link" :href="KIT.to" :aria-current="active(KIT.to) ? 'page' : undefined" @click="pressNavigate($event, KIT.to)">
                 <span class="nav-link-icon d-md-none d-lg-inline-block"><IconComponents :size="20" stroke-width="1.75" /></span>
                 <span class="nav-link-title">{{ t(KIT.key) }}</span>
-              </Link>
+              </a>
             </li>
           </ul>
         </div>
@@ -72,7 +77,7 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
         </div>
       </div>
     </header>
-    <div id="main" class="page-wrapper" tabindex="-1">
+    <div id="main" :key="page.component" class="page-wrapper tb-page-enter" tabindex="-1">
       <slot />
     </div>
   </div>

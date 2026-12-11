@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /** PX-22: a row of choice chips is one track (Tabler's nav-segmented); the chosen one is a raised pill that slides
- *  to the new choice (~180 ms, none with reduced motion); counts stay inside each option; too wide → scrolls in its track. */
+ *  to the new choice (--motion-base, none with reduced motion — B-TABS-7); the labels never move; counts stay inside
+ *  each option; too wide → scrolls in its track. An option presses with a tint (B-PRESS-2). */
 import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { moveChoice } from './logic/segmented'
+import { vPress } from './press'
 
 export interface SegmentedOption { value: string; label: string; count?: number; icon?: Component; disabled?: boolean }
 
@@ -61,6 +63,7 @@ watch(() => [model.value, props.options], () => void nextTick(measure), { deep: 
     />
     <button
       v-for="o in options"
+      v-press.tint
       :key="o.value"
       type="button"
       role="radio"

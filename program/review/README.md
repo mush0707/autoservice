@@ -17,7 +17,9 @@ Read, in this order and only what you need:
    scenarios, rule ids and tables.
 2. `git -C <worktree> diff --stat <base>..HEAD`, then the diff file by file.
 3. `CLAUDE.md` (the rules), `README.md` (where things go), `config/permissions.php`, `routes/web.php`.
-4. The design rules the ticket names (`/home/mush/projects/zipup-board/trennity/design/rules.md`) and the approved
+4. The behaviours and motion law `program/design/behaviours.md`: § 0, § 1 and the blocks of the rule ids the ticket
+   names (a front diff that names none is itself a finding).
+5. The design rules the ticket names (`/home/mush/projects/zipup-board/trennity/design/rules.md`) and the approved
    database (`/home/mush/projects/zipup-board/trennity/analysis/autoservice-warehouse/db.md`) for the tables it touches.
 
 ## Check
@@ -41,6 +43,29 @@ Look for, most important first:
 - **The look:** a one-off component where the kit `resources/js/ui/` has one; raw colours or sizes outside
   `resources/css/app.css`; Tabler's markup not followed; a departure from the canvas or from the rule ids the ticket
   names; behaviour invented where the design is silent.
+- **Behaviours** (`program/design/behaviours.md`; a broken rule fails the ticket — name its id in the finding):
+  - *Never* (B-NEVER-1…12): a touch target under 44 px, a bare ✕ / ⓘ, two main actions, a preview before a page, a
+    filter bar over a first-run empty list, a window over a window, unsaved data lost, stock below 0 or shown before the
+    server confirmed, a page's own breakpoint / duration / behaviour, an action delayed or input blocked by an animation.
+  - *Motion* (B-MOTION, B-PRESS, B-HOVER, B-FOCUS): a literal ms / easing / px distance instead of a token; a transition
+    over 300 ms; `transition: all`; an animated height / width / top / margin; a loop, a stagger, a shake, a ripple, a
+    bounce; hover that moves or scales; a pressable without `v-press` (or a row scaled instead of tinted); a navigation
+    without its 150 ms press (`pressNavigate`, `afterPress`); reduced motion not honoured in script timings.
+  - *Numbers and feedback* (B-NUMBER, B-FEEDBACK): an animated number; a success light for a background refresh; an
+    optimistic stock; a field error that shakes or has no field.
+  - *Application and lists* (B-PAGE, B-HEADER, B-NAV, B-TABS, B-TOOLBAR, B-SEARCH, B-FILTER, B-TABLE, B-ROW, B-ROWACT,
+    B-PAG, B-BULK): list state not in the URL (`useListQuery`); a filter bar of a page's own instead of `TFilterBar`; a
+    search without its debounce; a list animated on search / filter / sort / page; a row action only on hover.
+  - *Data and forms* (B-TREE, B-CARD, B-BADGE, B-FORM, B-FIELD, B-AUTO, B-SELECT, B-MULTI, B-GUARD): a chevron that also
+    chooses; a clickable-looking card that is not; a form or window that can lose typed data without the guard (`dirty`,
+    `useUnsavedGuard`); a second submit possible; a placeholder as the only label.
+  - *Layers* (B-LAYER, B-MODAL, B-DRAWER, B-CONFIRM, B-TOAST): a dialog not built on the kit; Escape closing two layers;
+    focus not returned; a form window closing on an outside press; a confirm that does not name its object or focuses
+    the destructive button; a toast as the only place of an error.
+  - *States, keyboard, HTML* (B-STATE, B-KEY, B-HTML-*): a skeleton without its delay; an error drawn as empty; a
+    composite control without its arrow keys.
+  - *The warehouse's blocks* (B-PLACES, B-PARTS, B-PARTFORM, B-PICKER, B-STOCK, B-LOW, B-GENERATOR, B-IMPORT): the rules
+    of the block the ticket builds.
 - **Texts:** a text not in both `resources/js/i18n/hy.ts` and `en.ts`, the same placeholders in both; an Armenian
   string in `en.ts` or an English one in `hy.ts`.
 - **Accessibility:** labels, `aria-invalid` only while a message exists, focus (no autofocus on load), the keyboard path,

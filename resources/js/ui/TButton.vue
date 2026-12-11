@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /** G-UX-17 / PX-24: main = filled in the theme's strongest contrast (one per choice); secondary = bordered;
- *  danger = outlined in the danger colour. Never a borderless text button (G-UX-03). */
+ *  danger = outlined in the danger colour. Never a borderless text button (G-UX-03, B-BUTTON-1).
+ *  It presses to 0.97 (v-press, B-PRESS-1); while `loading` it keeps its width, shows its spinner and takes no
+ *  second press (B-BUTTON-6, B-BASE-12). */
 import type { Component } from 'vue'
+import { vPress } from './press'
 
 const props = withDefaults(
   defineProps<{
@@ -20,6 +23,7 @@ const cls: Record<string, string> = { main: 'btn-main', secondary: 'btn-quiet', 
 
 <template>
   <button
+    v-press
     :type="props.type"
     class="btn"
     :class="[cls[props.variant], { 'btn-sm': size === 'sm', 'btn-lg': size === 'lg', 'btn-loading': loading, 'w-100': block }]"

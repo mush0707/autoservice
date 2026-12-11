@@ -1,11 +1,14 @@
 <script setup lang="ts">
 /** PX-20: the chip reads the chosen value in place of its name (several → the first + «+N»), with the «on» look;
- *  the name stays in the tooltip and aria-label. G-UX-17: a disclosure is a quiet bordered button with its chevron. */
-import { computed, ref } from 'vue'
+ *  the name stays in the tooltip and aria-label. G-UX-17: a disclosure is a quiet bordered button with its chevron.
+ *  It opens 4 px down with a fade (--motion-fast) and its chevron turns (B-FILTER-4, B-MOTION-5); a single choice commits and
+ *  closes, a multiple one stays open (B-FILTER-11); Escape / an outside press close it, focus back on the chip. */
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconCheck, IconChevronDown } from '@tabler/icons-vue'
 import { filterLabel, toggleValue } from './logic/filter'
 import { useOutside } from './useOutside'
+import { vPress } from './press'
 
 export interface FilterChoice { value: string; label: string; count?: number }
 
@@ -28,6 +31,20 @@ function pick(v: string) {
     open.value = false
   }
 }
+// B-FILTER-13: on open the focus goes to the chosen option (or the first); ↑ ↓ move between options.
+watch(open, async (o) => {
+  if (!o) return
+  await nextTick()
+  const items = root.value?.querySelectorAll<HTMLElement>('[role=option]')
+  ;(root.value?.querySelector<HTMLElement>('[role=option][aria-selected=true]') ?? items?.[0])?.focus()
+})
+function onKey(e: KeyboardEvent) {
+  if (!open.value || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return
+  e.preventDefault()
+  const items = [...(root.value?.querySelectorAll<HTMLElement>('.tb-pop .dropdown-item') ?? [])]
+  const i = items.indexOf(document.activeElement as HTMLElement)
+  items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
+}
 function clear() {
   model.value = []
   open.value = false
@@ -35,8 +52,9 @@ function clear() {
 </script>
 
 <template>
-  <div ref="root" class="dropdown d-inline-block position-relative">
+  <div ref="root" class="dropdown d-inline-block position-relative" @keydown="onKey">
     <button
+      v-press
       type="button"
       class="btn btn-quiet tb-filter"
       :class="{ 'is-on': lbl.on }"
@@ -48,26 +66,29 @@ function clear() {
     >
       <span class="text-truncate" style="max-width: 16rem">{{ lbl.text }}</span>
       <span v-if="lbl.more" class="tb-filter-more">{{ lbl.more }}</span>
-      <IconChevronDown :size="16" class="ms-1" aria-hidden="true" />
+      <IconChevronDown :size="16" class="ms-1 tb-chevron" :class="{ 'is-open': open }" aria-hidden="true" />
     </button>
-    <div v-if="open" class="dropdown-menu tb-pop show" :class="{ 'end-0': align === 'end' }" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="name">
-      <button
-        v-for="o in options"
-        :key="o.value"
-        type="button"
-        role="option"
-        class="dropdown-item d-flex align-items-center gap-2"
-        :aria-selected="model.includes(o.value)"
-        @click="pick(o.value)"
-      >
-        <span style="width: 16px" class="d-inline-flex"><IconCheck v-if="model.includes(o.value)" :size="16" /></span>
-        <span class="flex-fill">{{ o.label }}</span>
-        <span v-if="o.count !== undefined" class="text-secondary tb-num">{{ o.count }}</span>
-      </button>
-      <template v-if="model.length">
-        <div class="dropdown-divider" />
-        <button type="button" class="dropdown-item text-secondary" @click="clear">{{ t('ui.clear') }}</button>
-      </template>
-    </div>
+    <Transition name="tb-pop">
+      <div v-if="open" class="dropdown-menu tb-pop show" :class="{ 'end-0': align === 'end' }" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="name">
+        <button
+          v-for="o in options"
+          v-press.tint
+          :key="o.value"
+          type="button"
+          role="option"
+          class="dropdown-item d-flex align-items-center gap-2"
+          :aria-selected="model.includes(o.value)"
+          @click="pick(o.value)"
+        >
+          <span style="width: 16px" class="d-inline-flex"><IconCheck v-if="model.includes(o.value)" :size="16" /></span>
+          <span class="flex-fill">{{ o.label }}</span>
+          <span v-if="o.count !== undefined" class="text-secondary tb-num">{{ o.count }}</span>
+        </button>
+        <template v-if="model.length">
+          <div class="dropdown-divider" />
+          <button type="button" class="dropdown-item text-secondary" @click="clear">{{ t('ui.clear') }}</button>
+        </template>
+      </div>
+    </Transition>
   </div>
 </template>

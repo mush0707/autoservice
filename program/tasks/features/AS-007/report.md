@@ -106,8 +106,8 @@ owner's path:
 - The filter (`<w>-<theme>-filter.png`), the code window with its history (`-code.png`), the form (`-form.png`) and the
   entry's new part (`-entry-new.png`), at 1440 / 768 / 390, light and dark.
 - Plus `1440-light-code-en.png` and the path's six (`-code-k1`, `-oldcode`, `-code-taken`, `-form-new`,
-  `-entry-nocode`, `-entry-new`).
-- 31 files in all. Each shot was checked for sideways scroll and page errors: there were none.
+  `-entry-nocode`; its `-entry-new` was overwritten by the series shot of the same name).
+- 30 files in all. Each shot was checked for sideways scroll and page errors: there were none.
 
 ## Review
 

@@ -70,7 +70,7 @@
       "PartSearch by old codes + oldHits; ?code=none and noCodeCount",
       "CodeModal, codes.ts; TAutocomplete disabled/action",
       "the law: B-CODE-1…10, B-AUTO-12, B-STOCK-23, B-PARTFORM-1, -2, B-STOCK-20 amended, § 17",
-      "166 PHP tests, 137 Vitest, build clean; 31 shots"
+      "166 PHP tests, 137 Vitest, build clean; 30 shots"
     ],
     "planned": []
   },

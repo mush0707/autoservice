@@ -5,21 +5,74 @@
   "zb": "D-AS-10",
   "repo": "autoservice",
   "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}],
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
   "version": "backlog",
-  "status": "waiting",
-  "state_note": "written by the planner on D-AS-11; not started",
-  "apps": ["app"],
-  "screens": ["warehouse"],
+  "status": "done",
+  "state_note": "done on as-007 (54197ed…ca1acfc + report); dry-run merge onto main clean; waits for the planner to land",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "warehouse"
+  ],
   "complexity": 4,
-  "report": null,
+  "report": "tasks/features/AS-007/report.md",
   "source": null,
-  "needs": ["AS-002", "AS-003", "AS-006"],
-  "decisions": ["D-AS-10", "D-AS-11"],
-  "backlog": {"opened": [], "closed": []},
-  "deviations": [],
-  "review": null,
-  "product": {"done": [], "planned": ["a part's code is required (form, entry, import)", "the code's window: change it, see who, when, old → new", "an old code still finds its part", "the filter «Կոդ չկա» for the 272 parts without a code"]},
-  "engineering": {"done": [], "planned": ["part_code_changes", "PUT warehouse/parts/{part}/code", "the search by old codes", "the law: B-CODE-n, B-PARTFORM-1, -2"]},
-  "updated_at": "2026-12-11 23:08 +04:00"
+  "needs": [
+    "AS-002",
+    "AS-003",
+    "AS-006"
+  ],
+  "decisions": [
+    "D-AS-10",
+    "D-AS-11"
+  ],
+  "backlog": {
+    "opened": [],
+    "closed": []
+  },
+  "deviations": [
+    "304 parts without a main code on dev (272 + 32 with only a supplier's code), not 272",
+    "the form's main-code button reads «Տալ կոդ» («Ավելացնել կոդ» is the other codes' button)",
+    "the import no longer fills a null main code on a part already in the library",
+    "TAutocomplete disabled/action (B-AUTO-12), codes.ts, app.css two rules, import fixtures — outside Pre-approved",
+    "dev database migrated; the browser run gave one part the code AS007-K1-2 with two history rows"
+  ],
+  "review": {
+    "at": "2026-12-11 23:32 +04:00",
+    "by": "reviewer subagent (opus)",
+    "findings": 5,
+    "fixed": 5,
+    "deferred": 0,
+    "rejected": 0,
+    "kept": 0,
+    "owner": 0
+  },
+  "product": {
+    "done": [
+      "a part's main code is required in the library's form, the entry's new part and the import",
+      "the code's window: change it, see who, when, old → new; from a row, the part's page, the form",
+      "an old code still finds its part («հին կոդ … → …»)",
+      "the filter «Կոդ չկա» with its count; such a part cannot be entered until it gets a code"
+    ],
+    "planned": []
+  },
+  "engineering": {
+    "done": [
+      "part_code_changes + CodeService",
+      "PUT warehouse/parts/{part}/code (warehouse.parts.manage), codeHistory as an optional prop",
+      "PartSearch by old codes + oldHits; ?code=none and noCodeCount",
+      "CodeModal, codes.ts; TAutocomplete disabled/action",
+      "the law: B-CODE-1…10, B-AUTO-12, B-STOCK-23, B-PARTFORM-1, -2, B-STOCK-20 amended, § 17",
+      "166 PHP tests, 137 Vitest, build clean; 30 shots"
+    ],
+    "planned": []
+  },
+  "updated_at": "2026-12-11 23:36 +04:00"
 }

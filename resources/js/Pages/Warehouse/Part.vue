@@ -6,8 +6,10 @@
  * total against the minimum; a cell opens on Տեղեր. Beside it the part's data: codes, brand, price, unit, the models it
  * fits. A saved stock change lights its row and marks a new place «Նոր» (B-STOCK-15, B-FEEDBACK-1). Delete is refused
  * while the part lies anywhere, with archiving offered instead (C5); `?put=1` opens «Տեղադրել» (from Քիչ մնացորդ) — the entry
- * window with the part fixed (E1, B-STOCK-2); «Փոխել» / «Պատմություն» beside the price opens the price window (E2, B-PRICE-1).
- * Rules carried: B-HEADER-1…3, B-PAGE-1…3, B-STOCK-1…22, B-PRICE-1…8, B-PICKER-*, B-PARTFORM-*, B-CONFIRM-*, B-MODAL-*, B-FEEDBACK-1.
+ * window with the part fixed (E1, B-STOCK-2); «Փոխել» / «Պատմություն» beside the price opens the price window (E2, B-PRICE-1);
+ * «Փոխել» («Ավելացնել կոդ» when it has none) / «Պատմություն» beside the code opens the code's window (K1, B-CODE-1), as does
+ * the form's «Փոխել» and `?code=1` (the entry's «Տալ կոդ» — B-STOCK-23).
+ * Rules carried: B-HEADER-1…3, B-PAGE-1…3, B-STOCK-1…23, B-PRICE-1…8, B-CODE-1…10, B-PICKER-*, B-PARTFORM-*, B-CONFIRM-*, B-MODAL-*, B-FEEDBACK-1.
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
@@ -16,6 +18,7 @@ import { TBadge, TButton, TConfirmDialog, TEmptyState, TIconButton, TMenu, TModa
 import PartForm from '@/warehouse/PartForm.vue'
 import EntryModal, { type EntryPart } from '@/warehouse/EntryModal.vue'
 import PriceModal from '@/warehouse/PriceModal.vue'
+import CodeModal, { type CodePart } from '@/warehouse/CodeModal.vue'
 import QtyModal from '@/warehouse/QtyModal.vue'
 import MoveModal from '@/warehouse/MoveModal.vue'
 import { sectionIcon } from '@/warehouse/icons'
@@ -23,7 +26,7 @@ import { STATE_TONE, pick, stockState, yearsText } from '@/warehouse/logic'
 import { useWh } from '@/warehouse/useWh'
 import { LIST_KEY } from '@/warehouse/useVisitState'
 import { pressNavigate } from '@/ui/navigate'
-import type { Make, PartFull, PriceHistory, Section, StockPlace, TreeRow } from '@/warehouse/types'
+import type { CodeHistory, Make, PartFull, PriceHistory, Section, StockPlace, TreeRow } from '@/warehouse/types'
 
 const props = defineProps<{
   part: PartFull
@@ -34,6 +37,7 @@ const props = defineProps<{
   codeTypes: string[]
   tree?: TreeRow[]
   priceHistory?: PriceHistory | null
+  codeHistory?: CodeHistory | null
 }>()
 const { t, en, name, unit, qty, money, can } = useWh()
 const toasts = useToasts()
@@ -76,6 +80,9 @@ const putPart = computed<EntryPart>(() => ({ id: props.part.id, name: title.valu
 /* the sale price's window (E2, B-PRICE-1): «Փոխել» for the prices' key, «Պատմություն» to read */
 const priceOpen = ref(false)
 const pricePart = computed(() => ({ id: props.part.id, name: title.value, sale_price: props.part.sale_price }))
+/* the main code's window (K1, B-CODE-1): «Փոխել» / «Ավելացնել կոդ» for the library's key, «Պատմություն» to read */
+const codeOpen = ref(false)
+const codePart = computed<CodePart>(() => ({ id: props.part.id, name: title.value, oem_code: props.part.oem_code, brand: props.part.brand }))
 const lit = useFlash()
 const fresh = ref<number | null>(null)
 /** The places before a window opened: «Նոր» marks only a place that was not there (B-STOCK-15). */
@@ -101,9 +108,14 @@ function move(p: StockPlace) {
   moveOpen.value = true
 }
 onMounted(() => {
-  if (new URLSearchParams(window.location.search).get('put') !== '1') return
-  if (can('warehouse.stock.receive')) putOpen.value = true
-  // the link's «open the put window» is used once: a reload or Back never reopens it
+  const query = new URLSearchParams(window.location.search)
+  const put = query.get('put') === '1'
+  const code = query.get('code') === '1'
+  if (!put && !code) return
+  if (put && can('warehouse.stock.receive')) putOpen.value = true
+  // B-STOCK-23: the entry's «Տալ կոդ» comes here with the code's window open
+  else if (code) codeOpen.value = true
+  // the link's «open the window» is used once: a reload or Back never reopens it
   router.get(window.location.pathname, {}, { replace: true, preserveState: true, preserveScroll: true, only: ['flash'] })
 })
 
@@ -278,7 +290,16 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
               </div>
             </div>
             <div class="datagrid" style="--tblr-datagrid-item-width: 9rem">
-              <div class="datagrid-item"><div class="datagrid-title">{{ t('wh.part.oem') }}</div><div class="datagrid-content font-monospace">{{ part.oem_code || '—' }}</div></div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">{{ t('wh.part.oem') }}</div>
+                <div class="datagrid-content d-flex align-items-center gap-2 flex-wrap">
+                  <span v-if="part.oem_code" class="font-monospace user-select-all">{{ part.oem_code }}</span>
+                  <TBadge v-else tone="orange">{{ t('wh.code.none') }}</TBadge>
+                  <TButton size="sm" @click="codeOpen = true">
+                    {{ can('warehouse.parts.manage') ? (part.oem_code ? t('wh.code.change') : t('wh.code.add')) : t('wh.price.history') }}
+                  </TButton>
+                </div>
+              </div>
               <div class="datagrid-item"><div class="datagrid-title">{{ t('wh.part.brand') }}</div><div class="datagrid-content">{{ part.brand || '—' }}</div></div>
               <div class="datagrid-item">
                 <div class="datagrid-title">{{ t('wh.part.price') }}</div>
@@ -309,9 +330,10 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
     </div>
   </div>
 
-  <PartForm v-model:open="formOpen" :part="part" :placed="places.length > 0" :sections="sections" :makes="makes" :units="units" :code-types="codeTypes" />
+  <PartForm v-model:open="formOpen" :part="part" :placed="places.length > 0" :sections="sections" :makes="makes" :units="units" :code-types="codeTypes" @change-code="codeOpen = true" />
   <EntryModal v-model:open="putOpen" :part="putPart" :places="places" :tree="tree ?? null" @need-tree="loadTree" @saved="(id) => saved(id)" />
   <PriceModal v-model:open="priceOpen" :part="pricePart" :history="priceHistory" />
+  <CodeModal v-model:open="codeOpen" :part="codePart" :history="codeHistory" />
   <QtyModal v-model:open="qtyOpen" :place="current" :part-name="title" :unit="part.unit" :others="places" @saved="saved" />
   <MoveModal v-model:open="moveOpen" :place="current" :places="places" :part-name="title" :unit="part.unit" :tree="tree ?? null" @need-tree="loadTree" @saved="saved" />
 

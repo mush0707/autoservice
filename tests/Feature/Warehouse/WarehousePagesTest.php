@@ -29,7 +29,7 @@ final class WarehousePagesTest extends TestCase
 
         $this->actingAs($this->admin())->get('/warehouse')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Warehouse/Parts')
-            ->where('filters', ['q' => '', 'section' => null, 'kind' => null, 'model' => null, 'archived' => false])
+            ->where('filters', ['q' => '', 'section' => null, 'kind' => null, 'model' => null, 'archived' => false, 'nocode' => false])
             ->has('parts.data', 1)
             ->where('parts.data.0.name_hy', 'Կոճղակ')
             ->where('parts.data.0.total', '2')

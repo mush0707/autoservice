@@ -5,16 +5,22 @@
  * there is now — added to what already lies in that place (Q2 (a)), with the result line «A-03-12-ում արդեն կա 3 → կդառնա 6»
  * (B-STOCK-12); the place — the picker, or fixed when opened from a cell (A7); the sale price — prefilled with the part's
  * price, empty and required for a new part or a price of 0, a different number written to the price history; read-only
- * without `warehouse.prices.manage` (B-STOCK-21). A part not in the library is added here by its name and kind (Q1 (a),
- * B-STOCK-20, B-AUTO-11). One save: the new part, the price change and the stock in one transaction; a refusal stays on its
+ * without `warehouse.prices.manage` (B-STOCK-21). A part not in the library is added here by its name, kind and code (Q1 (a),
+ * B-STOCK-20, B-AUTO-11; the code — D-AS-10: the typed text goes to the code when it looks like one, `looksLikeCode`). A
+ * part without its code shows greyed with «Կոդ չկա» and cannot be picked; its «Տալ կոդ» leaves for the part's page with
+ * the code's window open — never a window over this one (B-AUTO-12, B-STOCK-23, B-MODAL-10). One save: the new part, the price change and the stock in one transaction; a refusal stays on its
  * field; the page's numbers change only after the server's answer (B-STOCK-14, -22, B-NEVER-8).
  */
 import { computed, ref, watch } from 'vue'
-import { useForm } from '@inertiajs/vue3'
+import { router, useForm } from '@inertiajs/vue3'
 import { IconArrowBackUp } from '@tabler/icons-vue'
 import { TAutocomplete, TButton, TInput, TModal, TSelect, useToasts, type AcItem, type AcSource } from '@/ui'
+import { pressNavigate } from '@/ui/navigate'
+import { afterPress } from '@/ui/motion'
 import { formatMoney } from '@/ui/logic/money'
+import { useGuard } from '@/stores/guard'
 import PlacePicker, { type PlaceValue } from './PlacePicker.vue'
+import { findHolder, looksLikeCode, type FoundPart } from './codes'
 import QtyStepper from './QtyStepper.vue'
 import { entryPrice, entryPriceCheck, resultLine, type PartPlace } from './entry'
 import { fmtQty, pick, qtyError } from './logic'
@@ -37,19 +43,24 @@ const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ 'need-tree': []; saved: [stockId: number | null, place: string, partId: number | null] }>()
 const { t, en, qty, name, can } = useWh()
 const toasts = useToasts()
+const guard = useGuard()
 const canPrice = computed(() => can('warehouse.prices.manage'))
 const canCreate = computed(() => !props.part && can('warehouse.parts.manage') && !!props.sections?.length)
 
 type Chosen = EntryPart & { places: PartPlace[]; item: AcItem }
-type NewPart = { name_hy: string; section_id: string; kind_id: string }
+type NewPart = { name_hy: string; section_id: string; kind_id: string; oem_code: string }
 const start = (): PlaceValue => ({ mode: 'cell', cell: props.cell ? { id: props.cell.id, code: props.cell.full_code } : null, desc: '', descNew: false })
 const place = ref<PlaceValue>(start())
 const form = useForm({ quantity: '1', price: '' })
 const chosen = ref<Chosen | null>(null)
 const newPart = ref<NewPart | null>(null)
-const clientErr = ref<Partial<Record<'part' | 'place' | 'quantity' | 'price' | 'name' | 'kind', string>>>({})
+const clientErr = ref<Partial<Record<'part' | 'place' | 'quantity' | 'price' | 'name' | 'kind' | 'code', string>>>({})
+/** B-PARTFORM-6 in the entry: the part that holds the new part's refused code. */
+const holder = ref<FoundPart | null>(null)
 
 const part = computed<EntryPart | null>(() => props.part ?? chosen.value)
+/** B-STOCK-23: a part fixed by its page that has no code is not entered — said under it, the save refused before the server. */
+const fixedNoCode = computed(() => !!props.part && !props.part.oem)
 const isNew = computed(() => !!newPart.value)
 const current = computed(() => (isNew.value ? 0 : (part.value?.sale_price ?? 0)))
 const priceInfo = computed(() => entryPrice(part.value ? current.value : null, isNew.value))
@@ -66,6 +77,7 @@ watch(open, (o) => {
   place.value = start()
   chosen.value = null
   newPart.value = null
+  holder.value = null
   form.defaults({ quantity: '1', price: props.part ? priceInfo.value.start : '' })
   form.reset()
   form.clearErrors()
@@ -73,15 +85,40 @@ watch(open, (o) => {
 })
 
 /* the part: the library's autocomplete (name, any code, the model it fits) */
-interface Found { id: number; name_hy: string; name_en: string | null; oem_code: string | null; unit: string; total: string; sale_price: number; places: PartPlace[] }
+interface Found {
+  id: number
+  name_hy: string
+  name_en: string | null
+  oem_code: string | null
+  old_code: string | null
+  unit: string
+  total: string
+  sale_price: number
+  places: PartPlace[]
+}
 const partSource: AcSource = async (q, signal) => {
   const r = await fetch(`/warehouse/lookup/parts?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' }, signal })
   const d = (await r.json()) as { data: Found[] }
   return d.data.map((p) => ({
     value: JSON.stringify({ id: p.id, name: name(p), oem: p.oem_code, unit: p.unit, total: p.total, sale_price: p.sale_price, places: p.places }),
     label: name(p),
-    hint: [p.oem_code, qty(p.total, p.unit), p.sale_price ? formatMoney(p.sale_price) : null].filter(Boolean).join(' · '),
+    hint: [
+      p.old_code && p.oem_code ? t('wh.code.oldHit', { old: p.old_code, code: p.oem_code }) : p.oem_code,
+      qty(p.total, p.unit),
+      p.sale_price ? formatMoney(p.sale_price) : null,
+    ].filter(Boolean).join(' · '),
+    // B-AUTO-12, B-STOCK-23 (D-AS-10, Q1 (a)): a part without its code is not entered until it gets one
+    disabled: p.oem_code ? undefined : t('wh.code.none'),
+    action: p.oem_code || !can('warehouse.parts.manage') ? undefined : t('wh.code.give'),
   }))
+}
+/** B-STOCK-23: «Տալ կոդ» — this window closes (through the guard when dirty) and the part's page opens its code window. */
+async function giveCode(item: AcItem) {
+  const id = (JSON.parse(item.value) as { id: number }).id
+  if (dirty.value && !(await guard.ask())) return
+  open.value = false
+  // B-PRESS-4: the 150 ms of the chosen state before the page, as every navigation
+  afterPress(() => router.visit(`/warehouse/parts/${id}?code=1`))
 }
 const partItem = computed<AcItem | null>({
   get: () => chosen.value?.item ?? null,
@@ -93,7 +130,9 @@ const partItem = computed<AcItem | null>({
 /** B-STOCK-20, B-AUTO-11: the create row turns the field into the name (the typed text) and the section → kind. */
 function startNew(typed: string) {
   chosen.value = null
-  newPart.value = { name_hy: typed, section_id: '', kind_id: '' }
+  const code = looksLikeCode(typed)
+  newPart.value = { name_hy: code ? '' : typed, section_id: '', kind_id: '', oem_code: code ? typed.trim() : '' }
+  holder.value = null
   clientErr.value = { ...clientErr.value, part: undefined }
   resetPrice()
 }
@@ -138,9 +177,10 @@ function submit() {
   const n = newPart.value
   const c = priceCheck.value
   clientErr.value = {
-    part: p || n ? undefined : t('wh.putWin.partRequired'),
+    part: fixedNoCode.value ? t('wh.code.partNoCode') : p || n ? undefined : t('wh.putWin.partRequired'),
     name: n && !n.name_hy.trim() ? t('wh.form.nameRequired') : undefined,
     kind: n && !n.kind_id ? t('wh.form.kindRequired') : undefined,
+    code: n && !n.oem_code.trim() ? t('wh.code.required') : undefined,
     quantity: qtyError('add', form.quantity) ? t('wh.putWin.qtyPositive') : undefined,
     place: placeLabel.value ? undefined : t('wh.putWin.placeRequired'),
     price: !canPrice.value || !c.error ? undefined : c.error === 'required' ? t('wh.entry.priceRequired') : t('wh.entry.priceInvalid'),
@@ -149,10 +189,11 @@ function submit() {
   const where = placeLabel.value
   const label = n ? n.name_hy.trim() : p!.name
   const changed = canPrice.value && c.changed && c.value !== null
+  holder.value = null
   form
     .transform((d) => ({
       part_id: n ? undefined : p!.id,
-      new_part: n ? { name_hy: n.name_hy, kind_id: Number(n.kind_id) } : undefined,
+      new_part: n ? { name_hy: n.name_hy, kind_id: Number(n.kind_id), oem_code: n.oem_code.trim() } : undefined,
       quantity: d.quantity.trim().replace(',', '.'),
       cell_id: place.value.mode === 'cell' ? place.value.cell?.id : undefined,
       description: place.value.mode === 'desc' ? place.value.desc : undefined,
@@ -170,6 +211,10 @@ function submit() {
         open.value = false
         emit('saved', f?.id ?? null, where, f?.part_id ?? null)
       },
+      onError: async (e) => {
+        // B-PARTFORM-6: a code another part holds — its name and a link (the entry's new part has no brand)
+        if (n && e['new_part.oem_code']) holder.value = await findHolder(n.oem_code.trim(), null, null)
+      },
     })
 }
 const err = (k: string) => (form.errors as Record<string, string>)[k]
@@ -186,6 +231,9 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
         <div class="form-label">{{ t('wh.putWin.part') }}</div>
         <div class="fw-medium">{{ props.part.name }}</div>
         <div class="font-monospace text-secondary small">{{ props.part.oem ?? '—' }} · {{ t('wh.putWin.now', { qty: qty(props.part.total, props.part.unit) }) }}</div>
+        <div v-if="fixedNoCode || clientErr.part || err('part_id')" class="invalid-feedback d-block" role="alert">
+          {{ fixedNoCode ? t('wh.code.partNoCode') : clientErr.part || err('part_id') }}
+        </div>
       </div>
       <Transition v-else name="tb-swap" mode="out-in">
         <div v-if="newPart" key="new" class="d-flex flex-column gap-2">
@@ -193,7 +241,28 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
             <div class="form-label mb-0 flex-fill">{{ t('wh.entry.newPart') }}</div>
             <TButton size="sm" :icon="IconArrowBackUp" @click="backToSearch">{{ t('wh.entry.backToSearch') }}</TButton>
           </div>
-          <TInput v-model="newPart.name_hy" id="entry-new-name" :label="t('wh.form.nameHy')" :error="clientErr.name || err('new_part.name_hy')" required />
+          <div class="row g-2">
+            <div class="col-sm-7">
+              <TInput v-model="newPart.name_hy" id="entry-new-name" :label="t('wh.form.nameHy')" :error="clientErr.name || err('new_part.name_hy')" required />
+            </div>
+            <div class="col-sm-5">
+              <TInput
+                v-model="newPart.oem_code"
+                id="entry-new-code"
+                class="font-monospace"
+                autocomplete="off"
+                :label="t('wh.code.field')"
+                :error="clientErr.code || err('new_part.oem_code')"
+                required
+              />
+            </div>
+          </div>
+          <a
+            v-if="holder && err('new_part.oem_code')"
+            class="fw-medium"
+            :href="`/warehouse/parts/${holder.id}`"
+            @click="pressNavigate($event, `/warehouse/parts/${holder.id}`)"
+          >{{ t('wh.form.open', { name: name(holder) }) }}</a>
           <div class="row g-2">
             <div class="col-sm-6">
               <TSelect v-model="newPart.section_id" id="entry-new-section" :options="sectionOptions" :label="t('wh.form.section')" :placeholder="t('wh.form.chooseSection')" required />
@@ -227,6 +296,7 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
           :error="clientErr.part || err('part_id')"
           required
           @create="startNew"
+          @action="giveCode"
         />
       </Transition>
 

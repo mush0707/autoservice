@@ -7,13 +7,15 @@
  * model, «Ակտիվ / Արխիվ» and the page live in the URL (`useListQuery`, B-PAGE-4); the server searches every code without
  * spaces or dashes (C2). States: empty library (no bar — G-UX-14, B-STATE-2), nothing found (with «Մաքրել որոնումը»),
  * a refresh keeps the rows (B-TABLE-9), a failed one says so with «Կրկին փորձել» (B-STATE-6, -7).
- * The main button «Մուտքագրել» opens the entry (E1, B-STOCK-2, -19…22); a row's «⋯» the sale price's window (E2, B-PRICE-1).
+ * The main button «Մուտքագրել» opens the entry (E1, B-STOCK-2, -19…22); a row's «⋯» the sale price's window (E2, B-PRICE-1)
+ * and the main code's window (K1, B-CODE-1). A part without its main code reads «Կոդ չկա» and the bar's filter «Կոդ չկա»
+ * lists them with its count (D-AS-10, Q1 (a); B-CODE-9); a part found by an old code says «հին կոդ … → …» (B-CODE-10).
  * Rules carried: B-PARTS-1…11, B-ROWACT-1…3, B-FILTER-1…34 (by TFilterBar), B-SEARCH-*, B-TABLE-*, B-ROW-1…9, B-PAG-*, B-HEADER-1…3,
  * B-TABS-3, -6, B-STATE-2…11, B-PRESS-*, B-DRAWER-* (the part form), B-MODAL-* (makes, import), B-IMPORT-*.
  */
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
-import { IconArchiveOff, IconCar, IconCurrencyDram, IconFileImport, IconPackage, IconPackageImport, IconPlus, IconSearchOff } from '@tabler/icons-vue'
+import { IconArchiveOff, IconBarcode, IconCar, IconCurrencyDram, IconFileImport, IconPackage, IconPackageImport, IconPlus, IconSearchOff } from '@tabler/icons-vue'
 import {
   TBadge,
   TButton,
@@ -42,16 +44,17 @@ import MakesModal from '@/warehouse/MakesModal.vue'
 import ImportModal from '@/warehouse/ImportModal.vue'
 import EntryModal from '@/warehouse/EntryModal.vue'
 import PriceModal from '@/warehouse/PriceModal.vue'
+import CodeModal, { type CodePart } from '@/warehouse/CodeModal.vue'
 import { sectionIcon } from '@/warehouse/icons'
 import { STATE_TONE, fmtQty, matchedOther, pick, splitHit, stockState } from '@/warehouse/logic'
 import { rememberList, useVisitState } from '@/warehouse/useVisitState'
 import { useWh } from '@/warehouse/useWh'
 import { listUrl } from '@/ui/logic/query'
 import { isModifiedClick } from '@/ui/navigate'
-import type { Make, Paginated, PartRow, PriceHistory, Section, TreeRow } from '@/warehouse/types'
+import type { CodeHistory, Make, Paginated, PartRow, PriceHistory, Section, TreeRow } from '@/warehouse/types'
 
 const props = defineProps<{
-  filters: { q: string; section: number | null; kind: number | null; model: number | null; archived: boolean }
+  filters: { q: string; section: number | null; kind: number | null; model: number | null; archived: boolean; nocode: boolean }
   parts: Paginated<PartRow>
   sections: Section[]
   makes: Make[]
@@ -60,6 +63,9 @@ const props = defineProps<{
   lowStockCount: number
   tree?: TreeRow[]
   priceHistory?: PriceHistory | null
+  codeHistory?: CodeHistory | null
+  /** The parts the filter «Կոդ չկա» would list under the other filters (D-AS-10, Q1 (a)). */
+  noCodeCount: number
 }>()
 const { t, en, name, unit, money, can } = useWh()
 const toasts = useToasts()
@@ -74,18 +80,21 @@ const defs = computed<FilterDef[]>(() => [
   { key: 'kind', label: t('wh.parts.kind'), options: props.sections.flatMap((s) => s.kinds.map((k) => ({ value: String(k.id), label: pick(k, en.value) }))) },
   { key: 'model', label: t('wh.parts.model'), options: props.makes.flatMap((m) => m.models.map((v) => ({ value: String(v.id), label: `${m.name} ${v.name}` }))) },
   { key: 'archived', label: t('wh.parts.archive'), options: [{ value: '0', label: t('wh.parts.active') }, { value: '1', label: t('wh.parts.archived') }], default: ['0'] },
+  // B-CODE-9: the parts without their main code, with the count
+  { key: 'code', label: t('wh.parts.codeFilter'), options: [{ value: 'none', label: t('wh.code.none'), count: props.noCodeCount }] },
 ])
-const list = useListQuery(() => defs.value, { only: ['parts', 'filters', 'flash'] })
+// the «Կոդ չկա» count follows the other filters, so it comes back with the list (B-CODE-9)
+const list = useListQuery(() => defs.value, { only: ['parts', 'filters', 'flash', 'noCodeCount'] })
 const visit = useVisitState('/warehouse')
 const sectionNow = computed(() => Number(list.values.value.section?.[0]) || null)
 const kindNow = computed(() => Number(list.values.value.kind?.[0]) || null)
 
 /** The bar's filters: on a desktop the sections card chooses the section and the kind (B-FILTER-14: the kind depends on it). */
 const barDefs = computed<FilterDef[]>(() => {
-  const [section, kind, model] = defs.value
+  const [section, kind, model, , code] = defs.value
   const kinds = { ...kind!, options: (props.sections.find((s) => s.id === sectionNow.value)?.kinds ?? []).map((k) => ({ value: String(k.id), label: pick(k, en.value) })) }
-  if (desktop.value) return [model!]
-  return sectionNow.value ? [section!, kinds, model!] : [section!, model!]
+  if (desktop.value) return [model!, code!]
+  return sectionNow.value ? [section!, kinds, model!, code!] : [section!, model!, code!]
 })
 function setBarValues(v: ListFilterValues) {
   const next = { ...list.values.value, ...v }
@@ -108,7 +117,7 @@ const arch = computed({
 
 /* ── the rows ── */
 const q = computed(() => props.filters.q)
-const filtered = computed(() => !!q.value || !!props.filters.section || !!props.filters.kind || !!props.filters.model || props.filters.archived)
+const filtered = computed(() => !!q.value || !!props.filters.section || !!props.filters.kind || !!props.filters.model || props.filters.archived || props.filters.nocode)
 const libraryEmpty = computed(() => props.parts.total === 0 && !filtered.value)
 const kindName = (p: PartRow) => {
   const s = props.sections.find((x) => x.id === p.section_id)
@@ -118,7 +127,8 @@ const kindName = (p: PartRow) => {
 const rowsView = computed(() =>
   props.parts.data.map((p) => {
     const state = stockState(p.total, p.low, p.is_archived)
-    const oem = p.oem_code ?? p.all_codes[0] ?? '—'
+    // D-AS-10: the main code, or «Կոդ չկա» — another code is never shown in its place
+    const oem = p.oem_code ?? ''
     const others = p.all_codes.filter((c) => c !== oem)
     return {
       ...p,
@@ -129,6 +139,8 @@ const rowsView = computed(() =>
       hit: splitHit(oem, q.value),
       more: others.length,
       alt: matchedOther(p.all_codes, oem, q.value),
+      noCode: !p.oem_code,
+      oldHit: p.old_code && p.oem_code ? t('wh.code.oldHit', { old: p.old_code, code: p.oem_code }) : '',
       chips: p.models.slice(0, 2).map((m) => m.name),
       chipMore: p.models.length > 2 ? p.models.length - 2 : 0,
       qtyText: fmtQty(p.total),
@@ -206,14 +218,24 @@ function entered(_stock: number | null, _place: string, partId: number | null) {
 }
 const priceOpen = ref(false)
 const pricePart = ref<{ id: number; name: string; sale_price: number } | null>(null)
-/** B-ROWACT-1…3: the row's «⋯» — the price for the prices' key (B-PRICE-1). */
-const rowActions = computed<MenuAction[] | undefined>(() =>
-  can('warehouse.prices.manage') ? [{ key: 'price', label: t('wh.price.menu'), icon: IconCurrencyDram }] : undefined,
-)
+const codeOpen = ref(false)
+const codePart = ref<CodePart | null>(null)
+/** B-ROWACT-1…3: the row's «⋯» — the price for the prices' key (B-PRICE-1), the code for the library's (B-CODE-1). */
+const rowActions = computed<MenuAction[] | undefined>(() => {
+  const a: MenuAction[] = [
+    ...(can('warehouse.prices.manage') ? [{ key: 'price', label: t('wh.price.menu'), icon: IconCurrencyDram }] : []),
+    ...(can('warehouse.parts.manage') ? [{ key: 'code', label: t('wh.code.menu'), icon: IconBarcode }] : []),
+  ]
+  return a.length ? a : undefined
+})
 function onRowAction(key: string, r: RowView) {
-  if (key !== 'price') return
-  pricePart.value = { id: r.id, name: r.label, sale_price: r.sale_price }
-  priceOpen.value = true
+  if (key === 'price') {
+    pricePart.value = { id: r.id, name: r.label, sale_price: r.sale_price }
+    priceOpen.value = true
+  } else if (key === 'code') {
+    codePart.value = { id: r.id, name: r.label, oem_code: r.oem_code, brand: r.brand }
+    codeOpen.value = true
+  }
 }
 function loadTree() {
   router.reload({ only: ['tree'] })
@@ -308,17 +330,21 @@ function loadTree() {
                   <div class="min-w-0">
                     <a :href="`/warehouse/parts/${row.id}`" class="text-reset fw-medium d-block lh-sm" @click="keepModified">{{ row.label }}</a>
                     <div class="small">
-                      <span class="font-monospace">{{ row.hit[0] }}<mark v-if="row.hit[1]" class="px-0">{{ row.hit[1] }}</mark>{{ row.hit[2] }}</span>
+                      <TBadge v-if="row.noCode" tone="orange">{{ t('wh.code.none') }}</TBadge>
+                      <span v-else class="font-monospace">{{ row.hit[0] }}<mark v-if="row.hit[1]" class="px-0">{{ row.hit[1] }}</mark>{{ row.hit[2] }}</span>
                       <span v-if="row.more" class="text-secondary"> · {{ t('wh.parts.codesMore', { n: row.more }) }}</span>
                       <span class="text-secondary"> · {{ row.brand || '—' }} · {{ row.price }}</span>
                     </div>
+                    <div v-if="row.oldHit" class="text-secondary small font-monospace">{{ row.oldHit }}</div>
                   </div>
                 </div>
               </template>
               <template #cell-oem="{ row }">
-                <span class="font-monospace small text-nowrap">{{ row.hit[0] }}<mark v-if="row.hit[1]" class="px-0">{{ row.hit[1] }}</mark>{{ row.hit[2] }}</span>
+                <TBadge v-if="row.noCode" tone="orange">{{ t('wh.code.none') }}</TBadge>
+                <span v-else class="font-monospace small text-nowrap">{{ row.hit[0] }}<mark v-if="row.hit[1]" class="px-0">{{ row.hit[1] }}</mark>{{ row.hit[2] }}</span>
                 <span v-if="row.more" class="badge bg-secondary-lt ms-1">{{ t('wh.parts.codesMore', { n: row.more }) }}</span>
                 <div v-if="row.alt" class="text-secondary small">{{ t('wh.parts.matched', { code: row.alt }) }}</div>
+                <div v-if="row.oldHit" class="text-secondary small font-monospace">{{ row.oldHit }}</div>
               </template>
               <template #cell-brand="{ row }">{{ row.brand || '—' }}</template>
               <template #cell-models="{ row }">
@@ -338,10 +364,12 @@ function loadTree() {
                   <div class="flex-fill min-w-0">
                     <div class="fw-medium lh-sm">{{ row.label }}</div>
                     <div class="small mt-1">
-                      <span class="font-monospace">{{ row.hit[0] }}<mark v-if="row.hit[1]" class="px-0">{{ row.hit[1] }}</mark>{{ row.hit[2] }}</span>
+                      <TBadge v-if="row.noCode" tone="orange">{{ t('wh.code.none') }}</TBadge>
+                      <span v-else class="font-monospace">{{ row.hit[0] }}<mark v-if="row.hit[1]" class="px-0">{{ row.hit[1] }}</mark>{{ row.hit[2] }}</span>
                       <span v-if="row.more" class="text-secondary"> · {{ t('wh.parts.codesMore', { n: row.more }) }}</span>
                     </div>
                     <div v-if="row.alt" class="text-secondary small">{{ t('wh.parts.matched', { code: row.alt }) }}</div>
+                    <div v-if="row.oldHit" class="text-secondary small font-monospace">{{ row.oldHit }}</div>
                     <div class="d-flex flex-wrap gap-1 mt-2">
                       <span v-for="c in row.chips" :key="c" class="badge bg-blue-lt">{{ c }}</span>
                       <span v-if="row.chipMore" class="badge bg-secondary-lt">+{{ row.chipMore }}</span>
@@ -378,5 +406,6 @@ function loadTree() {
     <ImportModal v-model:open="importOpen" />
     <EntryModal v-model:open="entryOpen" :sections="sections" :tree="tree ?? null" @need-tree="loadTree" @saved="entered" />
     <PriceModal v-model:open="priceOpen" :part="pricePart" :history="priceHistory" @saved="(id) => (lit = [id])" />
+    <CodeModal v-model:open="codeOpen" :part="codePart" :history="codeHistory" @saved="(id) => (lit = [id])" />
   </WarehouseFrame>
 </template>

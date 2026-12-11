@@ -2,7 +2,7 @@
 
 A change to the built warehouse (AS-002, AS-003, AS-006), not a new page: the phases of
 [pages-process.md](../../pages-process.md) start at 4 (the database) — 2 and 3 do not apply. **Status: approved 2026-12-11
-(D-AS-11)** — the database, the scenarios and Q1–Q4 as recommended (a); built by AS-007.
+(D-AS-11)** — the database, the scenarios and Q1–Q4 as recommended (a); **built** (AS-007, 2026-12-11).
 
 The owner, 2026-12-11 (D-AS-10): «ապրանքը չի կարող կոդ չունենալ, դա բացառի համակարգում։ ապրանքը կարող է պատկանել մի
 քանի մոդելի … նաեվ ժամանակի ընթացքում ապրանքները իրենց կոդը update են անում՝ դա մեզ մոտ պետք է աշխատի նույն

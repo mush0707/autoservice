@@ -58,7 +58,7 @@ final class PartLibraryTest extends TestCase
         $errors = $this->errors(fn () => $this->parts()->create($this->data(['name_hy' => 'Այլ', 'oem_code' => 'sa2e 3501080'])));
         $this->assertStringContainsString('«Առջևի կոճղակներ»', $errors['oem_code'][0]);
 
-        $errors = $this->errors(fn () => $this->parts()->create($this->data(['oem_code' => null, 'codes' => [['code' => 'x', 'type' => 'supplier'], ['code' => 'trw-gdb-1234', 'type' => 'aftermarket']]])));
+        $errors = $this->errors(fn () => $this->parts()->create($this->data(['oem_code' => 'OTHER-1', 'codes' => [['code' => 'x', 'type' => 'supplier'], ['code' => 'trw-gdb-1234', 'type' => 'aftermarket']]])));
         $this->assertArrayHasKey('codes.1.code', $errors);
         $this->assertSame(1, Part::query()->count());
     }

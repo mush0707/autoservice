@@ -50,6 +50,7 @@ app/Access/AccessSync.php    config/permissions.php → the permissions table, a
 app/Warehouse/               the warehouse's rules (AS-002): Structure (rows → racks → cells, KKTK's repaired), Places (the
                              descriptions' library), Library (parts, codes per brand, the search, the seed Catalogue),
                              Stock (put / set / move, totals, low stock), Price (the sale price and its history, AS-006),
+                             Code (a part's main code and its history, AS-007),
                              Import (as:import-parts); Text, Quantity, Refusal
 app/Http/Controllers/Warehouse/  the warehouse's pages, actions (back with `flash`) and lookups; Requests/Warehouse their forms
 app/Console/Commands/        as:import-parts
@@ -87,10 +88,10 @@ The server of the warehouse page (scenarios `trennity/analysis/autoservice-wareh
 
 | Inertia page | Route | Props |
 |---|---|---|
-| `Warehouse/Parts` | `GET /warehouse?q=&section=&kind=&model=&archived=` | `filters`, `parts` (25 a page: names, codes, models, `total`, `low`), `sections` → `kinds`, `makes` → `models`, `units`, `codeTypes`, `lowStockCount`; when asked (a partial reload): `tree`, `priceHistory` (the part named by the `X-Price-Part` header) |
+| `Warehouse/Parts` | `GET /warehouse?q=&section=&kind=&model=&archived=&code=none` | `filters`, `parts` (25 a page: names, codes, models, `total`, `low`, `old_code` when found by an old main code), `noCodeCount`, `sections` → `kinds`, `makes` → `models`, `units`, `codeTypes`, `lowStockCount`; when asked (a partial reload): `tree`, `priceHistory` (the part named by the `X-Price-Part` header), `codeHistory` (`X-Code-Part`) |
 | `Warehouse/Places` | `GET /warehouse/places?cell=&description=` | `warehouse`, `tree` (rows → racks → cells with `parts`, a cell with `quantity`), `descriptions` (with `parts`), `openCell`, `openDescription`, `lowStockCount`, `sections` (for whom keeps the library: a new part in a cell's entry) |
 | `Warehouse/LowStock` | `GET /warehouse/low-stock` | `parts` (below their minimum, the furthest first: `total`, `min_stock`, `short`), `lowStockCount` |
-| `Warehouse/Part` | `GET /warehouse/parts/{part}` | `part` (its fields, `codes` besides the OEM one, `model_ids`, `total`), `places` (each with its quantity), the library's lists; when asked: `tree`, `priceHistory` |
+| `Warehouse/Part` | `GET /warehouse/parts/{part}` | `part` (its fields, `codes` besides the OEM one, `model_ids`, `total`), `places` (each with its quantity), the library's lists; when asked: `tree`, `priceHistory`, `codeHistory` |
 
 An action (`POST` / `PUT` / `DELETE` under `/warehouse/…`, `php artisan route:list --path=warehouse`) answers back to
 the page with the shared prop `flash` (`type`, `message`, and what it made: `id`, the cells `created` / `skipped`, the
@@ -98,7 +99,7 @@ import's `report`); a refusal lands on its field as a validation error, in HY or
 carries, so the page shows them beside the button: `part` (a part that still lies somewhere is not deleted) and `apply`
 (the import's files are missing). The JSON lookups:
 `/warehouse/lookup/descriptions?q=` (10, prefix first, the most used first), `/warehouse/lookup/parts?q=` (20, by name or
-any code, with the sale price and where each lies), `/warehouse/lookup/cells?q=` (20 usable cells, «a0312» finds A-03-12).
+any code — an old main code too, said by `old_code` —, with the sale price and where each lies), `/warehouse/lookup/cells?q=` (20 usable cells, «a0312» finds A-03-12).
 
 The rules: a row, a rack or a cell is switched off, never deleted, and not while stock lies there (the reason counts the
 cells and positions); a code change that would relabel stock is refused; a code is unique among the parts of one brand
@@ -109,23 +110,35 @@ place whatever its case or spaces.
 ### The entry and the sale price (AS-006, D-AS-3)
 
 `program/analysis/warehouse/entry-and-price.md` (E1, E2, C3 / C4 changed). **The entry** is `POST /warehouse/stock`
-(`warehouse.stock.receive`): the part (`part_id`) or a new one by its name and kind (`new_part.{name_hy, kind_id}` —
-needs `warehouse.parts.manage`, made with unit «հատ» and no codes), the quantity added to the place, the place, and the
+(`warehouse.stock.receive`): the part (`part_id`) or a new one by its name, kind and code (`new_part.{name_hy, kind_id,
+oem_code}` — needs `warehouse.parts.manage`, made with unit «հատ» and its main code — AS-007), the quantity added to the place, the place, and the
 sale price (`sale_price`, whole drams; required for a new part or one at 0; a different number needs
 `warehouse.prices.manage`) — the three writes in one transaction. **The price window** is `PUT /warehouse/parts/{part}/price`
 (`warehouse.prices.manage`). Every change of a price writes one `part_price_changes` row (who, when, old → new, `null` old
 for the first price) with the part's row locked (`App\Warehouse\Price\PriceService`); the same price writes nothing; the
 history reads in Asia/Yerevan time. The library's part form no longer carries the price; the import sets none.
 
+### A part's code (AS-007, D-AS-10, D-AS-11)
+
+`program/analysis/warehouse/codes.md` (K1, C3 / C4 / E1 changed). A new part needs its main code (`parts.oem_code`, the
+maker's): the library's form (`oem_code`), the entry (`new_part.oem_code`) and the import (a new row without `oem_code`
+is a row error) refuse it without one. **The code window** is `PUT /warehouse/parts/{part}/code` (`warehouse.parts.manage`):
+the code and its `oem` row in `part_codes` change together with one `part_code_changes` row (who, when, old → new, `null`
+old for the first code, `old_code_norm` for the search), the part's row locked (`App\Warehouse\Code\CodeService`); the
+same code (ignoring case, spaces and dashes) writes nothing; the old main code leaves `part_codes`, so another part of the
+brand may take it (C4 holds against current codes), and the search still finds the part by it. The form's edit, the
+entry and the import never change a main code. The first import's parts without one stay (`oem_code` null, Q1 (a)): the
+list's `?code=none` lists them, and the entry refuses them on `part_id` until they get a code.
+
 ### The screens (AS-003)
 
 Built on the approved design «Car service: Login and Warehouse» (D-PX-975) from the kit (`resources/js/ui/`) under the
 behaviours law; the pages are `resources/js/Pages/Warehouse/{Parts,Places,LowStock,Part}.vue`, their pieces
 `resources/js/warehouse/` (the part form, the makes and the import windows, the place picker, the stock windows — the
-entry `EntryModal` and the price window `PriceModal` since AS-006 — the section card; `logic.ts` and `entry.ts` are the
-page logic Vitest reads). What a screen keeps where: the list's search, section, kind,
+entry `EntryModal` and the price window `PriceModal` since AS-006, the code window `CodeModal` since AS-007 — the section
+card; `logic.ts`, `entry.ts` and `codes.ts` are the page logic Vitest reads). What a screen keeps where: the list's search, section, kind,
 model, archive and page in the URL (`useListQuery`); the opened cell or description in the URL (`?cell=`,
-`?description=` — the server sends it); `?put=1` on a part opens its entry window; the part page's `tree` comes only when
+`?description=` — the server sends it); `?put=1` on a part opens its entry window, `?code=1` its code window; the part page's `tree` comes only when
 the picker asks for it («Ծառից», a partial reload). The import reads the server's folder (`config/warehouse.php`); its
 dry run and apply are the same request with `apply` false / true.
 

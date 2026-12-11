@@ -148,6 +148,10 @@
   color: var(--tblr-primary);
   font-weight: 500;
 }
+/* B-AUTO-12: an item that cannot be picked — greyed, its reason beside it */
+.tb-pop .tb-ac-off .tb-ac-label {
+  color: var(--tblr-secondary);
+}
 .tb-pop .dropdown-header {
   position: sticky;
   top: 0;
@@ -758,6 +762,7 @@
 .tb-field-short {
   max-width: 300px;
 }
-.tb-price-history {
+.tb-price-history,
+.tb-code-history {
   max-height: 320px;
 }

@@ -4,6 +4,7 @@ namespace App\Warehouse\Import;
 
 use App\Models\Part;
 use App\Models\PartCode;
+use App\Models\PartCodeChange;
 use App\Models\PartKind;
 use App\Models\PartSection;
 use App\Models\VehicleModel;
@@ -24,6 +25,8 @@ use Throwable;
  *   a «(…)» aside and a trailing «EV»; an unmatched model is listed and the row comes in without it.
  * - The same part: a part of the brand already holding one of the row's codes (then the row adds its model and codes);
  *   a row without codes is the same part only for the same brand, kind, name and model.
+ * - A new part needs its main code (`oem_code`, D-AS-10): a new row without one is a row error; a part already in the
+ *   library is matched as before, and its main code is never changed by the import (K1 does it, with its history).
  */
 final class PartsImporter
 {
@@ -156,6 +159,10 @@ final class PartsImporter
         $image = $image !== null && filter_var($image, FILTER_VALIDATE_URL) && mb_strlen($image) <= 2048 ? $image : null;
 
         $part = $this->samePart($brand, $kind, $nameEn ?? $nameHy, $model, array_keys($codes));
+        if ($part === null && ($oem === [] || Text::code($oem[0]) === '')) {
+            // D-AS-10: a new part has its main code — a row without one is named, never brought in (B-IMPORT-4)
+            throw new ImportRowError(__('app.warehouse.import_no_code'));
+        }
         if ($part === null) {
             $part = Part::query()->create([
                 'kind_id' => $kind->id, 'name_hy' => $nameHy, 'name_en' => $nameEn, 'oem_code' => $oem[0] ?? null, 'brand' => $brand,
@@ -170,12 +177,15 @@ final class PartsImporter
             return 'new';
         }
 
-        $changed = $this->addCodes($part, $codes);
+        // a code the part left through K1 stays an old code (found by the history), never one of its codes again
+        $old = PartCodeChange::query()->where('part_id', $part->id)->whereNotNull('old_code_norm')->pluck('old_code_norm')->all();
+        $changed = $this->addCodes($part, array_diff_key($codes, array_flip($old)));
         if ($model !== null && ! $part->models()->whereKey($model->id)->exists()) {
             $part->models()->attach($model->id);
             $changed = true;
         }
-        $part->fill(array_filter(['name_en' => $part->name_en ?? $nameEn, 'oem_code' => $part->oem_code ?? ($oem[0] ?? null), 'image_url' => $part->image_url ?? $image]));
+        // the main code is never set here (D-AS-10: K1 changes it with its history); a row's OEM codes join the part's codes
+        $part->fill(array_filter(['name_en' => $part->name_en ?? $nameEn, 'image_url' => $part->image_url ?? $image]));
         if ($part->isDirty()) {
             $part->save();
             $changed = true;
@@ -190,6 +200,10 @@ final class PartsImporter
         $ofBrand = fn () => Part::query()->whereRaw("lower(coalesce(brand, '')) = ?", [mb_strtolower((string) $brand)]);
         if ($norms !== []) {
             $ids = PartCode::query()->whereIn('code_norm', $norms)->distinct()->pluck('part_id')->all();
+            if ($ids === []) {
+                // a code the part had before K1 changed it (D-AS-10): the row is still that part, never a duplicate
+                $ids = PartCodeChange::query()->whereIn('old_code_norm', $norms)->distinct()->pluck('part_id')->all();
+            }
             $holders = $ids === [] ? collect() : $ofBrand()->whereKey($ids)->orderBy('id')->get();
             if ($holders->count() > 1) {
                 throw new ImportRowError('its codes belong to several parts: '.$holders->pluck('name_hy')->implode(', '));

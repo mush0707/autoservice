@@ -5,10 +5,10 @@ the owner before the next.
 
 | # | Phase | State | Where |
 |---|---|---|---|
-| 1 | The request | written 2026-12-12; answers D-AS-23, D-AS-24; the last questions below | [../../decisions.md](../../decisions.md) |
+| 1 | The request | **done** — D-AS-20, -23, -24, -25 (2026-12-12) | [../../decisions.md](../../decisions.md) |
 | 2 | Design examples | not run (D-AS-7) | — |
-| 3 | The data | none expected (the clients are entered by hand) — to confirm | — |
-| 4 | The database | after 1's answers | `db.md` |
+| 3 | The data | does not apply (the clients are entered by hand) | — |
+| 4 | The database | next | `db.md` |
 | 5 | The scenarios | after 4 | `scenarios.md` |
 | 6 | The design | after 5 | `program/design/prompts/clients-service.md` |
 | 7–10 | Behaviours, tickets, land, record | — | — |
@@ -57,3 +57,5 @@ warehouse's block**; question 4 above (a mechanic) was not asked yet.
 8. **The write-off's reasons:** (a) a fixed list — damaged, lost, used inside the service, other (with a note) —
    *recommended*; (b) free text.
 9. **A mechanic per work** (question 4 above): (a) not now — *recommended*; (b) yes.
+
+**The answers (D-AS-25, 2026-12-12):** 6 — accepted in part; asked, then a draft order for the missing parts (some left out, quantities changed); the missing stays on the work order's line until it closes, ordered or **attached to an existing order** (and «attach» joins the orders' general «Մնացած»); the whole history stays after closing. 7 — a direct sale from the warehouse's «Ելք». 8 — a fixed list + a note. 9 — no mechanic now. **Phase 1 is complete; phase 3 (data) does not apply — the clients are entered by hand; next: phase 4, the database.**

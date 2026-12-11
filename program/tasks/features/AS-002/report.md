@@ -30,7 +30,7 @@ The warehouse's server, built on branch `as-002` (trennity TR-702; the screens a
 - **Import** `php artisan as:import-parts [dir] [--apply]` and `POST /warehouse/import`: TR-693's 699 rows — dry run =
   apply's report (one transaction rolled back): **630 new, 62 merged into a part of another model by a shared code,
   7 unchanged, 0 errors, every model matched, no new kind**; a second apply: **699 unchanged**. Units by kind (oils and
-  coolants л, refrigerant կг, pads / mats հավաքածու).
+  coolants լ, refrigerant կգ, pads / mats հավաքածու).
 - **Routes:** 35 under `/warehouse`, each behind `auth` + `active` + one key; 6 new keys in `config/permissions.php`;
   Inertia pages `Warehouse/Parts`, `Places`, `LowStock`, `Part` (props in README «The warehouse»); actions back to the
   page with the shared prop `flash`; three JSON lookups (descriptions, parts, cells).

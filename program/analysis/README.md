@@ -1,0 +1,7 @@
+# Analysis
+
+The analyses of the pages and their changes, one folder a page (`analysis/<page>/`): the database (`db.md`), the
+scenarios, a change's analysis — each approved by the owner before the build ([../pages-process.md](../pages-process.md)).
+The warehouse's first analysis is trennity's `analysis/autoservice-warehouse/`.
+
+- [warehouse/entry-and-price.md](warehouse/entry-and-price.md): entering a part (four fields) and the sale price's window with its history (D-AS-3) — for approval.

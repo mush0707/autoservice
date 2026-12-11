@@ -31,6 +31,7 @@ HY + EN. How to run and test: [../README.md](../README.md); the rules of a code 
 | Folder | What is in it |
 |---|---|
 | [tasks/](tasks/) | every ticket with a version, one folder each: `tasks/<type>/AS-<nnn>/` (`task.md`, `report.md`, `review.md`, `ledger.json`, sometimes `decisions.md`, `data/`); `<type>` is `features`, `refactoring`, `bugs` or `analysis`. [tasks/README.md](tasks/README.md) is the protocol |
+| [analysis/](analysis/README.md) | the pages' analyses (database, scenarios, a change) for the owner's approval, one folder a page |
 | [backlog/](backlog/) | tickets with no version yet (`backlog/AS-<nnn>/`) and [BACKLOG.md](backlog/BACKLOG.md) — ideas and bugs found along the way |
 | [review/](review/) | [the review rules](review/README.md): what the reviewer of a ticket reads and checks, for this stack |
 | [design/](design/) | [the behaviours and motion law](design/behaviours.md) every front change follows (CLAUDE.md rule 9) |
@@ -45,6 +46,7 @@ One line per document of this folder level, with what to read it for. A new docu
 its own folder, in the same commit. Task folders are not indexed: a ticket is found by its id
 (`ls -d program/tasks/*/AS-<nnn> program/backlog/AS-<nnn>`).
 
+- [analysis/README.md](analysis/README.md): the pages' analyses, one folder a page. **Read** before planning a change of a page.
 - [pages-process.md](pages-process.md): the phases every new page passes, each approved by the owner (D-AS-1). **Read** before planning a page.
 - [decisions.md](decisions.md): the owner's decisions `D-AS-<n>`, verbatim (the earlier ones are trennity's D-PX-961…976).
 - [tasks/README.md](tasks/README.md): the protocol — the cycle, the task file, the ticket's header, its working folder, the tests, the review, the ledger, landing. **Read** at the start of every chat.

@@ -13,12 +13,13 @@ use Illuminate\Support\Facades\DB;
 /**
  * A part's add, edit, archive and delete (scenarios C3–C5). Every code of a part — the OEM one too — is a `part_codes` row
  * searchable without spaces or dashes; a code is unique among the parts of one brand, and a refusal names the holder.
+ * The sale price is never set here (D-AS-3): a new part starts at 0, an edit keeps it — `PriceService` changes it.
  */
 final class PartService
 {
     /**
      * @param  array{kind_id: int, name_hy: string, name_en?: ?string, oem_code?: ?string, brand?: ?string, unit?: string,
-     *               image_url?: ?string, sale_price?: int, min_stock?: string|int, codes?: list<array{code: string, type: string}>,
+     *               image_url?: ?string, min_stock?: string|int, codes?: list<array{code: string, type: string}>,
      *               model_ids?: list<int>}  $data
      */
     public function create(array $data): Part
@@ -103,7 +104,6 @@ final class PartService
             'brand' => $clean($data['brand'] ?? null),
             'unit' => $data['unit'] ?? $part->unit ?? 'հատ',
             'image_url' => $clean($data['image_url'] ?? null),
-            'sale_price' => (int) ($data['sale_price'] ?? $part->sale_price ?? 0),
             'min_stock' => Quantity::format(Quantity::toMilli((string) ($data['min_stock'] ?? $part->min_stock ?? '0'))),
         ]);
         $part->save();

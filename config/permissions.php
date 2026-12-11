@@ -12,6 +12,7 @@ return [
     'warehouse.stock.receive' => 'Պահեստամասի դնում տեղում',
     'warehouse.stock.adjust' => 'Մնացորդի ուղղում',
     'warehouse.stock.move' => 'Մնացորդի տեղափոխում',
+    'warehouse.prices.manage' => 'Վաճառքի գնի փոփոխում',
     'orders.view' => 'Պատվերների դիտում',
     'service.view' => 'Տեխսպասարկման դիտում',
     'clients.view' => 'Հաճախորդների դիտում',

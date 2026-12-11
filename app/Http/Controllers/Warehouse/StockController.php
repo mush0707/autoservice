@@ -7,19 +7,32 @@ use App\Http\Requests\Warehouse\StockStoreRequest;
 use App\Http\Requests\Warehouse\StockUpdateRequest;
 use App\Models\Part;
 use App\Models\Stock;
+use App\Warehouse\Library\PartService;
+use App\Warehouse\Price\PriceService;
 use App\Warehouse\Stock\StockService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
-/** Scenarios D1–D3: put, set, move — the quantities in places, no documents (D-PX-968). */
+/** Scenarios E1 (the entry — D1 grown, D-AS-3), D2, D3: enter, set, move — the quantities in places, no documents (D-PX-968). */
 final class StockController
 {
-    public function __construct(private StockService $stock) {}
+    public function __construct(private StockService $stock, private PartService $parts, private PriceService $prices) {}
 
+    /**
+     * E1 (D-AS-3): the new part (if any), the price change and the stock in one transaction — a refused put (a switched-off
+     * cell) leaves no new part, no price row and no new description behind.
+     */
     public function store(StockStoreRequest $request): RedirectResponse
     {
-        // One transaction with the place: a refused put leaves no new description behind in the library.
-        $row = DB::transaction(fn () => $this->stock->put(Part::query()->findOrFail($request->validated('part_id')), $request->place(), $request->milli()));
+        $row = DB::transaction(function () use ($request) {
+            $new = $request->newPart();
+            $part = $new !== null ? $this->parts->create($new) : Part::query()->findOrFail($request->validated('part_id'));
+            if (($price = $request->salePrice()) !== null) {
+                $this->prices->change($part, $price, $request->user());
+            }
+
+            return $this->stock->put($part, $request->place(), $request->milli());
+        });
 
         return Flash::saved($row->id);
     }

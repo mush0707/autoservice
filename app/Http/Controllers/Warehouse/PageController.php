@@ -11,6 +11,7 @@ use App\Models\Warehouse;
 use App\Models\WarehouseCell;
 use App\Warehouse\Library\PartSearch;
 use App\Warehouse\Places\DescriptionLibrary;
+use App\Warehouse\Price\PriceService;
 use App\Warehouse\Quantity;
 use App\Warehouse\Stock\StockQueries;
 use App\Warehouse\Structure\StructureService;
@@ -26,6 +27,9 @@ use Inertia\Response;
 final class PageController
 {
     public const PER_PAGE = 25;
+
+    /** The header a page's partial reload names the part of the price window with (E2) — a list's row; never the URL (B-BASE-13). */
+    public const PRICE_PART = 'X-Price-Part';
 
     public function __construct(private StockQueries $stock) {}
 
@@ -48,6 +52,7 @@ final class PageController
             'parts' => $page->through(fn (Part $part) => self::partRow($part, $totals[$part->id] ?? 0)),
             ...$this->library(),
             'lowStockCount' => $this->stock->lowStockCount(),
+            'priceHistory' => $this->priceHistory($request, null),
         ]);
     }
 
@@ -87,7 +92,7 @@ final class PageController
      * Scenarios C4, D4: one part — its fields for the edit form, every place it lies with the quantity, the total.
      * `tree` (the place picker's «Ծառից», D1 / D3 — AS-003) comes only when the page asks for it (a partial reload).
      */
-    public function part(Part $part, StructureService $structure): Response
+    public function part(Request $request, Part $part, StructureService $structure): Response
     {
         $part->load(['kind:id,section_id,name_hy', 'kind.section:id,name_hy', 'codes', 'models.make']);
         $where = $this->stock->placesOf($part);
@@ -104,7 +109,21 @@ final class PageController
             'places' => $where['places'],
             ...$this->library(),
             'tree' => Inertia::optional(fn () => $structure->tree(Warehouse::main())),
+            'priceHistory' => $this->priceHistory($request, $part),
         ]);
+    }
+
+    /**
+     * The sale price's history (E2, B-PRICE-*): only when the price window asks for it by a partial reload — the part's own,
+     * or (on the list) the row's part named by the header.
+     */
+    private function priceHistory(Request $request, ?Part $part): mixed
+    {
+        return Inertia::optional(function () use ($request, $part) {
+            $part ??= Part::query()->find((int) $request->header(self::PRICE_PART));
+
+            return $part ? ['part_id' => $part->id, 'sale_price' => $part->sale_price, 'rows' => app(PriceService::class)->history($part)] : null;
+        });
     }
 
     /** @return array<string, mixed> one row of the parts' list */

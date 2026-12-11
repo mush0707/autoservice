@@ -4,6 +4,7 @@ namespace Tests\Unit\Warehouse;
 
 use App\Models\Part;
 use App\Models\PartKind;
+use App\Models\PartPriceChange;
 use App\Warehouse\Import\PartsImporter;
 use Database\Seeders\PartsLibrarySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,6 +47,8 @@ final class PartsImporterTest extends TestCase
     {
         $this->import(true);
         $this->assertSame(10, Part::query()->count());
+        // the import sets no price, so it writes no price history (D-AS-8)
+        $this->assertSame(0, PartPriceChange::query()->count());
 
         $again = $this->import(true);
         $this->assertSame([0, 0, 11], [$again['new'], $again['updated'], $again['unchanged']]);

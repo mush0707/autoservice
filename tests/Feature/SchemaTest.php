@@ -18,12 +18,12 @@ final class SchemaTest extends TestCase
             ->orderBy('ordinal_position')->pluck('column_name')->all();
     }
 
-    public function test_the_tables_are_exactly_db_md_without_the_documents(): void
+    public function test_the_tables_are_exactly_db_md_and_the_price_history_without_the_documents(): void
     {
         $tables = DB::table('information_schema.tables')->where('table_schema', 'public')->orderBy('table_name')->pluck('table_name')->all();
 
         $this->assertSame([
-            'migrations', 'part_codes', 'part_kinds', 'part_sections', 'part_vehicle_model', 'parts', 'permissions', 'place_descriptions',
+            'migrations', 'part_codes', 'part_kinds', 'part_price_changes', 'part_sections', 'part_vehicle_model', 'parts', 'permissions', 'place_descriptions',
             'role_permission', 'roles', 'stock', 'user_role', 'users', 'vehicle_makes', 'vehicle_models',
             'warehouse_cells', 'warehouse_racks', 'warehouse_rows', 'warehouses',
         ], $tables);
@@ -54,5 +54,6 @@ final class SchemaTest extends TestCase
         $this->assertSame(['id', 'part_id', 'code', 'code_norm', 'type', ...$t], $this->columns('part_codes'));
         $this->assertSame(['part_id', 'vehicle_model_id', ...$t], $this->columns('part_vehicle_model'));
         $this->assertSame(['id', 'part_id', 'cell_id', 'place_description_id', 'quantity', ...$t], $this->columns('stock'));
+        $this->assertSame(['id', 'part_id', 'old_price', 'new_price', 'user_id', 'created_at'], $this->columns('part_price_changes'));
     }
 }

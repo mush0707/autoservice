@@ -52,9 +52,9 @@ defineExpose({ requestClose })
           :aria-labelledby="`${uid}-title`"
           tabindex="-1"
         >
-          <!-- B-MODAL-15: the title at the start, the ✕ at the end, the title cut before it pushes the ✕ -->
+          <!-- B-MODAL-15: the title at the start, the ✕ at the end; a long title wraps, never moves the ✕ -->
           <div class="offcanvas-header tb-win-head">
-            <h2 :id="`${uid}-title`" class="offcanvas-title" :title="title">{{ title }}</h2>
+            <h2 :id="`${uid}-title`" class="offcanvas-title">{{ title }}</h2>
             <button v-press type="button" class="btn btn-icon btn-sm btn-quiet tb-hit" :aria-label="t('ui.close')" :title="t('ui.close')" @click="requestClose">
               <IconX :size="16" />
             </button>

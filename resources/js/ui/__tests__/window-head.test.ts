@@ -1,6 +1,7 @@
 /**
  * B-MODAL-15 (G-UX-24, D-AS-22, AS-013): every window's head puts the title at the start and the ✕ at the right end,
- * at every width — the kit's `tb-win-head` (`justify-content: space-between`, the title cut before it moves the ✕).
+ * at every width — the kit's `tb-win-head` (`justify-content: space-between`; a long title wraps, never cut, never
+ * moving the ✕ — B-CONFIRM-2).
  */
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
@@ -40,27 +41,27 @@ function expectHead(head: Element | null, title: string) {
 }
 
 describe('a window head (B-MODAL-15, G-UX-24)', () => {
-  it('app.css lays it out start to end and cuts the title before it pushes the ✕', () => {
+  it('app.css lays it out start to end; a long title wraps in its column, never cut', () => {
     const head = rule('.tb-win-head')
     expect(head).toMatch(/display:\s*flex/)
     expect(head).toMatch(/justify-content:\s*space-between/)
     expect(head).toMatch(/align-items:\s*center/)
     const title = rule('.tb-win-head > :first-child')
     expect(title).toMatch(/min-width:\s*0/)
-    expect(title).toMatch(/text-overflow:\s*ellipsis/)
-    expect(title).toMatch(/white-space:\s*nowrap/)
+    expect(title).toMatch(/flex:\s*1 1 auto/)
+    expect(title).toMatch(/overflow-wrap:\s*anywhere/)
+    expect(title).not.toMatch(/white-space:\s*nowrap|text-overflow/) // a confirm's object is never cut (B-CONFIRM-2)
     expect(rule('.tb-win-head > :last-child')).toMatch(/flex:\s*0 0 auto/)
     // Tabler's modal head keeps 3.5rem at its end for an absolute .btn-close; ours is in the flow, so the end inset is the start one
     expect(rule('.modal-header.tb-win-head')).toMatch(/padding-inline-end:\s*var\(--tblr-modal-padding\)/)
   })
 
-  it('TModal: the title, then the ✕ at the end; the title carries its full text as a tooltip', async () => {
+  it('TModal: a long title whole, then the ✕ at the end', async () => {
     const long = 'Մուտքագրել «Առջևի արգելակման կոճղակներ BYD Song Plus DM-i 2023» պահեստամասը'
     const w = mountKit({ render: () => h(TModal, { title: long, open: true }, () => 'body') })
     await nextTick()
     const head = document.body.querySelector('.modal-header')
     expectHead(head, long)
-    expect(head!.firstElementChild!.getAttribute('title')).toBe(long)
     w.unmount()
   })
 
@@ -74,9 +75,7 @@ describe('a window head (B-MODAL-15, G-UX-24)', () => {
   it('TSidePanel: the title, then the ✕ at the end', async () => {
     const w = mountKit({ render: () => h(TSidePanel, { title: 'Նոր պահեստամաս', open: true }, () => 'body') })
     await nextTick()
-    const head = document.body.querySelector('.offcanvas-header')
-    expectHead(head, 'Նոր պահեստամաս')
-    expect(head!.firstElementChild!.getAttribute('title')).toBe('Նոր պահեստամաս')
+    expectHead(document.body.querySelector('.offcanvas-header'), 'Նոր պահեստամաս')
     w.unmount()
   })
 
@@ -88,13 +87,16 @@ describe('a window head (B-MODAL-15, G-UX-24)', () => {
     w.unmount()
   })
 
-  it('no .vue draws a window head without the kit\'s layout', () => {
+  it('no .vue draws a window head without the kit\'s layout, and only the kit draws a dialog', () => {
     const vue = import.meta.glob<string>(['../../**/*.vue'], { query: '?raw', import: 'default', eager: true })
     const offenders: string[] = []
     for (const [file, text] of Object.entries(vue)) {
       for (const m of text.matchAll(/class="([^"]*\b(?:modal-header|offcanvas-header|tb-sheet-head)\b[^"]*)"/g)) {
         if (!/\btb-win-head\b/.test(m[1]!)) offenders.push(`${file}: ${m[1]}`)
       }
+      // a page's window is a kit window (B-ARCH-1): a dialog drawn outside resources/js/ui/ would carry a head of its own
+      const inKit = file.startsWith('../') && !file.startsWith('../../')
+      if (!inKit && /role=["']dialog["']|aria-modal/.test(text)) offenders.push(`${file}: a dialog outside the kit`)
     }
     expect(offenders).toEqual([])
   })

@@ -409,7 +409,8 @@
 }
 
 /* A window's head — TModal, TConfirmDialog, TSidePanel, the phone sheet: the title at the start, the ✕ at the right
-   end at every width; the title is cut on one line before it pushes the ✕ (B-MODAL-15, G-UX-24) */
+   end at every width; a long title wraps in its own column and never moves the ✕ — never cut, so a confirm keeps its
+   object (B-MODAL-15, G-UX-24, B-CONFIRM-2) */
 .tb-win-head {
   display: flex;
   align-items: center;
@@ -419,9 +420,7 @@
 .tb-win-head > :first-child {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .tb-win-head > :last-child {
   flex: 0 0 auto;

@@ -131,6 +131,8 @@ Look for, most important first:
   popover that opens inside the same bar (the account menu's segmented links); scope it to the menu's own id.
 - **A check that reads one unit only** (AS-012): a value test that matches `px` and lets `rem` / `em` (or a whole
   declaration beside an exempt `calc()`) through.
+- **A title cut that hides its object** (AS-013): `white-space: nowrap` + ellipsis on a window's or a confirm's title
+  drops the object B-CONFIRM-2 asks it to name (a `title` tooltip does not reach a touch screen); a long title wraps.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

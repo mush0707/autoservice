@@ -75,9 +75,9 @@ defineExpose({ requestClose })
           >
             <div class="modal-content">
               <div v-if="status" class="modal-status" :class="`bg-${status}`" />
-              <!-- B-MODAL-15: the title at the start, the ✕ at the end, the title cut before it pushes the ✕ -->
+              <!-- B-MODAL-15: the title at the start, the ✕ at the end; a long title wraps, never moves the ✕ -->
               <div class="modal-header tb-win-head">
-                <h5 :id="`${uid}-title`" class="modal-title" :title="title">{{ title }}</h5>
+                <h5 :id="`${uid}-title`" class="modal-title">{{ title }}</h5>
                 <button
                   v-press
                   type="button"

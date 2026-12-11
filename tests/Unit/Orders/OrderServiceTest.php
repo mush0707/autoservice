@@ -144,6 +144,19 @@ final class OrderServiceTest extends TestCase
         $this->assertSame(Order::ACTIVE, $other->refresh()->status);
     }
 
+    public function test_a_cancelled_order_frees_its_number_for_the_order_made_again(): void
+    {
+        $s = $this->supplier();
+        $wrong = $this->order(['C1' => '1'], $s, Order::ACTIVE, '261210MS09688ED');
+        $this->svc->cancel($wrong, 'A wrong line', $this->someone());
+        $again = $this->order(['C1' => '2'], $s, Order::WAITING);
+
+        $this->svc->activate($again, '261210MS09688ED', null, $this->someone());
+
+        $this->assertSame(Order::ACTIVE, $again->refresh()->status);
+        $this->assertSame('261210MS09688ED', $wrong->refresh()->supplier_order_no); // the cancelled keeps it, for its history
+    }
+
     public function test_activate_keeps_the_contract_file(): void
     {
         Storage::fake('local');

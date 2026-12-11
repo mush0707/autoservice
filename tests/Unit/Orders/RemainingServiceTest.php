@@ -73,6 +73,11 @@ final class RemainingServiceTest extends TestCase
 
         // the same line picked again (another person, the list not reloaded) is refused
         $this->assertSame(['lines.0.line_id'], array_keys($this->refusal(fn () => $this->svc->newOrder($s->id, [['line_id' => $line($a, 'A-1')->id, 'quantity' => 1000]], $this->someone()))));
+
+        // a part without its code (a first-import part) is refused on the picked line — the field the window draws
+        $cLine = $line($c, 'B-1');
+        $cLine->part->update(['oem_code' => null]);
+        $this->assertSame(['lines.0.line_id'], array_keys($this->refusal(fn () => $this->svc->newOrder($other->id, [['line_id' => $cLine->id, 'quantity' => 1000]], $this->someone()))));
     }
 
     /** @return array<string, string> */

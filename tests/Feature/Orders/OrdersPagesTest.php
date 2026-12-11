@@ -55,6 +55,11 @@ final class OrdersPagesTest extends TestCase
             ->where('statuses', Order::STATUSES)
             ->missing('remaining'));
 
+        // a viewer who does not keep the suppliers gets their names only (no contacts)
+        $this->actingAs($this->personWith(['orders.view']))->get('/orders')->assertInertia(fn (Assert $page) => $page
+            ->where('suppliers.0', ['id' => $s->id, 'name' => $s->name, 'is_active' => true]));
+        $this->actingAs($this->admin());
+
         foreach (['q=261119ms' => $invoiced->id, 'q=261120MS' => $invoiced->id, 'q='.strtolower($draft->number) => $draft->id, 'status=draft' => $draft->id, "supplier={$s->id}" => $invoiced->id] as $query => $id) {
             $this->get("/orders?{$query}")->assertInertia(fn (Assert $page) => $page->has('orders.data', 1)->where('orders.data.0.id', $id));
         }
@@ -126,7 +131,7 @@ final class OrdersPagesTest extends TestCase
             ->where('invoice.lines.0.unit_price', 5400)
             ->where('invoice.lines.0.damaged', '2')
             ->where('invoice.lines.1.is_ignored', true)
-            ->where('invoice.lines.1.reason', "Այս կոդը {$order->number}-ում չկա · անտեսվում է")
+            ->where('invoice.lines.1.reason', "Այս կոդը {$order->number}-ի մեկ տողի չի համապատասխանում · անտեսվում է")
             ->where('invoice.lines.2.reason', 'Դրա պատվերը մեր ակտիվ պատվերներից չէ · անտեսվում է')
             ->where('invoice.totals', ['rows' => 1, 'ignored' => 2, 'quantity' => '5', 'amount' => 27000]));
     }

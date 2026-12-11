@@ -54,8 +54,9 @@ return new class extends Migration
         DB::statement("ALTER TABLE orders ADD CONSTRAINT orders_supplier_check CHECK (supplier_id IS NOT NULL OR status IN ('draft', 'cancelled'))");
         DB::statement("ALTER TABLE orders ADD CONSTRAINT orders_supplier_order_no_check CHECK (supplier_order_no IS NOT NULL OR status IN ('draft', 'waiting', 'cancelled'))");
         DB::statement("ALTER TABLE orders ADD CONSTRAINT orders_cancel_reason_check CHECK (status <> 'cancelled' OR cancel_reason IS NOT NULL)");
-        // the supplier's number unique per supplier, compared as the invoice's ORDER NO is (letters and digits, any case)
-        DB::statement("CREATE UNIQUE INDEX orders_supplier_order_no_unique ON orders (supplier_id, upper(regexp_replace(supplier_order_no, '[^[:alnum:]]', '', 'g'))) WHERE supplier_order_no IS NOT NULL");
+        // the supplier's number unique per supplier, compared as the invoice's ORDER NO is (letters and digits, any case); a
+        // cancelled order frees it — the order re-made after a cancel carries the same contract number (AS-008 review)
+        DB::statement("CREATE UNIQUE INDEX orders_supplier_order_no_unique ON orders (supplier_id, upper(regexp_replace(supplier_order_no, '[^[:alnum:]]', '', 'g'))) WHERE supplier_order_no IS NOT NULL AND status <> 'cancelled'");
 
         Schema::create('order_lines', function (Blueprint $table) {
             $table->id();

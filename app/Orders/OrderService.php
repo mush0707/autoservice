@@ -221,10 +221,10 @@ final class OrderService
         return sprintf('P-%04d', (int) DB::selectOne("select nextval('orders_number_seq') as n")->n);
     }
 
-    /** The orders of a supplier whose own number is this one, compared ignoring case, spaces and dashes (the unique index's expression). */
+    /** The orders of a supplier (not cancelled) whose own number is this one, compared ignoring case, spaces and dashes (the unique index's expression). */
     public static function bySupplierNumber(?int $supplierId, string $number): Builder
     {
-        return Order::query()->where('supplier_id', $supplierId)
+        return Order::query()->where('supplier_id', $supplierId)->where('status', '<>', Order::CANCELLED)
             ->whereRaw("upper(regexp_replace(supplier_order_no, '[^[:alnum:]]', '', 'g')) = ?", [Text::code($number)]);
     }
 

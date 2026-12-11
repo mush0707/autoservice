@@ -82,6 +82,22 @@ final class InvoiceReaderTest extends TestCase
         $this->assertSame([1500, 141992, 212988], [$file->rows[0]->quantityMilli, $file->rows[0]->unitPrice, $file->rows[0]->amount]);
     }
 
+    public function test_a_formula_cell_is_read_as_its_value(): void
+    {
+        $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $book->getActiveSheet()->fromArray([
+            ['SUPPLIED PARTS NO', 'DESCRIPTION', 'QTY', 'UNIT PRICE (USD)', 'AMOUNT (USD)', 'ORDER NO'],
+            ['A-1', 'X', 3, 54.5, '=C2*D2', 'O'],
+        ]);
+        $path = sys_get_temp_dir().'/formula-'.uniqid().'.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save($path); // Excel's way: the result cached beside the formula
+
+        $file = (new InvoiceReader)->read($path);
+        unlink($path);
+
+        $this->assertSame(16350, $file->rows[0]->amount);
+    }
+
     public function test_the_number_is_prefilled_from_the_file_name(): void
     {
         $this->assertSame('261119MS09131ED', InvoiceReader::numberFromName('DPL 261119MS09131ED-AIR.xls'));

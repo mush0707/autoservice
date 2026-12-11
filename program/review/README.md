@@ -105,6 +105,12 @@ Look for, most important first:
   search finds but the import's or another matcher's «same record» lookup does not — a repeat makes a duplicate.
 - **A count a list's partial reload leaves behind** (AS-007): a prop computed under the list's filters but missing from
   `useListQuery`'s `only`.
+- **A uniqueness a cancelled record still holds** (AS-008): a unique index or check that counts cancelled / archived rows
+  where the way to fix a mistake is «cancel and make it again» — the new record is refused its own number.
+- **A spreadsheet cell read as its formula** (AS-008): `getValue()` on an Excel cell gives `=C2*D2`, not the number the
+  person sees; a reader must take the calculated value.
+- **A size rule's message keyed flat** (AS-008): `'gt.numeric' => …` in `messages()` is never read (Laravel looks up `gt`,
+  then the type inside it: `'gt' => ['numeric' => …]`); the refusal falls back to English.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

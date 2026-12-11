@@ -7,6 +7,7 @@ use App\Warehouse\Quantity;
 use App\Warehouse\Text;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\Exception as ReaderException;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -46,8 +47,17 @@ final class InvoiceReader
         try {
             $reader = IOFactory::createReaderForFile($path, [IOFactory::READER_XLS, IOFactory::READER_XLSX]);
             $reader->setReadDataOnly(true);
-            $book = $reader->load($path);
+            // the size first: a sheet longer than a shipment's list is refused before the whole book is loaded
+            $rows = max(array_column($reader->listWorksheetInfo($path), 'totalRows') ?: [0]);
         } catch (ReaderException|Throwable) {
+            throw Refusal::on('file', 'file_not_excel');
+        }
+        if ($rows > self::MAX_ROWS + self::HEADER_ROWS) {
+            throw Refusal::on('file', 'file_too_long', ['max' => self::MAX_ROWS]);
+        }
+        try {
+            $book = $reader->load($path);
+        } catch (Throwable) {
             throw Refusal::on('file', 'file_not_excel');
         }
 
@@ -159,7 +169,7 @@ final class InvoiceReader
         }
         $rows = [];
         for ($r = $header + 1; $r <= $last; $r++) {
-            $cell = fn (string $field) => isset($columns[$field]) ? $sheet->getCell([$columns[$field], $r])->getValue() : null;
+            $cell = fn (string $field) => isset($columns[$field]) ? self::value($sheet, $columns[$field], $r) : null;
             $code = self::text($cell('code'));
             $orderNo = self::text($cell('order_no'));
             if ($code === null && $orderNo === null) {
@@ -193,6 +203,20 @@ final class InvoiceReader
         }
 
         return $rows;
+    }
+
+    /** A cell's value as Excel shows it: a formula (`=E2*F2`, common in an AMOUNT column) gives its last calculated result. */
+    private static function value(Worksheet $sheet, int $column, int $row): mixed
+    {
+        $cell = $sheet->getCell([$column, $row]);
+        if ($cell->getDataType() !== DataType::TYPE_FORMULA) {
+            return $cell->getValue();
+        }
+        try {
+            return $cell->getOldCalculatedValue() ?? $cell->getCalculatedValue();
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private static function text(mixed $value): ?string

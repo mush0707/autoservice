@@ -110,7 +110,7 @@ final class PageController
                     'case_no' => $l->case_no, 'package_no' => $l->package_no, 'remark' => $l->remark,
                     'is_ignored' => $l->is_ignored,
                     'reason' => ! $l->is_ignored ? null : ($l->order_id === null
-                        ? __('app.orders.ignored.order_not_ours') : __('app.orders.ignored.code_not_in_order', ['order' => $l->order?->number])),
+                        ? __('app.orders.ignored.order_not_ours') : __('app.orders.ignored.code_unmatched', ['order' => $l->order?->number])),
                     'order' => $l->order ? ['id' => $l->order->id, 'number' => $l->order->number] : null,
                     'part' => $l->part ? ['id' => $l->part->id, 'name_hy' => $l->part->name_hy, 'name_en' => $l->part->name_en, 'oem_code' => $l->part->oem_code, 'unit' => $l->part->unit] : null,
                     'damaged' => isset($damaged[$l->id]) ? Quantity::human($damaged[$l->id]->sum(fn (DamagedItem $d) => Quantity::toMilli($d->quantity))) : null,
@@ -138,6 +138,7 @@ final class PageController
         $ids = $page->getCollection()->pluck('id')->all();
         $invoices = self::invoicesOf($ids);
         $counts = $this->remaining->counts($ids);
+        $manages = $request->user()->hasPermission('suppliers.manage');
 
         return [
             'filters' => $filters,
@@ -148,12 +149,11 @@ final class PageController
             ]),
             'statuses' => Order::STATUSES,
             'scenarios' => OrderScenario::query()->orderBy('id')->get(['id', 'key', 'name_hy', 'name_en']),
-            // the filter's list and the suppliers' window (O11): every supplier, the archived marked
+            // the filter's list (every supplier, the archived marked); the contacts only for the suppliers' window (O11)
             'suppliers' => Supplier::query()->withCount('orders')->orderBy('name')->get()
-                ->map(fn (Supplier $s) => [
-                    'id' => $s->id, 'name' => $s->name, 'country' => $s->country, 'phone' => $s->phone, 'email' => $s->email,
-                    'note' => $s->note, 'is_active' => $s->is_active, 'orders' => $s->orders_count,
-                ])->all(),
+                ->map(fn (Supplier $s) => ['id' => $s->id, 'name' => $s->name, 'is_active' => $s->is_active, ...($manages ? [
+                    'country' => $s->country, 'phone' => $s->phone, 'email' => $s->email, 'note' => $s->note, 'orders' => $s->orders_count,
+                ] : [])])->all(),
             // the new order's form (O2) offers the active ones only
             'activeSuppliers' => self::activeSuppliers(null),
             // the general «Մնացած» button's count (O10)

@@ -1,0 +1,133 @@
+{
+    "file_name": "DPL 261120MS09167ED-AIR.xls",
+    "number": "261120MS09167ED",
+    "number_taken": false,
+    "supplier": {
+        "id": 42,
+        "name": "MOBITECH CO., LTD"
+    },
+    "currency": "USD",
+    "orders": [
+        {
+            "id": 115,
+            "number": "P-0812",
+            "supplier_order_no": "261120MS09167ED",
+            "moves": true,
+            "amount": 1060150,
+            "rows": [
+                {
+                    "row_no": 2,
+                    "code": "C385F280703-0305",
+                    "description": "SMART KEY ASSY",
+                    "quantity": "140",
+                    "unit_price": 5400,
+                    "amount": 756000,
+                    "order_no": "261120MS09167ED",
+                    "case_no": "P0001363954",
+                    "package_no": "C0006550162",
+                    "remark": "Deepal",
+                    "part": {
+                        "id": 302,
+                        "name_hy": "Խելացի բանալի (Deepal)",
+                        "name_en": "SMART KEY ASSY",
+                        "oem_code": "C385F280703-0305",
+                        "unit": "հատ"
+                    },
+                    "old_code": false,
+                    "is_ignored": false,
+                    "reason": null
+                },
+                {
+                    "row_no": 3,
+                    "code": "C385F280703-0307",
+                    "description": "SMART KEY ASSY",
+                    "quantity": "25",
+                    "unit_price": 6766,
+                    "amount": 169150,
+                    "order_no": "261120MS09167ED",
+                    "case_no": "P0001367951",
+                    "package_no": "C0006543920",
+                    "remark": "Nevo",
+                    "part": {
+                        "id": 303,
+                        "name_hy": "Խելացի բանալի (Nevo)",
+                        "name_en": "SMART KEY ASSY",
+                        "oem_code": "C385F280703-0307",
+                        "unit": "հատ"
+                    },
+                    "old_code": false,
+                    "is_ignored": false,
+                    "reason": null
+                },
+                {
+                    "row_no": 4,
+                    "code": "C236F280705-0200",
+                    "description": "SMART KEY ASSY",
+                    "quantity": "25",
+                    "unit_price": 5400,
+                    "amount": 135000,
+                    "order_no": "261120MS09167ED",
+                    "case_no": "P0001367947",
+                    "package_no": "C0006544447",
+                    "remark": "S07",
+                    "part": {
+                        "id": 304,
+                        "name_hy": "Խելացի բանալի (S07)",
+                        "name_en": "SMART KEY ASSY",
+                        "oem_code": "C236F280705-0200",
+                        "unit": "հատ"
+                    },
+                    "old_code": false,
+                    "is_ignored": false,
+                    "reason": null
+                }
+            ],
+            "lines": [
+                {
+                    "id": 87,
+                    "part": {
+                        "id": 302,
+                        "name_hy": "Խելացի բանալի (Deepal)",
+                        "name_en": "SMART KEY ASSY",
+                        "oem_code": "C385F280703-0305",
+                        "unit": "հատ"
+                    },
+                    "ordered": "150",
+                    "in_file": "140"
+                },
+                {
+                    "id": 88,
+                    "part": {
+                        "id": 303,
+                        "name_hy": "Խելացի բանալի (Nevo)",
+                        "name_en": "SMART KEY ASSY",
+                        "oem_code": "C385F280703-0307",
+                        "unit": "հատ"
+                    },
+                    "ordered": "25",
+                    "in_file": "25"
+                },
+                {
+                    "id": 89,
+                    "part": {
+                        "id": 304,
+                        "name_hy": "Խելացի բանալի (S07)",
+                        "name_en": "SMART KEY ASSY",
+                        "oem_code": "C236F280705-0200",
+                        "unit": "հատ"
+                    },
+                    "ordered": "25",
+                    "in_file": "25"
+                }
+            ]
+        }
+    ],
+    "ignored": [],
+    "totals": {
+        "rows": 3,
+        "ignored": 0,
+        "quantity": "190",
+        "amount": 1060150,
+        "currency": "USD"
+    }
+}

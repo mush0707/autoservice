@@ -136,8 +136,9 @@ return [
         'ignored' => [
             'order_unknown' => 'Order «:number» is not one of ours · ignored',
             'order_not_active' => ':order is «:status», not waiting for an invoice · ignored',
-            'order_not_ours' => 'Its order is not one of our active orders · ignored',
+            'order_not_ours' => 'Its order was not one of our active orders · ignored',
             'code_not_in_order' => 'This code is not in :order · ignored',
+            'code_unmatched' => 'This code does not fit one line of :order · ignored',
             'code_ambiguous' => 'This code fits two lines of :order · ignored',
         ],
         'v' => [

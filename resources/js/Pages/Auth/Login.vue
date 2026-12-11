@@ -3,7 +3,8 @@
  *  and the service's name (placeholders) over the card; an empty field or an incomplete e-mail is named on its field before
  *  sending (G-UX-05); the server's refusal of the pair (or a switched-off account, too many tries) stands above the form;
  *  a dead network says so and keeps what was typed; after «Ելք» the note «Դուք դուրս եկաք». The password shows / hides
- *  by a bordered eye; the language is a segmented control under the card. */
+ *  by a bordered eye that shows the state — open while visible, crossed while hidden (B-FIELD-9); the language is a
+ *  segmented control under the card. */
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Head, useForm, usePage } from '@inertiajs/vue3'
@@ -121,8 +122,9 @@ function submit() {
                 :title="showPw ? t('auth.hidePw') : t('auth.showPw')"
                 @click="showPw = !showPw"
               >
-                <IconEyeOff v-if="showPw" :size="18" />
-                <IconEye v-else :size="18" />
+                <!-- B-FIELD-9 (G-UX-23): the icon shows the state, the label names the action. -->
+                <IconEye v-if="showPw" :size="18" />
+                <IconEyeOff v-else :size="18" />
               </button>
             </template>
           </TInput>

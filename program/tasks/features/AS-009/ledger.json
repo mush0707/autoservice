@@ -5,18 +5,51 @@
   "zb": "D-AS-4",
   "repo": "autoservice",
   "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "done"}],
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-009 (d0d0055, 63df0b0, 0aeb560 + the report's commit); the three commands green, the main path run in a browser, the review triaged; the landing dry run onto main bd9bcc3 clean — waits for the planner",
-  "apps": ["app"],
-  "screens": ["orders", "warehouse"],
+  "state_note": "landed on main 2862979 by the planner, clean; built; its test database dropped; worktree, branch and folder removed",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "orders",
+    "warehouse"
+  ],
   "complexity": 4,
   "report": "tasks/features/AS-009/report.md",
   "source": null,
-  "needs": ["AS-008", "AS-003", "AS-006", "AS-007"],
-  "decisions": ["D-AS-4", "D-AS-6", "D-AS-9", "D-AS-10", "D-AS-11", "D-AS-12", "D-AS-13", "D-AS-14", "D-AS-15"],
-  "backlog": {"opened": ["B-010"], "closed": ["B-008"]},
+  "needs": [
+    "AS-008",
+    "AS-003",
+    "AS-006",
+    "AS-007"
+  ],
+  "decisions": [
+    "D-AS-4",
+    "D-AS-6",
+    "D-AS-9",
+    "D-AS-10",
+    "D-AS-11",
+    "D-AS-12",
+    "D-AS-13",
+    "D-AS-14",
+    "D-AS-15"
+  ],
+  "backlog": {
+    "opened": [
+      "B-010"
+    ],
+    "closed": [
+      "B-008"
+    ]
+  },
   "deviations": [
     "the design read at its live version 1797023902-5557, not 1797021102-7da9",
     "two routes outside scenarios.md: GET /orders/new, GET /orders/{order}/edit (orders.manage) — the design's form page",
@@ -25,7 +58,16 @@
     "the look follows the kit where it differs: TFilterBar instead of plain dropdowns, the autocomplete's popover, one title for a refused invoice file, the supplier's country as text",
     "D-AS-16 (whole «հատ») landed after the branch began: the steppers still take three decimals — AS-010"
   ],
-  "review": {"at": "2026-12-12 02:00 +04:00", "by": "reviewer subagent (opus)", "findings": 16, "fixed": 13, "deferred": 1, "rejected": 1, "kept": 1, "owner": 0},
+  "review": {
+    "at": "2026-12-12 02:00 +04:00",
+    "by": "reviewer subagent (opus)",
+    "findings": 16,
+    "fixed": 13,
+    "deferred": 1,
+    "rejected": 1,
+    "kept": 1,
+    "owner": 0
+  },
   "product": {
     "done": [
       "the orders' list with search, filters, «Մնացած», «Մուտքագրել ինվոյս», «Նոր պատվեր»",
@@ -45,5 +87,5 @@
     ],
     "planned": []
   },
-  "updated_at": "2026-12-12 02:00 +04:00"
+  "updated_at": "2026-12-12 02:09 +04:00"
 }

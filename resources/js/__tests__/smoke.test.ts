@@ -73,12 +73,13 @@ describe('the kit page /ui', () => {
 })
 
 describe('the shell (the default layout)', () => {
-  it('draws the five sidebar items and the kit link, the account menu, in Armenian', async () => {
+  it('draws the five sidebar items (no kit link, D-AS-2), the account menu, in Armenian', async () => {
     signIn('/warehouse')
     const AppLayout = (await import('@/Layouts/AppLayout.vue')).default
     const w = await render(AppLayout)
     const items = w.findAll('#sidebar-menu .nav-link-title').map((x) => x.text())
-    expect(items).toEqual(['Գլխավոր', 'Պահեստ', 'Պատվերներ', 'Տեխսպասարկում', 'Հաճախորդներ', 'UI kit'])
+    expect(items).toEqual(['Գլխավոր', 'Պահեստ', 'Պատվերներ', 'Տեխսպասարկում', 'Հաճախորդներ'])
+    expect(w.find('a[href="/ui"]').exists()).toBe(false)
     expect(w.find('#sidebar-menu .nav-item.active a').attributes('href')).toBe('/warehouse')
     // on a phone the sidebar is collapsed until the toggler opens it
     expect(w.get('#sidebar-menu').classes()).not.toContain('show')
@@ -108,15 +109,44 @@ describe('the shell (the default layout)', () => {
     w.unmount()
   })
 
-  it('a section page names itself and leads to the kit', async () => {
-    signIn('/orders')
-    const Section = (await import('@/Pages/Section.vue')).default
-    const w = await render(Section, 'en', { section: 'orders' })
-    expect(w.find('.page-title').text()).toBe('Orders')
-    await w.get('.btn').trigger('click')
-    expect(visits.visit).toEqual(['/ui'])
+  it('on /ui itself (reached by its address) no sidebar item is lit', async () => {
+    signIn('/ui')
+    const AppLayout = (await import('@/Layouts/AppLayout.vue')).default
+    const w = await render(AppLayout)
+    expect(w.find('#sidebar-menu .nav-item.active').exists()).toBe(false)
+    expect(w.find('[aria-current="page"]').exists()).toBe(false)
     w.unmount()
   })
+
+  for (const locale of ['hy', 'en'] as const) {
+    it(`a section page names itself, says it is not ready and leads nowhere (D-AS-2), ${locale.toUpperCase()}`, async () => {
+      signIn('/orders')
+      const Section = (await import('@/Pages/Section.vue')).default
+      const w = await render(Section, locale, { section: 'orders' })
+      const name = locale === 'hy' ? 'Պատվերներ' : 'Orders'
+      expect(w.find('.page-title').text()).toBe(name)
+      expect(w.find('.empty-title').text()).toBe(locale === 'hy' ? 'Այս բաժինը դեռ պատրաստ չէ' : 'This section is not ready yet')
+      expect(w.find('.empty-subtitle').text()).toBe(
+        locale === 'hy' ? `Այստեղ կլինեն «${name}» բաժնի էջերը։` : `The pages of «${name}» will be here.`,
+      )
+      expect(w.find('.empty-action').exists()).toBe(false)
+      expect(w.find('.btn').exists()).toBe(false)
+      expect(w.text()).not.toMatch(/UI kit/i)
+      expect(visits.visit).toEqual([])
+      w.unmount()
+    })
+
+    it(`Home keeps its card text and has no kit button (D-AS-2), ${locale.toUpperCase()}`, async () => {
+      signIn('/')
+      const Home = (await import('@/Pages/Home.vue')).default
+      const w = await render(Home, locale)
+      expect(w.text()).toContain(locale === 'hy' ? 'Համակարգի կմախքը պատրաստ է' : 'The shell is ready')
+      expect(w.find('.btn').exists()).toBe(false)
+      expect(w.text()).not.toMatch(/UI kit/i)
+      expect(visits.visit).toEqual([])
+      w.unmount()
+    })
+  }
 })
 
 describe('the login page', () => {

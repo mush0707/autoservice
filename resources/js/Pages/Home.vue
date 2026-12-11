@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Head, router } from '@inertiajs/vue3'
-import { IconComponents } from '@tabler/icons-vue'
+import { Head } from '@inertiajs/vue3'
 import PageHeader from '@/Layouts/PageHeader.vue'
-import { TCard, TButton } from '@/ui'
+import { TCard } from '@/ui'
 const { t } = useI18n()
 </script>
 
@@ -13,8 +12,7 @@ const { t } = useI18n()
   <div class="page-body">
     <div class="container-xl">
       <TCard>
-        <p class="mb-3">{{ t('page.homeText') }}</p>
-        <TButton variant="main" :icon="IconComponents" @click="router.visit('/ui')">{{ t('page.openKit') }}</TButton>
+        <p class="mb-0">{{ t('page.homeText') }}</p>
       </TCard>
     </div>
   </div>

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-/** A section that has no screens yet (warehouse, orders, service, clients): the shell and the kit only (TR-699). */
+/** A section that has no screens yet (orders, service, clients — routes/web.php): its empty state with no action. Not a
+ *  list's first-run empty state, so B-STATE-1, -2's «its one action» does not apply; the kit's page /ui, the action it
+ *  had, is reached by its address only (D-AS-2). */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Head, router } from '@inertiajs/vue3'
-import { IconComponents, IconHourglassEmpty } from '@tabler/icons-vue'
+import { Head } from '@inertiajs/vue3'
+import { IconHourglassEmpty } from '@tabler/icons-vue'
 import PageHeader from '@/Layouts/PageHeader.vue'
-import { TButton, TCard, TEmptyState } from '@/ui'
+import { TCard, TEmptyState } from '@/ui'
 
-const props = defineProps<{ section: 'warehouse' | 'orders' | 'service' | 'clients' }>()
+const props = defineProps<{ section: 'orders' | 'service' | 'clients' }>()
 const { t } = useI18n()
 const name = computed(() => t(`nav.${props.section}`))
 </script>
@@ -18,9 +20,7 @@ const name = computed(() => t(`nav.${props.section}`))
   <div class="page-body">
     <div class="container-xl">
       <TCard>
-        <TEmptyState :icon="IconHourglassEmpty" :title="t('page.soon')" :text="t('page.soonText', { name })">
-          <TButton :icon="IconComponents" @click="router.visit('/ui')">{{ t('page.openKit') }}</TButton>
-        </TEmptyState>
+        <TEmptyState :icon="IconHourglassEmpty" :title="t('page.soon')" :text="t('page.soonText', { name })" />
       </TCard>
     </div>
   </div>

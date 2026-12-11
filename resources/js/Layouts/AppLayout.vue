@@ -8,8 +8,8 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Link, usePage } from '@inertiajs/vue3'
-import { IconMenu2, IconX, IconComponents } from '@tabler/icons-vue'
-import { KIT, NAV, isActive } from './nav'
+import { IconMenu2, IconX } from '@tabler/icons-vue'
+import { NAV, isActive } from './nav'
 import AccountMenu from './AccountMenu.vue'
 import { vPress } from '@/ui/press'
 import { pressNavigate } from '@/ui/navigate'
@@ -73,14 +73,6 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
               <a v-press.tint class="nav-link" :href="n.to" :aria-current="active(n.to, 'exact' in n && n.exact) ? 'page' : undefined" @click="pressNavigate($event, n.to)">
                 <span class="nav-link-icon d-md-none d-lg-inline-block"><component :is="n.icon" :size="20" stroke-width="1.75" /></span>
                 <span class="nav-link-title">{{ t(n.key) }}</span>
-              </a>
-            </li>
-          </ul>
-          <ul v-if="can(KIT.permission)" class="navbar-nav mt-lg-auto pb-lg-3">
-            <li class="nav-item" :class="{ active: active(KIT.to) }">
-              <a v-press.tint class="nav-link" :href="KIT.to" :aria-current="active(KIT.to) ? 'page' : undefined" @click="pressNavigate($event, KIT.to)">
-                <span class="nav-link-icon d-md-none d-lg-inline-block"><IconComponents :size="20" stroke-width="1.75" /></span>
-                <span class="nav-link-title">{{ t(KIT.key) }}</span>
               </a>
             </li>
           </ul>

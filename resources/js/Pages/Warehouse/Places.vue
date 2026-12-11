@@ -47,7 +47,8 @@ import LevelModal, { type LevelTarget } from '@/warehouse/LevelModal.vue'
 import CellsModal from '@/warehouse/CellsModal.vue'
 import PutModal from '@/warehouse/PutModal.vue'
 import { cellHome, findCells, occupancy, rackFull } from '@/warehouse/logic'
-import { useVisitState } from '@/warehouse/useVisitState'
+import { isModifiedClick, pressNavigate } from '@/ui/navigate'
+import { rememberList, useVisitState } from '@/warehouse/useVisitState'
 import { useWh } from '@/warehouse/useWh'
 import type { Content, Description, TreeRack, TreeRow } from '@/warehouse/types'
 
@@ -62,6 +63,7 @@ const props = defineProps<{
 const { t, name, qty, can } = useWh()
 const toasts = useToasts()
 const visit = useVisitState('/warehouse/places')
+rememberList()
 const manage = computed(() => can('warehouse.structure.manage'))
 
 /* ── which list: cells or outside cells ── */
@@ -91,12 +93,10 @@ const nodes = computed<TreeItem[]>(() =>
 )
 const firstRack = () => props.tree.find((r) => r.racks.length)?.racks[0]
 const initial = (() => {
-  const q = new URLSearchParams(window.location.search)
   if (props.openCell) {
     const home = cellHome(props.tree, props.openCell.id)
     if (home) return `k:${home.rack.id}`
   }
-  if (q.get('rack')) return `k:${q.get('rack')}`
   const r = firstRack()
   return r ? `k:${r.id}` : props.tree[0] ? `r:${props.tree[0].id}` : null
 })()
@@ -132,7 +132,8 @@ function openCellWin(id: number) {
 }
 function openHit(h: { id: number; rackId: number }) {
   chosen.value = `k:${h.rackId}`
-  treeRef.value?.reveal(chosen.value)
+  cellQ.value = ''
+  void nextTick(() => treeRef.value?.reveal(`k:${h.rackId}`))
   openCellWin(h.id)
 }
 
@@ -147,6 +148,8 @@ watch(cellOpen, (o) => {
 })
 const cellView = ref<'view' | 'rename' | 'refused'>('view')
 const cellHomeNow = computed(() => (props.openCell ? cellHome(props.tree, props.openCell.id) : null))
+/** A part goes only into a cell that is on, in a rack and a row that are on (AS-002's rule). */
+const cellUsable = computed(() => !!props.openCell?.is_active && !!cellHomeNow.value?.rack.is_active && !!cellHomeNow.value?.row.is_active)
 const renameForm = useForm({ code: '' })
 function startRename() {
   renameForm.defaults({ code: props.openCell?.full_code.split('-').pop() ?? '' })
@@ -181,10 +184,12 @@ function afterPut() {
 type Off = { kind: 'row' | 'rack' | 'cell'; id: number; code: string; cells: number; parts: number; codes: string[] }
 const refused = ref<Off | null>(null)
 const refusedOpen = ref(false)
+const serverRefusal = ref('')
 const confirmOff = ref<Off | null>(null)
 const confirmOffOpen = ref(false)
 const switching = ref(false)
 function askOff(o: Off) {
+  serverRefusal.value = ''
   if (o.parts > 0) {
     if (o.kind === 'cell') cellView.value = 'refused'
     else {
@@ -201,12 +206,18 @@ function setActive(kind: Off['kind'], id: number, on: boolean) {
   router.put(`/warehouse/${kind}s/${id}/active`, { is_active: on }, {
     preserveScroll: true,
     preserveState: true,
-    onSuccess: () => toasts.show('success', t('wh.saved')),
-    onError: (e) => toasts.show('danger', e.is_active ?? Object.values(e)[0] ?? t('ui.errorTitle')),
-    onFinish: () => {
-      switching.value = false
+    onSuccess: () => {
       confirmOffOpen.value = false
+      toasts.show('success', t('wh.saved'))
     },
+    onError: (e) => {
+      // B-TOAST-3: the reason stays on screen — the refused window says it (a change made meanwhile by someone else)
+      confirmOffOpen.value = false
+      serverRefusal.value = e.is_active ?? Object.values(e)[0] ?? t('ui.errorTitle')
+      refused.value = null
+      refusedOpen.value = true
+    },
+    onFinish: () => (switching.value = false),
   })
 }
 const rowOff = (r: TreeRow): Off => ({ kind: 'row', id: r.id, code: r.code, ...occupancy(r.racks) })
@@ -300,7 +311,12 @@ function deleteDesc() {
       toasts.show('success', t('wh.saved'))
       confirmDesc.value = false
     },
-    onError: (e) => toasts.show('danger', e.text ?? Object.values(e)[0] ?? ''),
+    onError: (e) => {
+      confirmDesc.value = false
+      serverRefusal.value = e.text ?? Object.values(e)[0] ?? t('ui.errorTitle')
+      refused.value = null
+      refusedOpen.value = true
+    },
     onFinish: () => (deletingDesc.value = false),
   })
 }
@@ -333,7 +349,7 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
           <TSegmented v-model="mode" :options="modes" :label="t('wh.places.kind')" />
           <div v-if="mode === 'cells'" class="d-flex gap-2 align-items-start">
             <div class="flex-fill min-w-0">
-              <TInput v-model="cellQ" type="search" :icon="IconSearch" :placeholder="t('wh.places.findCellPh')" :id="'find-cell'" :label="undefined" />
+              <TInput v-model="cellQ" type="search" :icon="IconSearch" :placeholder="t('wh.places.findCellPh')" :id="'find-cell'" :aria-label="t('wh.places.findCell')" />
             </div>
             <TButton v-if="manage" :icon="IconPlus" @click="newRow">{{ t('wh.places.row') }}</TButton>
           </div>
@@ -347,7 +363,7 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
               v-press.tint
               :href="`/warehouse/places?cell=${h.id}`"
               class="list-group-item list-group-item-action d-flex align-items-center gap-2"
-              @click.prevent="openHit(h)"
+              @click="!isModifiedClick($event) && ($event.preventDefault(), openHit(h))"
             >
               <IconBox :size="18" class="text-secondary" aria-hidden="true" />
               <span class="font-monospace fw-medium">{{ h.hit[0] }}<mark class="px-0">{{ h.hit[1] }}</mark>{{ h.hit[2] }}</span>
@@ -369,7 +385,7 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
               class="list-group-item list-group-item-action d-flex align-items-center gap-2"
               :class="{ active: openDescription?.id === d.id }"
               :aria-current="openDescription?.id === d.id ? 'true' : undefined"
-              @click.prevent="pickDesc(d.id)"
+              @click="!isModifiedClick($event) && ($event.preventDefault(), pickDesc(d.id))"
             >
               <IconMapPin :size="18" class="text-secondary" aria-hidden="true" />
               <span class="flex-fill min-w-0">{{ d.text }}</span>
@@ -394,7 +410,7 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
                   <TBadge v-if="!chosenRack.is_active" tone="gray">{{ t('wh.inactive') }}</TBadge>
                 </div>
               </div>
-              <div v-if="manage" class="btn-list flex-nowrap">
+              <div v-if="manage" class="btn-list">
                 <TIconButton :icon="IconPencil" :label="t('wh.rename')" @click="editRack(chosenRow, chosenRack)" />
                 <TButton v-if="chosenRack.is_active" variant="danger" @click="askOff(rackOff(chosenRow, chosenRack))">{{ t('wh.deactivate') }}</TButton>
                 <TButton v-else :loading="switching" @click="setActive('rack', chosenRack.id, true)">{{ t('wh.activate') }}</TButton>
@@ -430,7 +446,7 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
                   <TBadge v-if="!chosenRow.is_active" tone="gray">{{ t('wh.inactive') }}</TBadge>
                 </div>
               </div>
-              <div v-if="manage" class="btn-list flex-nowrap">
+              <div v-if="manage" class="btn-list">
                 <TIconButton :icon="IconPencil" :label="t('wh.places.renameRow')" @click="editRow(chosenRow)" />
                 <TButton v-if="chosenRow.is_active" variant="danger" @click="askOff(rowOff(chosenRow))">{{ t('wh.deactivate') }}</TButton>
                 <TButton v-else :loading="switching" @click="setActive('row', chosenRow.id, true)">{{ t('wh.activate') }}</TButton>
@@ -457,7 +473,7 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
                 <div class="text-secondary small">{{ t('wh.places.outsideTitle') }}</div>
                 <div class="fw-bold fs-3">{{ openDescription.text }}</div>
               </div>
-              <div v-if="manage" class="btn-list flex-nowrap">
+              <div v-if="manage" class="btn-list">
                 <TButton :icon="IconPencil" @click="renameDesc">{{ t('wh.rename') }}</TButton>
                 <TButton variant="danger" :disabled="openDescription.stock.length > 0" @click="confirmDesc = true">{{ t('wh.delete') }}</TButton>
               </div>
@@ -470,7 +486,7 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
                 v-press.tint
                 :href="`/warehouse/parts/${c.part.id}`"
                 class="list-group-item list-group-item-action d-flex gap-3 align-items-center"
-                @click.prevent="router.visit(`/warehouse/parts/${c.part.id}`)"
+                @click="pressNavigate($event, `/warehouse/parts/${c.part.id}`)"
               >
                 <span class="avatar avatar-sm tb-wh-avatar"><IconMapPin :size="16" aria-hidden="true" /></span>
                 <div class="flex-fill min-w-0">
@@ -511,7 +527,7 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
               v-press.tint
               :href="`/warehouse/parts/${c.part.id}`"
               class="list-group-item list-group-item-action d-flex gap-3 align-items-center"
-              @click.prevent="router.visit(`/warehouse/parts/${c.part.id}`)"
+              @click="pressNavigate($event, `/warehouse/parts/${c.part.id}`)"
             >
               <span class="avatar avatar-sm tb-wh-avatar"><IconBox :size="16" aria-hidden="true" /></span>
               <div class="flex-fill min-w-0">
@@ -541,14 +557,15 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
             <TButton @click="startRename">{{ t('wh.rename') }}</TButton>
           </template>
           <TButton @click="close">{{ t('wh.close') }}</TButton>
-          <TButton v-if="openCell.is_active && can('warehouse.stock.receive')" variant="main" :icon="IconPackageImport" @click="putHere">{{ t('wh.cell.putHere') }}</TButton>
+          <TButton v-if="cellUsable && can('warehouse.stock.receive')" variant="main" :icon="IconPackageImport" @click="putHere">{{ t('wh.cell.putHere') }}</TButton>
         </template>
       </template>
     </TModal>
 
     <!-- A3 / A4 refused before the press -->
-    <TModal v-model:open="refusedOpen" size="sm" status="danger" :title="refused ? (refused.kind === 'row' ? t('wh.refuse.rowTitle', { code: refused.code }) : t('wh.refuse.rackTitle', { code: refused.code })) : ''">
-      <template v-if="refused">
+    <TModal v-model:open="refusedOpen" size="sm" status="danger" :title="refused ? (refused.kind === 'row' ? t('wh.refuse.rowTitle', { code: refused.code }) : t('wh.refuse.rackTitle', { code: refused.code })) : t('wh.refuse.title')">
+      <p v-if="serverRefusal" class="mb-0">{{ serverRefusal }}</p>
+      <template v-else-if="refused">
         <p>{{ t('wh.refuse.text', { cells: refused.cells, parts: refused.parts }) }}</p>
         <p class="text-secondary">{{ t('wh.refuse.hint') }}</p>
         <div class="d-flex flex-wrap gap-1">

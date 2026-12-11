@@ -9,6 +9,7 @@ import {
   matchedOther,
   normCode,
   occupancy,
+  kindsOrder,
   qtyError,
   reorder,
   splitHit,
@@ -70,6 +71,8 @@ describe('the stock windows’ checks (B-STOCK-10, -11, -13)', () => {
     expect(step('1', -1)).toBe('1')
     expect(step('2.5', 1)).toBe('3.5')
     expect(step('3', -1, 0)).toBe('2')
+    expect(step('0.5', -1)).toBe('0.5')
+    expect(step('1.5', -1)).toBe('1')
   })
 })
 
@@ -134,6 +137,12 @@ describe('small words', () => {
     expect(yearsText(2022, null)).toBe('2022–')
     expect(yearsText(2018, 2022)).toBe('2018–2022')
     expect(yearsText(null, null)).toBe('—')
+  })
+  it('sends the kinds’ order only when it moved, with every kind (C1)', () => {
+    expect(kindsOrder([{ id: 2 }, { id: 1 }, { id: 3 }], [1, 2, 3])).toEqual([2, 1, 3])
+    expect(kindsOrder([{ id: 1 }, { id: 2 }, { id: 9 }], [1, 2, 9])).toBeNull()
+    expect(kindsOrder([{ id: 9 }, { id: 1 }, { id: 2 }], [1, 2, 9])).toEqual([9, 1, 2])
+    expect(kindsOrder([{ id: null }, { id: 1 }], [1])).toBeNull()
   })
   it('reorders a list (C1’s kinds)', () => {
     expect(reorder(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b'])

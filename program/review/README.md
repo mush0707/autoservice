@@ -72,6 +72,10 @@ Look for, most important first:
     a slot remounted by a `:key` only to replay an animation.
   - *The warehouse's blocks* (B-PLACES, B-PARTS, B-PARTFORM, B-PICKER, B-STOCK, B-LOW, B-GENERATOR, B-IMPORT): the rules
     of the block the ticket builds.
+- **Front errors (AS-003):** a global Inertia `networkError` / `httpException` handler that is not limited to the page's own
+  visit (it silences every window's failure); a multi-request save that does not keep the ids the server gave, so a retry
+  repeats a create; a number sent through `Number()` (a typo becomes `null` and saves as 0) — send it as typed and let the
+  rule answer; a refusal shown only as a toast or closing its confirm (B-TOAST-3); a «new» mark set on a row that existed.
 - **Texts:** a text not in both `resources/js/i18n/hy.ts` and `en.ts`, the same placeholders in both; an Armenian
   string in `en.ts` or an English one in `hy.ts`.
 - **Accessibility:** labels, `aria-invalid` only while a message exists, focus (no autofocus on load), the keyboard path,

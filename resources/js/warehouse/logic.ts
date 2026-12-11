@@ -147,10 +147,20 @@ export function qtyError(mode: 'add' | 'set' | 'move', value: string, have = 0):
   return null
 }
 
-/** The stepper's next value: one press = 1 of any unit (B-STOCK-7 as amended), never below `min`. */
+/** The stepper's next value: one press = 1 of any unit (B-STOCK-7 as amended), never below `min`; «−» on a value
+ *  already at or under the floor leaves it as it is (never «less» that adds). */
 export function step(value: string, dir: 1 | -1, min = 1000): string {
   const m = toMilli(value) ?? 0
+  if (dir < 0 && m - 1000 < min) return m < min ? value : fromMilli(min)
   return fromMilli(Math.max(min, m + dir * 1000))
+}
+
+/** C1: the kinds' order to send — every kind of the section as the person left them (a new kind with the id the server
+ *  gave it), or null when nothing moved; a kind still without an id makes no order yet. */
+export function kindsOrder(drafts: { id: number | null }[], before: number[]): number[] | null {
+  if (drafts.some((k) => k.id === null)) return null
+  const ids = drafts.map((k) => k.id as number)
+  return ids.length === before.length && ids.every((id, i) => id === before[i]) ? null : ids
 }
 
 /** Years of a model: «2022–», «2018–2022», «—». */

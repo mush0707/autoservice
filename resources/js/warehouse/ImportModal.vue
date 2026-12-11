@@ -84,10 +84,10 @@ const step = (s: Step) => (stepNow.value === s ? 'active' : '')
             <span class="badge bg-secondary-lt">{{ t(`wh.import.files.${kind}`) }}</span>
           </div>
         </div>
-        <div v-if="form.errors.apply" class="alert alert-danger mb-0" role="alert">{{ form.errors.apply }}</div>
       </template>
 
-      <template v-else-if="report">
+      <div v-if="form.errors.apply" class="alert alert-danger mb-0" role="alert">{{ form.errors.apply }}</div>
+      <template v-if="stepNow !== 'files' && report">
         <div class="row g-2">
           <div v-for="s in stats" :key="s.label" class="col-6 col-md-3">
             <div class="tb-stat">

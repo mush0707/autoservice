@@ -746,3 +746,9 @@
 .tb-label-offset {
   margin-top: 1.75rem;
 }
+/* B-NEVER-1: a small text button is still a 44 px target on touch (an icon one keeps its invisible `tb-hit` area). */
+@media (pointer: coarse) {
+  .btn-sm:not(.btn-icon) {
+    min-height: 44px;
+  }
+}

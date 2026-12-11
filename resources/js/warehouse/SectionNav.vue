@@ -10,7 +10,7 @@
 import { computed, ref } from 'vue'
 import { IconGripVertical, IconPencil, IconPlus } from '@tabler/icons-vue'
 import { TButton, TInput, useToasts, useUnsavedGuard, vPress } from '@/ui'
-import { pick, reorder } from './logic'
+import { kindsOrder, pick, reorder } from './logic'
 import { AllIcon, sectionIcon } from './icons'
 import { send } from './useVisitState'
 import { useWh } from './useWh'
@@ -34,6 +34,8 @@ const kinds = ref<Draft[]>([])
 const newKind = ref('')
 const saving = ref(false)
 const errors = ref<Record<string, string>>({})
+/** A refusal of a kind's rename or a new kind: shown under the kinds, not on the section's name fields. */
+const kindErrors = ref<string[]>([])
 const draftOf = (k: Kind): Draft => ({ id: k.id, name_hy: k.name_hy, name_en: k.name_en, parts: k.parts })
 function startEdit() {
   const s = chosen.value
@@ -81,21 +83,26 @@ async function save() {
   addKind()
   saving.value = true
   errors.value = {}
+  kindErrors.value = []
+  let stage: 'section' | 'kinds' = 'section'
   try {
     if (secHy.value !== s.name_hy || secEn.value !== s.name_en) await send('put', `/warehouse/sections/${s.id}`, { name_hy: secHy.value, name_en: secEn.value })
+    stage = 'kinds'
     for (const k of kinds.value) {
       const was = s.kinds.find((x) => x.id === k.id)
       if (was && (was.name_hy !== k.name_hy || was.name_en !== k.name_en)) await send('put', `/warehouse/kinds/${k.id}`, { name_hy: k.name_hy, name_en: k.name_en })
     }
-    for (const k of kinds.value.filter((x) => x.id === null)) await send('post', `/warehouse/sections/${s.id}/kinds`, { name_hy: k.name_hy, name_en: k.name_en })
-    const order = kinds.value.filter((k) => k.id !== null).map((k) => k.id as number)
-    const before = s.kinds.map((k) => k.id)
-    if (order.some((id, i) => id !== before[i])) await send('put', `/warehouse/sections/${s.id}/kinds/order`, { ids: order })
+    // a new kind keeps the id the server gave it: a second «Պահպանել» after a refusal never sends it again
+    for (const k of kinds.value.filter((x) => x.id === null)) k.id = (await send('post', `/warehouse/sections/${s.id}/kinds`, { name_hy: k.name_hy, name_en: k.name_en })).flash?.id ?? null
+    const order = kindsOrder(kinds.value, (chosen.value ?? s).kinds.map((k) => k.id))
+    if (order) await send('put', `/warehouse/sections/${s.id}/kinds/order`, { ids: order })
     guard.release()
     editing.value = false
     toasts.show('success', t('wh.kinds.saved'))
   } catch (e) {
-    errors.value = (e ?? {}) as Record<string, string>
+    const got = (e ?? {}) as Record<string, string>
+    if (stage === 'section') errors.value = got
+    else kindErrors.value = Object.values(got)
   } finally {
     saving.value = false
   }
@@ -202,7 +209,7 @@ const kindLabel = (k: { name_hy: string; name_en: string }) => pick(k, en.value)
           <input v-model="newKind" class="form-control form-control-sm" :placeholder="t('wh.kinds.newKind')" :aria-label="t('wh.kinds.newKind')" @keydown.enter.prevent="addKind" />
           <TButton size="sm" :icon="IconPlus" @click="addKind">{{ t('wh.add') }}</TButton>
         </div>
-        <div v-for="(m, key) in errors" :key="key" class="invalid-feedback d-block">{{ m }}</div>
+        <div v-for="(m, i) in kindErrors" :key="i" class="invalid-feedback d-block" role="alert">{{ m }}</div>
       </div>
       <div class="card-footer d-flex gap-2 justify-content-end py-2">
         <TButton size="sm" :disabled="saving" @click="cancel">{{ t('wh.cancel') }}</TButton>

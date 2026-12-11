@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The shell — the default layout of every page but the login (resources/js/app.ts). Tabler's vertical layout as the
  *  approved design draws it (AS-003): a light sidebar with the logo's and the service's name placeholders, the current
- *  section tinted; the (collapses under its bar below 992 px, as Tabler does), the top bar with the account on a desktop, the page.
+ *  section tinted. The sidebar (collapses under its bar below 992 px, as Tabler does), the top bar with the account on a desktop, the page.
  *  A new page's content fades in 4 px (--motion-base) while the shell stays still; a partial reload or a filter change
  *  of the same page never replays it (B-PAGE-7, -8). The menu closes on a route change (B-NAV-4); its items press with
  *  a tint (B-PRESS-2). */

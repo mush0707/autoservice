@@ -12,6 +12,8 @@ const props = withDefaults(
     required?: boolean
     disabled?: boolean
     autocomplete?: string
+    /** The field's name for a screen reader when it is drawn without its label (a table cell, a search). */
+    ariaLabel?: string
     /** The phone keyboard to show (`numeric`, `decimal`). */
     inputmode?: 'text' | 'numeric' | 'decimal' | 'email' | 'search'
     icon?: Component
@@ -42,6 +44,7 @@ const uid = props.id ?? useId()
         :disabled="disabled"
         :autocomplete="autocomplete"
         :inputmode="inputmode"
+        :aria-label="!label ? ariaLabel : undefined"
         :aria-invalid="!!error || undefined"
         :aria-describedby="error ? `${uid}-err` : hint ? `${uid}-hint` : undefined"
       />

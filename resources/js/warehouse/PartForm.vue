@@ -8,7 +8,8 @@
  * part and links to it (B-PARTFORM-6). Closing with changes asks the guard (B-GUARD-2).
  */
 import { computed, ref, watch } from 'vue'
-import { router, useForm } from '@inertiajs/vue3'
+import { useForm } from '@inertiajs/vue3'
+import { pressNavigate } from '@/ui/navigate'
 import { IconPhoto, IconPlus, IconTrash } from '@tabler/icons-vue'
 import { TButton, TIconButton, TInput, TMultiSelect, TSegmented, TSelect, TSidePanel, useToasts, type MsGroup, type SegmentedOption } from '@/ui'
 import { pick } from './logic'
@@ -108,7 +109,8 @@ function submit() {
     ...d,
     section_id: undefined,
     kind_id: Number(d.kind_id),
-    sale_price: d.sale_price === '' ? null : Number(String(d.sale_price).replace(/\s/g, '')),
+    // as typed, without the thousands' gaps: a wrong price comes back on its field, never a silent 0
+    sale_price: d.sale_price === '' ? null : String(d.sale_price).replace(/[\s,֏]/g, ''),
     min_stock: d.min_stock === '' ? null : String(d.min_stock).replace(',', '.'),
     codes: d.codes.filter((c) => c.code.trim() !== ''),
     model_ids: d.model_ids.map(Number),
@@ -146,15 +148,15 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
       <div v-if="conflictField && holder" class="alert alert-danger mb-0" role="alert">
         <div class="fw-bold">{{ t('wh.form.conflictTitle') }}</div>
         <div>{{ t('wh.form.conflictHint') }}</div>
-        <a class="fw-medium" :href="`/warehouse/parts/${holder.id}`" @click.prevent="router.visit(`/warehouse/parts/${holder.id}`)">{{ t('wh.form.open', { name: holder.name }) }}</a>
+        <a class="fw-medium" :href="`/warehouse/parts/${holder.id}`" @click="pressNavigate($event, `/warehouse/parts/${holder.id}`)">{{ t('wh.form.open', { name: holder.name }) }}</a>
       </div>
 
       <div>
         <div class="form-label">{{ t('wh.form.otherCodes') }}</div>
         <div class="d-flex flex-column gap-2">
           <div v-for="(c, i) in form.codes" :key="i" class="d-flex gap-2 align-items-start">
-            <div style="flex: 0 0 9.5rem"><TSelect v-model="c.type" :options="codeTypeOptions" :label="undefined" :id="`code-type-${i}`" /></div>
-            <div class="flex-fill min-w-0"><TInput v-model="c.code" :error="err(`codes.${i}.code`)" :id="`code-${i}`" :placeholder="t('wh.form.code')" /></div>
+            <div style="flex: 0 0 9.5rem"><TSelect v-model="c.type" :options="codeTypeOptions" :id="`code-type-${i}`" :aria-label="t('wh.form.codeType')" /></div>
+            <div class="flex-fill min-w-0"><TInput v-model="c.code" :error="err(`codes.${i}.code`)" :id="`code-${i}`" :placeholder="t('wh.form.code')" :aria-label="t('wh.form.code')" /></div>
             <TIconButton :icon="IconTrash" :label="t('wh.form.removeCode')" @click="removeCode(i)" />
           </div>
           <div><TButton size="sm" :icon="IconPlus" @click="addCode">{{ t('wh.form.addCode') }}</TButton></div>

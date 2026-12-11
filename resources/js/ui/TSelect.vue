@@ -13,6 +13,8 @@ const props = defineProps<{
   required?: boolean
   disabled?: boolean
   id?: string
+  /** The field's name for a screen reader when it is drawn without its label. */
+  ariaLabel?: string
 }>()
 const model = defineModel<string>({ default: '' })
 const uid = props.id ?? useId()
@@ -27,6 +29,7 @@ const uid = props.id ?? useId()
       :class="{ 'is-invalid': error }"
       :required="required"
       :disabled="disabled"
+      :aria-label="!label ? ariaLabel : undefined"
       :aria-invalid="!!error || undefined"
     >
       <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>

@@ -51,10 +51,11 @@ function edit(m: VModel) {
   modelForm.reset()
   modelForm.clearErrors()
 }
+/** The years as typed: a wrong one comes back on its field (never dropped). */
 const years = (d: { name: string; year_from: string; year_to: string }) => ({
   name: d.name,
-  year_from: d.year_from === '' ? null : Number(d.year_from),
-  year_to: d.year_to === '' ? null : Number(d.year_to),
+  year_from: d.year_from.trim() === '' ? null : d.year_from.trim(),
+  year_to: d.year_to.trim() === '' ? null : d.year_to.trim(),
 })
 function saveModel() {
   modelForm.transform(years).put(`/warehouse/models/${editing.value}`, {
@@ -102,7 +103,7 @@ const dirty = computed(() => makeForm.isDirty || newForm.isDirty || (editing.val
           </a>
         </div>
         <form v-if="adding" class="d-flex gap-2 mt-2 align-items-start" novalidate @submit.prevent="saveMake">
-          <div class="flex-fill"><TInput v-model="makeForm.name" :placeholder="t('wh.makes.makeName')" :error="makeForm.errors.name" autofocus /></div>
+          <div class="flex-fill"><TInput v-model="makeForm.name" :placeholder="t('wh.makes.makeName')" :aria-label="t('wh.makes.makeName')" :error="makeForm.errors.name" autofocus /></div>
           <TButton type="submit" variant="main" :loading="makeForm.processing">{{ t('wh.add') }}</TButton>
         </form>
         <TButton v-else size="sm" class="mt-2" :icon="IconPlus" @click="adding = true">{{ t('wh.makes.addMake') }}</TButton>
@@ -122,12 +123,12 @@ const dirty = computed(() => makeForm.isDirty || newForm.isDirty || (editing.val
             <tbody>
               <template v-for="m in make?.models ?? []" :key="m.id">
                 <tr v-if="editing === m.id">
-                  <td><TInput v-model="modelForm.name" :label="undefined" :error="modelForm.errors.name" autofocus /></td>
+                  <td><TInput v-model="modelForm.name" :aria-label="t('wh.makes.model')" :error="modelForm.errors.name" autofocus /></td>
                   <td>
                     <div class="d-flex gap-1 align-items-start">
-                      <TInput v-model="modelForm.year_from" inputmode="numeric" :placeholder="t('wh.makes.from')" :error="modelForm.errors.year_from" />
+                      <TInput v-model="modelForm.year_from" inputmode="numeric" :placeholder="t('wh.makes.from')" :aria-label="t('wh.makes.from')" :error="modelForm.errors.year_from" />
                       <span class="pt-2">–</span>
-                      <TInput v-model="modelForm.year_to" inputmode="numeric" :placeholder="t('wh.makes.now')" :error="modelForm.errors.year_to" />
+                      <TInput v-model="modelForm.year_to" inputmode="numeric" :placeholder="t('wh.makes.now')" :aria-label="t('wh.makes.to')" :error="modelForm.errors.year_to" />
                     </div>
                   </td>
                   <td class="text-end tb-num">{{ m.parts }}</td>
@@ -144,12 +145,12 @@ const dirty = computed(() => makeForm.isDirty || newForm.isDirty || (editing.val
                 <td colspan="4" class="text-secondary">{{ t('wh.makes.empty') }}</td>
               </tr>
               <tr v-if="make">
-                <td><TInput v-model="newForm.name" :placeholder="t('wh.makes.model')" :error="newForm.errors.name" /></td>
+                <td><TInput v-model="newForm.name" :placeholder="t('wh.makes.model')" :aria-label="t('wh.makes.model')" :error="newForm.errors.name" /></td>
                 <td>
                   <div class="d-flex gap-1 align-items-start">
-                    <TInput v-model="newForm.year_from" inputmode="numeric" :placeholder="t('wh.makes.from')" :error="newForm.errors.year_from" />
+                    <TInput v-model="newForm.year_from" inputmode="numeric" :placeholder="t('wh.makes.from')" :aria-label="t('wh.makes.from')" :error="newForm.errors.year_from" />
                     <span class="pt-2">–</span>
-                    <TInput v-model="newForm.year_to" inputmode="numeric" :placeholder="t('wh.makes.now')" :error="newForm.errors.year_to" />
+                    <TInput v-model="newForm.year_to" inputmode="numeric" :placeholder="t('wh.makes.now')" :aria-label="t('wh.makes.to')" :error="newForm.errors.year_to" />
                   </div>
                 </td>
                 <td />

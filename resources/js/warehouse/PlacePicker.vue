@@ -13,7 +13,8 @@ import { TAutocomplete, TButton, TSegmented, TTree, type AcItem, type AcSource, 
 import { useWh } from './useWh'
 import type { TreeRow } from './types'
 
-export interface PlaceValue { mode: 'cell' | 'desc'; cell: { id: number; code: string } | null; desc: string }
+/** `descNew`: the description was typed new («+ Ավելացնել նոր …»), not picked from the library. */
+export interface PlaceValue { mode: 'cell' | 'desc'; cell: { id: number; code: string } | null; desc: string; descNew?: boolean }
 const props = defineProps<{ tree: TreeRow[] | null; errorCell?: string; errorDesc?: string; idPrefix: string; exclude?: number | null }>()
 const model = defineModel<PlaceValue>({ required: true })
 const emit = defineEmits<{ 'need-tree': [] }>()
@@ -45,7 +46,7 @@ const cellItem = computed<AcItem | null>({
   set: (it) => (model.value = { ...model.value, cell: it ? { id: Number(it.value), code: it.label } : null }),
 })
 const descItem = ref<AcItem | null>(model.value.desc ? { value: 'text', label: model.value.desc } : null)
-watch(descItem, (it) => (model.value = { ...model.value, desc: it?.label ?? '' }))
+watch(descItem, (it) => (model.value = { ...model.value, desc: it?.label ?? '', descNew: it?.value === 'new' }))
 watch(() => model.value.desc, (d) => {
   if ((descItem.value?.label ?? '') !== d) descItem.value = d ? { value: 'text', label: d } : null
 })

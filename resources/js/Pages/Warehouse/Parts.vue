@@ -10,8 +10,8 @@
  * Rules carried: B-PARTS-1…11, B-FILTER-1…34 (by TFilterBar), B-SEARCH-*, B-TABLE-*, B-ROW-1…9, B-PAG-*, B-HEADER-1…3,
  * B-TABS-3, -6, B-STATE-2…11, B-PRESS-*, B-DRAWER-* (the part form), B-MODAL-* (makes, import), B-IMPORT-*.
  */
-import { computed, ref, watch } from 'vue'
-import { router, usePage } from '@inertiajs/vue3'
+import { computed, ref } from 'vue'
+import { router } from '@inertiajs/vue3'
 import { IconArchiveOff, IconCar, IconFileImport, IconPackage, IconPlus, IconSearchOff } from '@tabler/icons-vue'
 import {
   TBadge,
@@ -41,9 +41,10 @@ import MakesModal from '@/warehouse/MakesModal.vue'
 import ImportModal from '@/warehouse/ImportModal.vue'
 import { sectionIcon } from '@/warehouse/icons'
 import { STATE_TONE, fmtQty, matchedOther, pick, splitHit, stockState } from '@/warehouse/logic'
-import { useVisitState } from '@/warehouse/useVisitState'
+import { rememberList, useVisitState } from '@/warehouse/useVisitState'
 import { useWh } from '@/warehouse/useWh'
 import { listUrl } from '@/ui/logic/query'
+import { isModifiedClick } from '@/ui/navigate'
 import type { Make, Paginated, PartRow, Section } from '@/warehouse/types'
 
 const props = defineProps<{
@@ -60,15 +61,7 @@ const toasts = useToasts()
 const phone = useMedia(PHONE)
 const tablet = useMedia(TABLET)
 const desktop = computed(() => !phone.value && !tablet.value)
-// The part's page goes back to this list as it is now: its filters and page (B-NEVER-7, B-PAGE-2).
-const page = usePage()
-watch(() => page.url, (u) => {
-  try {
-    sessionStorage.setItem('tb.wh.list', u)
-  } catch {
-    /* storage off: «Back» opens the first page */
-  }
-}, { immediate: true })
+rememberList()
 
 /* ── the list's state in the URL ── */
 const defs = computed<FilterDef[]>(() => [
@@ -161,6 +154,11 @@ const columns = computed<Column<RowView>[]>(() =>
       ],
 )
 const open = (r: RowView) => router.visit(`/warehouse/parts/${r.id}`)
+/** B-PRESS-10: Ctrl / middle click on the name opens a new tab (the row stays); a plain click is the row's press. */
+function keepModified(e: MouseEvent) {
+  if (isModifiedClick(e)) e.stopPropagation()
+  else e.preventDefault()
+}
 const pageNo = computed({ get: () => props.parts.current_page, set: (n: number) => (list.page.value = n) })
 function clearSearch() {
   list.commit({ search: '' })
@@ -168,10 +166,14 @@ function clearSearch() {
 function clearAll() {
   list.commit({ search: '', values: {} })
 }
+const unarchiving = ref<number | null>(null)
 function unarchive(r: RowView) {
+  if (unarchiving.value !== null) return
+  unarchiving.value = r.id
   router.put(`/warehouse/parts/${r.id}/archived`, { is_archived: false }, {
     preserveScroll: true,
     onSuccess: () => toasts.show('success', t('wh.parts.unarchived', { name: r.label })),
+    onFinish: () => (unarchiving.value = null),
   })
 }
 
@@ -263,13 +265,13 @@ function onMore(key: string) {
               </template>
               <template #cell-label="{ row }">
                 <div v-if="desktop">
-                  <a :href="`/warehouse/parts/${row.id}`" class="text-reset fw-medium d-block lh-sm" @click.prevent>{{ row.label }}</a>
+                  <a :href="`/warehouse/parts/${row.id}`" class="text-reset fw-medium d-block lh-sm" @click="keepModified">{{ row.label }}</a>
                   <div class="text-secondary small">{{ row.kindText }}</div>
                 </div>
                 <div v-else class="d-flex gap-3 align-items-center">
                   <span class="avatar tb-wh-avatar"><component :is="row.icon" :size="20" aria-hidden="true" /></span>
                   <div class="min-w-0">
-                    <a :href="`/warehouse/parts/${row.id}`" class="text-reset fw-medium d-block lh-sm" @click.prevent>{{ row.label }}</a>
+                    <a :href="`/warehouse/parts/${row.id}`" class="text-reset fw-medium d-block lh-sm" @click="keepModified">{{ row.label }}</a>
                     <div class="small">
                       <span class="font-monospace">{{ row.hit[0] }}<mark v-if="row.hit[1]" class="px-0">{{ row.hit[1] }}</mark>{{ row.hit[2] }}</span>
                       <span v-if="row.more" class="text-secondary"> · {{ t('wh.parts.codesMore', { n: row.more }) }}</span>
@@ -317,7 +319,7 @@ function onMore(key: string) {
                   </div>
                 </div>
                 <div v-if="row.is_archived && can('warehouse.parts.manage')" class="mt-2" style="padding-inline-start: 52px">
-                  <TButton size="sm" :icon="IconArchiveOff" @click.stop="unarchive(row)">{{ t('wh.parts.unarchive') }}</TButton>
+                  <TButton size="sm" :icon="IconArchiveOff" :loading="unarchiving === row.id" @click.stop="unarchive(row)">{{ t('wh.parts.unarchive') }}</TButton>
                 </div>
               </template>
               <template #footer>

@@ -8,7 +8,7 @@
  * while the part lies anywhere, with archiving offered instead (C5); `?put=1` opens «Տեղադրել» (from Քիչ մնացորդ).
  * Rules carried: B-HEADER-1…3, B-PAGE-1…3, B-STOCK-1…18, B-PICKER-*, B-PARTFORM-*, B-CONFIRM-*, B-MODAL-*, B-FEEDBACK-1.
  */
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { IconArchive, IconArchiveOff, IconArrowLeft, IconBox, IconMapPin, IconMapPinOff, IconPackageImport, IconPencil, IconTrash } from '@tabler/icons-vue'
 import { TBadge, TButton, TConfirmDialog, TEmptyState, TIconButton, TMenu, TModal, useFlash, useMedia, useToasts, PHONE, TABLET, type MenuAction } from '@/ui'
@@ -19,6 +19,8 @@ import MoveModal from '@/warehouse/MoveModal.vue'
 import { sectionIcon } from '@/warehouse/icons'
 import { STATE_TONE, pick, stockState, yearsText } from '@/warehouse/logic'
 import { useWh } from '@/warehouse/useWh'
+import { LIST_KEY } from '@/warehouse/useVisitState'
+import { pressNavigate } from '@/ui/navigate'
 import type { Make, PartFull, Section, StockPlace, TreeRow } from '@/warehouse/types'
 
 const props = defineProps<{ part: PartFull; places: StockPlace[]; sections: Section[]; makes: Make[]; units: string[]; codeTypes: string[]; tree?: TreeRow[] }>()
@@ -31,7 +33,7 @@ const desktop = computed(() => !phone.value && !tablet.value)
 /** Back to the list as it was (its URL is kept by the list page — B-NEVER-7). */
 const listUrl = (() => {
   try {
-    return sessionStorage.getItem('tb.wh.list') || '/warehouse'
+    return sessionStorage.getItem(LIST_KEY) || '/warehouse'
   } catch {
     return '/warehouse'
   }
@@ -62,10 +64,16 @@ const current = ref<StockPlace | null>(null)
 const putPart = computed<PutPart>(() => ({ id: props.part.id, name: title.value, oem: props.part.oem_code, unit: props.part.unit, total: props.part.total }))
 const lit = useFlash()
 const fresh = ref<number | null>(null)
-function saved(id: number | null) {
+/** The places before a window opened: «Նոր» marks only a place that was not there (B-STOCK-15). */
+let known = new Set<number>()
+watch([putOpen, qtyOpen, moveOpen], (o) => {
+  if (o.some(Boolean)) known = new Set(props.places.map((p) => p.id))
+})
+function saved(id: number | null, source: number | null = null) {
   if (!id) return
-  fresh.value = id
-  void nextTick(() => lit.flash([id]))
+  fresh.value = known.has(id) ? null : id
+  // a move lights both places (B-STOCK-15); a place emptied by it is gone
+  void nextTick(() => lit.flash([id, ...(source && props.places.some((p) => p.id === source) ? [source] : [])]))
 }
 function loadTree() {
   router.reload({ only: ['tree'] })
@@ -79,12 +87,16 @@ function move(p: StockPlace) {
   moveOpen.value = true
 }
 onMounted(() => {
-  if (new URLSearchParams(window.location.search).get('put') === '1' && can('warehouse.stock.receive')) putOpen.value = true
+  if (new URLSearchParams(window.location.search).get('put') !== '1') return
+  if (can('warehouse.stock.receive')) putOpen.value = true
+  // the link's «open the put window» is used once: a reload or Back never reopens it
+  router.get(window.location.pathname, {}, { replace: true, preserveState: true, preserveScroll: true, only: ['flash'] })
 })
 
 /* ── edit, archive, delete ── */
 const formOpen = ref(false)
 const refusedOpen = ref(false)
+const serverRefusal = ref('')
 const confirmDelete = ref(false)
 const deleting = ref(false)
 const actions = computed<MenuAction[]>(() =>
@@ -97,9 +109,13 @@ const actions = computed<MenuAction[]>(() =>
       ]
     : [],
 )
+const archiving = ref(false)
 function setArchived(v: boolean) {
+  if (archiving.value) return
+  archiving.value = true
   router.put(`/warehouse/parts/${props.part.id}/archived`, { is_archived: v }, {
     preserveScroll: true,
+    onFinish: () => (archiving.value = false),
     onSuccess: () => {
       refusedOpen.value = false
       toasts.show('success', t(v ? 'wh.part.archivedToast' : 'wh.part.unarchivedToast', { name: title.value }))
@@ -110,6 +126,7 @@ function onAction(key: string) {
   if (key === 'archive') setArchived(true)
   else if (key === 'unarchive') setArchived(false)
   else if (key === 'delete') {
+    serverRefusal.value = ''
     if (props.places.length) refusedOpen.value = true
     else confirmDelete.value = true
   }
@@ -120,8 +137,10 @@ function destroy() {
   router.delete(`/warehouse/parts/${props.part.id}`, {
     onSuccess: () => toasts.show('success', t('wh.part.deleted', { name: n })),
     onError: (e) => {
+      // B-TOAST-3: the server's reason (stock put there meanwhile) stays on screen — the refused window
       confirmDelete.value = false
-      if (e.part) toasts.show('danger', e.part)
+      refusedOpen.value = true
+      serverRefusal.value = e.part ?? Object.values(e)[0] ?? ''
     },
     onFinish: () => (deleting.value = false),
   })
@@ -147,7 +166,7 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
           </div>
         </div>
         <div class="btn-list flex-nowrap" :class="{ 'w-100': phone }">
-          <TIconButton :icon="IconArrowLeft" :label="t('wh.back')" @click="router.visit(listUrl)" />
+          <TIconButton :icon="IconArrowLeft" :label="t('wh.back')" @click="pressNavigate($event, listUrl)" />
           <TButton v-if="can('warehouse.parts.manage')" :icon="IconPencil" @click="formOpen = true">{{ t('wh.edit') }}</TButton>
           <TMenu v-if="actions.length" :actions="actions" :label="t('wh.more')" @select="onAction" />
           <TButton v-if="can('warehouse.stock.receive')" variant="main" class="flex-fill" :icon="IconPackageImport" @click="putOpen = true">{{ t('wh.put') }}</TButton>
@@ -236,7 +255,7 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
         <div class="card min-w-0" :class="{ 'w-100': !desktop }" style="flex: 0 1 380px">
           <div class="card-body d-flex flex-column gap-3">
             <div class="d-flex gap-3 align-items-center">
-              <span class="avatar avatar-xl tb-wh-avatar" :style="part.image_url ? { backgroundImage: `url(${part.image_url})` } : undefined">
+              <span class="avatar avatar-xl tb-wh-avatar" :style="part.image_url ? { backgroundImage: `url(${JSON.stringify(part.image_url)})` } : undefined">
                 <component :is="icon" v-if="!part.image_url" :size="36" aria-hidden="true" />
               </span>
               <div class="min-w-0">
@@ -271,16 +290,16 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
   </div>
 
   <PartForm v-model:open="formOpen" :part="part" :placed="places.length > 0" :sections="sections" :makes="makes" :units="units" :code-types="codeTypes" />
-  <PutModal v-model:open="putOpen" :part="putPart" :places="places" :tree="tree ?? null" @need-tree="loadTree" @saved="saved" />
+  <PutModal v-model:open="putOpen" :part="putPart" :places="places" :tree="tree ?? null" @need-tree="loadTree" @saved="(id) => saved(id)" />
   <QtyModal v-model:open="qtyOpen" :place="current" :part-name="title" :unit="part.unit" :others="places" @saved="saved" />
-  <MoveModal v-model:open="moveOpen" :place="current" :part-name="title" :unit="part.unit" :tree="tree ?? null" @need-tree="loadTree" @saved="saved" />
+  <MoveModal v-model:open="moveOpen" :place="current" :places="places" :part-name="title" :unit="part.unit" :tree="tree ?? null" @need-tree="loadTree" @saved="saved" />
 
   <TModal v-model:open="refusedOpen" size="sm" status="danger" :title="t('wh.part.refusedTitle')">
-    <p>{{ t('wh.part.refusedText', { name: title, places: placesList }) }}</p>
+    <p>{{ serverRefusal || t('wh.part.refusedText', { name: title, places: placesList }) }}</p>
     <p class="text-secondary mb-0">{{ t('wh.part.refusedHint') }}</p>
     <template #footer="{ close }">
       <TButton @click="close">{{ t('wh.close') }}</TButton>
-      <TButton v-if="!part.is_archived" variant="main" :icon="IconArchive" @click="setArchived(true)">{{ t('wh.part.archive') }}</TButton>
+      <TButton v-if="!part.is_archived" variant="main" :icon="IconArchive" :loading="archiving" @click="setArchived(true)">{{ t('wh.part.archive') }}</TButton>
     </template>
   </TModal>
   <TConfirmDialog

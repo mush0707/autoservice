@@ -21,7 +21,8 @@ const showPw = ref(false)
 /** Client checks (empty, incomplete) stay on their fields; the server's answer on the e-mail is about the pair. */
 const fieldErr = ref<{ email?: string; password?: string }>({})
 const pairErr = ref('')
-const signedOut = ref((page.props.flash as { type?: string } | null)?.type === 'info')
+const flashNote = page.props.flash as { type?: string; message?: string } | null
+const signedOut = ref(flashNote?.type === 'info')
 
 // A switched-off account is sent here with its error (app/Http/Middleware/EnsureActive.php).
 onMounted(() => {
@@ -75,7 +76,7 @@ function submit() {
           <h1 class="h2 text-center mb-4">{{ t('auth.title') }}</h1>
           <div v-if="signedOut" class="alert alert-info d-flex gap-2" role="status">
             <IconLogout :size="20" class="flex-shrink-0" />
-            <div>{{ t('auth.signedOut') }}</div>
+            <div>{{ flashNote?.message || t('auth.signedOut') }}</div>
           </div>
           <div v-if="pairErr" class="alert alert-danger d-flex gap-2" role="alert">
             <IconLockX :size="20" class="flex-shrink-0" />

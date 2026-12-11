@@ -47,7 +47,6 @@ function save() {
     onSuccess: (pg) => {
       confirmZero.value = false
       toasts.show('success', toMilli(to) === 0 ? t('wh.qty.removed', { place: was }) : t('wh.qty.changed', { place: was, qty: qty(to, props.unit) }))
-      form.defaults()
       open.value = false
       emit('saved', (pg.props.flash as { id?: number } | null)?.id ?? null)
     },

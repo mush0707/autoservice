@@ -14,6 +14,8 @@ import WarehouseFrame from '@/warehouse/WarehouseFrame.vue'
 import { sectionIcon } from '@/warehouse/icons'
 import { STATE_TONE, fmtQty, stockState } from '@/warehouse/logic'
 import { useWh } from '@/warehouse/useWh'
+import { rememberList } from '@/warehouse/useVisitState'
+import { isModifiedClick, pressNavigate } from '@/ui/navigate'
 import type { LowRow } from '@/warehouse/types'
 
 const props = defineProps<{ parts: LowRow[]; lowStockCount: number }>()
@@ -35,7 +37,12 @@ const columns = computed<Column<Row>[]>(() => [
   { key: 'put', label: '', align: 'end', width: '18%' },
 ])
 const open = (r: Row) => router.visit(`/warehouse/parts/${r.id}`)
-const put = (r: Row) => router.visit(`/warehouse/parts/${r.id}?put=1`)
+const put = (r: Row, e: MouseEvent) => pressNavigate(e, `/warehouse/parts/${r.id}?put=1`)
+function keepModified(e: MouseEvent) {
+  if (isModifiedClick(e)) e.stopPropagation()
+  else e.preventDefault()
+}
+rememberList()
 </script>
 
 <template>
@@ -54,7 +61,7 @@ const put = (r: Row) => router.visit(`/warehouse/parts/${r.id}?put=1`)
           <div class="d-flex gap-2 align-items-center">
             <span class="avatar avatar-sm tb-wh-avatar"><component :is="row.icon" :size="16" aria-hidden="true" /></span>
             <div class="min-w-0">
-              <a :href="`/warehouse/parts/${row.id}`" class="text-reset fw-medium d-block lh-sm" @click.prevent>{{ row.label }}</a>
+              <a :href="`/warehouse/parts/${row.id}`" class="text-reset fw-medium d-block lh-sm" @click="keepModified">{{ row.label }}</a>
               <span class="font-monospace text-secondary small">{{ row.oem_code ?? '—' }}</span>
             </div>
           </div>
@@ -66,7 +73,7 @@ const put = (r: Row) => router.visit(`/warehouse/parts/${r.id}?put=1`)
         <template #cell-min="{ row }"><span class="text-secondary">{{ row.min }}</span></template>
         <template #cell-missing="{ row }"><span class="tb-num fw-bold text-orange text-nowrap">{{ row.missing }}</span></template>
         <template #cell-put="{ row }">
-          <TButton v-if="can('warehouse.stock.receive')" size="sm" @click.stop="put(row)">{{ t('wh.put') }}</TButton>
+          <TButton v-if="can('warehouse.stock.receive')" size="sm" @click.stop="put(row, $event)">{{ t('wh.put') }}</TButton>
         </template>
         <template #item="{ row }">
           <div class="d-flex gap-3 align-items-start">
@@ -80,7 +87,7 @@ const put = (r: Row) => router.visit(`/warehouse/parts/${r.id}?put=1`)
                 <span class="fw-bold text-orange">{{ row.missing }}</span>
               </div>
             </div>
-            <TButton v-if="can('warehouse.stock.receive')" @click.stop="put(row)">{{ t('wh.put') }}</TButton>
+            <TButton v-if="can('warehouse.stock.receive')" @click.stop="put(row, $event)">{{ t('wh.put') }}</TButton>
           </div>
         </template>
       </TDataTable>

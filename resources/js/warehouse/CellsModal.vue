@@ -28,6 +28,7 @@ const form = useForm({ code: '', from: '1', to: '12' })
 watch(open, (o) => {
   if (!o) return
   mode.value = 'many'
+  form.defaults({ code: '', from: '1', to: '12' })
   form.reset()
   form.clearErrors()
 })
@@ -58,7 +59,6 @@ function save() {
       onSuccess: (pg) => {
         const f = pg.props.flash as { type?: 'success' | 'warning'; message?: string; created?: string[] } | null
         if (f?.message) toasts.show(f.type ?? 'success', f.message)
-        form.defaults()
         open.value = false
         emit('saved', f?.created ?? [])
       },

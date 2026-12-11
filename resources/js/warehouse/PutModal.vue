@@ -22,7 +22,7 @@ const emit = defineEmits<{ 'need-tree': []; saved: [stockId: number | null, plac
 const { t, qty, name } = useWh()
 const toasts = useToasts()
 
-const start = (): PlaceValue => ({ mode: 'cell', cell: props.cell ? { id: props.cell.id, code: props.cell.full_code } : null, desc: '' })
+const start = (): PlaceValue => ({ mode: 'cell', cell: props.cell ? { id: props.cell.id, code: props.cell.full_code } : null, desc: '', descNew: false })
 const place = ref<PlaceValue>(start())
 const form = useForm({ part_id: 0, quantity: '1', cell_id: null as number | null, description: '' })
 const chosenPart = ref<(PutPart & { item: AcItem }) | null>(null)
@@ -30,6 +30,7 @@ const clientErr = ref<{ place?: string; quantity?: string; part?: string }>({})
 watch(open, (o) => {
   if (!o) return
   place.value = start()
+  form.defaults({ part_id: 0, quantity: '1', cell_id: null, description: '' })
   form.reset()
   form.clearErrors()
   chosenPart.value = null
@@ -51,15 +52,14 @@ const partItem = computed<AcItem | null>({
 /** B-STOCK-12: the result before the save. */
 const note = computed(() => {
   const p = part.value
-  if (!p || !props.places) return ''
+  if (!p) return ''
+  if (place.value.mode === 'desc') return place.value.desc && place.value.descNew ? t('wh.putWin.newDesc') : ''
+  if (!props.places) return ''
   if (place.value.mode === 'cell' && place.value.cell) {
     const here = (props.places ?? []).find((s) => s.cell?.id === place.value.cell!.id)
     const add = toMilli(form.quantity) ?? 0
     if (!here) return t('wh.putWin.newPlace', { code: place.value.cell.code })
     return t('wh.putWin.already', { code: place.value.cell.code, have: qty(here.quantity, p.unit), will: qty(fromMilli((toMilli(here.quantity) ?? 0) + add), p.unit) })
-  }
-  if (place.value.mode === 'desc' && place.value.desc && !(props.places ?? []).some((s) => s.description?.text.toLowerCase() === place.value.desc.toLowerCase())) {
-    return t('wh.putWin.newDesc')
   }
   return ''
 })
@@ -89,7 +89,6 @@ function submit() {
       onSuccess: (pg) => {
         toasts.show('success', t('wh.putWin.done', { qty: qty(fmtQty(form.quantity), p.unit), place: where }))
         const id = (pg.props.flash as { id?: number } | null)?.id ?? null
-        form.defaults()
         open.value = false
         emit('saved', id, where)
       },
@@ -109,6 +108,7 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
       </div>
       <template v-else>
         <div v-if="cell" class="text-secondary">{{ t('wh.cell.title', { code: cell.full_code }) }}</div>
+        <div v-if="cell && err('cell_id')" class="alert alert-danger mb-0" role="alert">{{ err('cell_id') }}</div>
         <TAutocomplete
           v-model="partItem"
           id="put-part"

@@ -184,7 +184,7 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | B-NAV-4 | The phone menu closes on a choice, Escape, a route change. | — | tablet · phone | nothing floats over the new page | — |
 | B-NAV-5 | Every window and sheet stands above the navigation and its bars. | z-order § B-LAYER | = | G-UX-19 | never under a bar |
 | B-NAV-6 | Resizing between widths is immediate: no animated sidebar or content width. | 0 ms | = | B-MOTION-15 | never |
-| B-TABS-1 | Tabs switch content sections; a segmented control switches a choice inside one context. | — | = | two different jobs | never chips that look like buttons (PX-22) |
+| B-TABS-1 | Tabs switch content sections; a segmented control switches a choice inside one context. The warehouse's three sections are drawn as a segmented track (the approved design, D-PX-975) and behave as tabs: each its own URL (B-TABS-3), the pill moves at once, the page opens after the pressed state. *(amended AS-003)* | — | = | two different jobs | never chips that look like buttons (PX-22) |
 | B-TABS-2 | ← → move between tabs, Home / End to the ends; the chosen tab is the only one in the Tab order. | — | = | the ARIA tabs pattern | — |
 | B-TABS-3 | A content tab that is a section of the page lives in the URL (a history entry); a local segmented choice does not unless it is a committed filter. | — | = | Back returns to the tab | — |
 | B-TABS-4 | Switching a tab never drops unsaved changes silently (the guard asks). | B-GUARD-3 | = | — | never |
@@ -503,22 +503,22 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | B-PLACES-1 | The places are three levels exactly: շարք → դարակաշար → բջիջ. | 3 | = | KKTK's construction (D-PX-961) | no deeper nesting |
 | B-PLACES-2 | A row's count is its racks, a rack's its cells, a cell's the parts lying in it — each with its word («8 դարակ», «12 բջիջ», «4 տեսակ», «Դատարկ»). | — | = | a bare number says nothing | never a number without its word |
 | B-PLACES-3 | First visit: the rows closed; opened by a link to a place, its parents open by themselves. | — | = | — | — |
-| B-PLACES-4 | The tree's first answer holds the rows with their counts; racks and cells load when their parent opens. | — | = | a large warehouse | — |
+| B-PLACES-4 | The tree's first answer holds the rows, the racks and the cells with their counts (one warehouse of a few hundred cells — AS-002's `tree`); a lazy load per branch comes when a warehouse grows past that. *(amended AS-003)* | — | = | a large warehouse | — |
 | B-PLACES-5 | The open branches are remembered per warehouse in this browser (`storageKey`); unknown ids are ignored. | — | = | the storekeeper returns to the same rack | — |
 | B-PLACES-6 | A loaded branch is kept for the session and refreshed after a change of its places or its stock. | — | = | — | — |
 | B-PLACES-7 | Managing: the chevron opens; the label opens the row / rack / cell page. Picking: the chevron opens; a cell's label picks it; a row's or a rack's label only opens it. | — | = | one tree, two modes, said by a prop | a row or a rack is never a stock place |
-| B-PLACES-8 | A desktop shows the tree and the chosen place side by side; a tablet and a phone one at a time. | — | desktop 2 columns · tablet / phone 1 | — | — |
+| B-PLACES-8 | A desktop and a tablet show the list (the tree, the found cells or the descriptions) and the chosen place side by side; a phone one column, the list first. *(amended AS-003: the approved design keeps the tablet side by side)* | 340 px / 290 px list | desktop · tablet 2 columns · phone 1 | — | — |
 | B-PLACES-9 | Finding a cell by its code («A-03-12», typed in part, A8) opens its parents and brings it into view; that opening is temporary. | — | = | — | — |
 | B-PLACES-10 | Back from a cell's page restores the open branches, the scroll and the focus. | — | = | B-ROW-6 | — |
 | B-PLACES-11 | An empty cell reads «Դատարկ» in a neutral tone, never a red warning. | — | = | empty is normal | — |
 | B-PLACES-12 | Deactivating a row / rack / cell that holds stock is refused with the reason and the count («Բջիջում կա 12 հատ — նախ տեղափոխեք»); the button says it before the press (A3, A4, A6). | — | = | G-UX-05 | never a refusal without its reason |
 | B-PLACES-13 | Counts change at once after a change; only the node the person changed lights up (B-FEEDBACK-1). | — | = | B-NUMBER-1 | — |
-| B-PARTS-1 | Desktop columns by priority: selection, name + main code, brand, fits, total stock, place, price, actions. | — | desktop | — | — |
+| B-PARTS-1 | Desktop columns (the approved design): picture, name with its section › kind, the OEM code with «+N կոդ» and the matched other code, brand, fits, quantity with its unit and state, price. *(amended AS-003)* | — | desktop | — | — |
 | B-PARTS-2 | The name and its main code share one cell, the code on a second line in mono. | — | = | — | — |
-| B-PARTS-3 | «Fits» shows the first model and «+N» as plain text; the full list on the part's page. | — | = | PX-20's «+N» | — |
-| B-PARTS-4 | «Place» shows one code or description and «+N» for the other places. | — | = | — | — |
+| B-PARTS-3 | «Fits» shows the first two models as chips and «+N»; the full list on the part's page. *(amended AS-003)* | 2 | = | PX-20's «+N» | — |
+| B-PARTS-4 | *Withdrawn (AS-003): the approved design shows no place column; the places are on the part's page.* | — | — | — | — |
 | B-PARTS-5 | A tablet hides «fits» first, then moves the brand under the name. | — | tablet | — | — |
-| B-PARTS-6 | A phone row: the name, the code, the total with its unit, the price, the main place, one «⋯». | — | phone | B-TABLE-7 | — |
+| B-PARTS-6 | A phone row: the picture, the name, the code (+N), the models' chips, the total with its unit and state, the price; an archived row has «Վերականգնել». *(amended AS-003)* | — | phone | B-TABLE-7 | — |
 | B-PARTS-7 | A row opens the part's page; the stock change is its own inline action, not a preview. | — | = | PX-10 | — |
 | B-PARTS-8 | The total is the sum over cells and descriptions; low stock compares the total with the minimum. | — | = | D4, D5 | never a cell's quantity read as the total |
 | B-PARTS-9 | Zero stock red, at or under the minimum amber, else plain — with the word (`TStockState`). | — | = | B-BADGE-2 | — |
@@ -531,7 +531,7 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | B-PARTFORM-5 | The stock is read-only in the form; it changes only through the stock window. | — | = | — | editing a part never changes a quantity |
 | B-PARTFORM-6 | A code another part of the same brand holds is refused with that part's name and a link to it (C4). | — | = | G-UX-05 | — |
 | B-PARTFORM-7 | The unit cannot be changed while the part lies anywhere. | — | = | quantities would change meaning | — |
-| B-PICKER-1 | One picker, two modes as a segmented control: «Բջիջ» and «Այլ տեղ» (a description). | — | = | D1, B3 | — |
+| B-PICKER-1 | One picker, two modes as a segmented control: «Բջիջ» and «Նկարագրված տեղ» (a description). *(amended AS-003: the design's words)* | — | = | D1, B3 | — |
 | B-PICKER-2 | «Բջիջ» by default, unless the current place is a description. | — | = | — | — |
 | B-PICKER-3 | Opened alone it is a window (≤ 560 px desktop, ≤ 640 px tablet) or a full-height sheet on a phone; inside the stock window it replaces that window's body (B-MODAL-10, -11). | — | as said | one window | never a window over the stock window |
 | B-PICKER-4 | Typing a code and picking in the tree choose the same cell. | — | = | — | — |
@@ -545,12 +545,12 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | B-PICKER-12 | On «Ընտրել» the focus goes back to the place field; Tab then reaches the quantity. | — | = | — | — |
 | B-PICKER-13 | A replaced body fades in; the found path fades in once, later updates are instant. | `--motion-base` / `--motion-fast` | = | B-MODAL-11 | — |
 | B-STOCK-1 | The stock window opens from a part row's stock action, the part's page or one place's row; from a place it starts there. | — | = | D1–D3 | — |
-| B-STOCK-2 | Three modes in a segmented control: «Ավելացնել» (add to a place, D1), «Սահմանել» (set a place's new number, D2), «Տեղափոխել» (move between places, D3). | — | = | the approved scope (no write-off now, D-PX-968) | — |
-| B-STOCK-3 | «Ավելացնել» by default unless the opener asked for another mode. | — | = | — | — |
-| B-STOCK-4 | A centred window (560 px desktop, 600 px tablet); on a phone a centred window while it fits, else full height. | — | as said | G-UX-19 | — |
+| B-STOCK-2 | Three windows, one per change (the approved design): «Տեղադրել» (add to a place, D1 — from the part's page, a cell or the low-stock list), «Փոխել» (set a place's new number, D2), «Տեղափոխել» (move between places, D3) — the last two from a place's row. *(amended AS-003)* | — | = | the approved scope (no write-off now, D-PX-968) | — |
+| B-STOCK-3 | *Withdrawn (AS-003): each window is one mode (B-STOCK-2).* | — | — | — | — |
+| B-STOCK-4 | A centred window (560 px «Տեղադրել» / «Տեղափոխել», 380–460 px «Փոխել»), on a phone a centred window while it fits, else full height. *(amended AS-003)* | — | as said | G-UX-19 | — |
 | B-STOCK-5 | It shows the part, the place's quantity and the total apart. | — | = | B-PARTS-8 | — |
-| B-STOCK-6 | Switching modes keeps the part and a valid place; the quantity goes to its mode's default (add 1 · set = the current · move 1). | — | = | — | — |
-| B-STOCK-7 | The quantity stepper: − and + buttons and a field between them; one press = the unit's step (1 for pieces, 0.001 for litres / kg); a large number is typed. | buttons 48 px desktop / 56 px touch; field 56 px high, 24 px text, centred; 12 px gaps | as said | gloves | no press-and-hold acceleration |
+| B-STOCK-6 | *Withdrawn (AS-003): no mode switch inside a window (B-STOCK-2).* | — | — | — | — |
+| B-STOCK-7 | The quantity stepper: − and + buttons and a field between them; one press = 1 of any unit; a fraction or a large number is typed. *(amended AS-003: 0.001 a press made the buttons useless for litres)* | 1 | = | gloves | no press-and-hold acceleration |
 | B-STOCK-8 | «Տեղափոխել» offers «Ամբողջը · 12 հատ» (the whole quantity of the source). | — | = | the common case in one press | — |
 | B-STOCK-9 | The unit stands beside the quantity all the time. | — | = | — | — |
 | B-STOCK-10 | Valid: add > 0; set ≥ 0 (0 removes the part from the place); move > 0 and ≤ the source's quantity, the destination another place; the unit's precision kept. | — | = | never below 0 (B-NEVER-8) | the server checks again in one transaction |
@@ -559,10 +559,10 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | B-STOCK-13 | A wrong number stays in the field with its error under it («Հասանելի է միայն 12 հատ»); the save stays off. | — | = | G-UX-05 | — |
 | B-STOCK-14 | The save is pending at once and cannot be sent twice; the quantity on the page changes only after the server's answer. | — | = | B-FEEDBACK-10 | never an optimistic stock |
 | B-STOCK-15 | A saved change closes the window, lights up the changed rows (both places for a move) and shows one toast. | `--hold-highlight` | = | B-FEEDBACK-1, -3 | — |
-| B-STOCK-16 | A saved add or move asks no second confirm (B-CONFIRM-1); setting to 0 does not either — the result line says «կհեռացվի այս տեղից». | — | = | the result line is the check | — |
+| B-STOCK-16 | A saved add or move asks no second confirm (B-CONFIRM-1); setting a place to 0 asks once, naming the place and what stays elsewhere («Հանե՞լ A-03-12-ից» — the approved design). *(amended AS-003)* | — | = | removing a place is the one step that loses a row | — |
 | B-STOCK-17 | Stepper presses change the number at once; a quick series never queues motion; the result line changes without highlights. | — | = | B-MOTION-20 | — |
 | B-STOCK-18 | The window is dirty once a quantity or a place was changed: closing it asks the guard. | — | = | B-GUARD-2 | — |
-| B-LOW-1 | The low-stock list is the parts table with its own fixed query: active parts whose total is at or under their positive minimum; parts at zero first. | — | = | D5 | — |
+| B-LOW-1 | The low-stock list is the parts table with its own fixed query: active parts whose total is below their positive minimum (AS-002's rule). *(amended AS-003)* | — | = | D5 | — |
 | B-LOW-2 | Order: zero first, then the largest shortage by share, then the name; it shows the total, the minimum and the shortage. | — | = | what to buy first | — |
 | B-LOW-3 | A stock change that lifts a part above its minimum takes it off the list with a toast that says so. | — | = | — | — |
 | B-LOW-4 | Its empty state reads «Քիչ մնացորդով պահեստամասեր չկան», with no «create» action. | — | = | — | — |
@@ -570,14 +570,14 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | B-GENERATOR-1 | The bulk cell generator opens from a rack (its page or its «⋯») with the rack fixed and shown («A-03»). | — | = | A5 | — |
 | B-GENERATOR-2 | «Սկսած» / «Մինչև» are whole positive numbers; default 1–12; at most 200 cells at once. | 1–12; ≤ 200 | = | — | — |
 | B-GENERATOR-3 | Codes come from the one code formatter, the cell number with at least two digits (A-03-01). | — | = | — | — |
-| B-GENERATOR-4 | The preview counts the asked, the new and the existing cells and names every existing code; it updates 250 ms after the last change. | 250 ms | = | the person sees before creating | — |
+| B-GENERATOR-4 | The preview counts the new and the existing cells and names every existing code; it follows each key at once (a pure computation, no request). *(amended AS-003)* | — | = | the person sees before creating | — |
 | B-GENERATOR-5 | The main button says the real number («Ստեղծել 9 բջիջ») and is off when nothing is new. | — | = | PX-24 | — |
 | B-GENERATOR-6 | Existing cells are skipped and named, never changed; the server checks again and names any code skipped meanwhile. | — | = | A5 | never an existing cell or its stock touched |
 | B-GENERATOR-7 | Done: the window closes, the rack opens in the tree, the new cells fade in as one group and light up. | `--motion-base` | = | B-TREE-11 | no staggered cells |
-| B-IMPORT-1 | The CSV import is a page of three steps: the file, the dry run, the result (C7). | — | = | — | not a small window |
-| B-IMPORT-2 | A file by a button (and drag-and-drop on a desktop / tablet). | — | phone: a full-width button | — | — |
+| B-IMPORT-1 | The CSV import is a wide window of three steps: the files, the dry run, the result (C7, the approved design). *(amended AS-003)* | 760 px | = | — | — |
+| B-IMPORT-2 | The files are TR-693's three CSVs in the server's import folder (AS-002); an upload by a button (drag-and-drop on a desktop / tablet) comes with a ticket that lets the server take files. *(amended AS-003)* | — | = | — | — |
 | B-IMPORT-3 | The dry run changes nothing and reports new, updated, skipped and errors; each error with its CSV row, column, value and what to fix, in Armenian. | — | = | G-UX-05 | — |
-| B-IMPORT-4 | A file with blocking errors cannot be applied; nothing is imported in part. | — | = | — | never a silent partial import |
+| B-IMPORT-4 | The rows with errors are never applied: they are named (file, row, what to fix) before the apply, and the apply takes only the others, each row whole (AS-002's importer, the approved design). *(amended AS-003)* | — | = | — | never a row imported in part, never a silent skip |
 | B-IMPORT-5 | Applying runs only on the dry-run's file and choices; a change of either asks for a new dry run. | — | = | — | never an import of an unchecked file |
 | B-IMPORT-6 | While it runs it shows the rows done of the total when known; a still bar with a spinner when not. | — | = | B-HTML-PROGRESS-1 | never a fake percentage |
 | B-IMPORT-7 | Leaving a checked, not applied import asks the guard. | — | = | B-GUARD-3 | — |

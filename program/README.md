@@ -19,7 +19,7 @@ Design's project «autoservice» on Tabler (D-PX-970…972). Paths starting with
 |---|---|---|---|
 | Login | `/login` | — (guests only) | built (TR-700): e-mail + password, errors per field, HY / EN, light / dark |
 | Home | `/` | `home.view` | the shell's first page |
-| Warehouse | `/warehouse`, `/warehouse/places`, `/warehouse/low-stock`, `/warehouse/parts/{part}` | `warehouse.view` (actions: `warehouse.structure.manage`, `.parts.manage`, `.parts.import`, `.stock.receive`, `.stock.adjust`, `.stock.move`) | the server built (AS-002): the Inertia props `Warehouse/Parts`, `Places`, `LowStock`, `Part`, the actions, three JSON lookups — the screens are TR-703's ticket |
+| Warehouse | `/warehouse`, `/warehouse/places`, `/warehouse/low-stock`, `/warehouse/parts/{part}` | `warehouse.view` (actions: `warehouse.structure.manage`, `.parts.manage`, `.parts.import`, `.stock.receive`, `.stock.adjust`, `.stock.move`) | the server (AS-002) and the screens (AS-003, the approved design «Car service: Login and Warehouse»): three tabs Պահեստամասեր · Տեղեր · Քիչ մնացորդ, the part's page, every scenario's window (part form, makes and models, import, put / change / move, cells, rows and racks, descriptions) |
 | Orders · Service · Clients | `/orders`, `/service`, `/clients` | `<section>.view` | an empty state «Այս բաժինը դեռ պատրաստ չէ» |
 | UI kit | `/ui` | `ui.view` | every kit component in its states, and each behaviour of the law live with its rule ids (AS-001) — the owner's place to look at the kit |
 

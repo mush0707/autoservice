@@ -82,7 +82,7 @@ Carried over from `/home/mush/projects/trennity-blocks` (TR-694's access at `c66
 ## The warehouse (AS-002)
 
 The server of the warehouse page (scenarios `trennity/analysis/autoservice-warehouse/scenarios.md` A1–D5, the tables of
-`db.md` §§ 2–4 without the documents, D-PX-968). Its screens are TR-703's.
+`db.md` §§ 2–4 without the documents, D-PX-968). Its screens are AS-003's (below).
 
 | Inertia page | Route | Props |
 |---|---|---|
@@ -104,3 +104,15 @@ cells and positions); a code change that would relabel stock is refused; a code 
 (the refusal names the holder); a part is archived, and deleted only while it lies nowhere; quantities are thousandths
 in integers (`App\Warehouse\Quantity`), never below zero, every change in one transaction; a description is the same
 place whatever its case or spaces.
+
+### The screens (AS-003)
+
+Built on the approved design «Car service: Login and Warehouse» (D-PX-975) from the kit (`resources/js/ui/`) under the
+behaviours law; the pages are `resources/js/Pages/Warehouse/{Parts,Places,LowStock,Part}.vue`, their pieces
+`resources/js/warehouse/` (the part form, the makes and the import windows, the place picker, the stock windows, the
+section card; `logic.ts` is the page logic Vitest reads). What a screen keeps where: the list's search, section, kind,
+model, archive and page in the URL (`useListQuery`); the opened cell or description in the URL (`?cell=`,
+`?description=` — the server sends it); `?put=1` on a part opens its put window; the part page's `tree` comes only when
+the picker asks for it («Ծառից», a partial reload). The import reads the server's folder (`config/warehouse.php`); its
+dry run and apply are the same request with `apply` false / true.
+

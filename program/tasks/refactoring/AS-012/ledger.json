@@ -1,13 +1,86 @@
 {
-  "id": "AS-012", "title": "The interface's alignment and spacing, fixed by a layout law", "kind": "ticket", "zb": "D-AS-19", "repo": "autoservice", "type": "refactoring",
-  "versions": [{"id": null, "scope": null, "status": "done"}], "version": "backlog", "status": "done",
-  "state_note": "done on as-012 (4 code commits + report); L1–L11 fixed, § 18 B-LAYOUT-1…12, G-UX-26; tests 233 / 189 / build green; review 5/5 fixed; dry-run merge onto main 75e30a1 clean — waiting for the planner to land",
-  "apps": ["app"], "screens": ["shell", "home", "warehouse", "orders"], "complexity": 5,
-  "report": "tasks/refactoring/AS-012/report.md", "source": "program/design/audits/layout-2026-12-12.md", "needs": [], "decisions": ["D-AS-19", "D-AS-21"],
-  "backlog": {"opened": ["B-012", "B-013", "B-014", "B-015", "B-016", "B-017", "B-018"], "closed": []},
-  "deviations": ["the design rule is G-UX-26: G-UX-24 went to AS-013 (D-AS-22) and G-UX-25 was also taken by AS-014 (D-AS-26) after AS-012 wrote it", "the bar's control height on touch is 46 px (B-BASE-2), not the audit's 44", "the law is § 18 (after § 17) so no cited section number moves", "the Part page's own breadcrumb got the one-line class", "the skills' touch and focus fixes (the back link, «Ելք», the toggler's ring)"],
-  "review": {"at": "2026-12-12", "by": "reviewer subagent (opus)", "findings": 5, "fixed": 5, "deferred": 0, "rejected": 0, "kept": 0, "owner": 0},
-  "product": {"done": ["«Ելք» always visible in the account menu, its rows on one inset, its edge under its button", "the phone / tablet menu, top bar, header and page on one edge line; icons at every width; the brand centred", "the desktop sidebar's brand and items on one line; a 24 px gutter", "the list's search on the page's edge on a phone", "the breadcrumb on one line; the parent as a back link on a narrow screen"], "planned": []},
-  "engineering": {"done": ["--space-1…8 and --page-gutter in app.css and § 0", "behaviours.md § 18, B-LAYOUT-1…12; B-PAGE-6 amended; § 17", "G-UX-26 in trennity/design/rules.md", "fit.ts (popoverRoom, backCrumb, crumbsFit) with Vitest", "law.test.ts: the scale in app.css (px, rem, em) and no inline px spacing in a .vue", "every app.css spacing value on a token"], "planned": []},
-  "updated_at": "2026-12-12 04:10 +04:00"
+  "id": "AS-012",
+  "title": "The interface's alignment and spacing, fixed by a layout law",
+  "kind": "ticket",
+  "zb": "D-AS-19",
+  "repo": "autoservice",
+  "type": "refactoring",
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
+  "version": "backlog",
+  "status": "done",
+  "state_note": "landed on main 27d810c (merge of 69f5982); built; its test db dropped",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "shell",
+    "home",
+    "warehouse",
+    "orders"
+  ],
+  "complexity": 5,
+  "report": "tasks/refactoring/AS-012/report.md",
+  "source": "program/design/audits/layout-2026-12-12.md",
+  "needs": [],
+  "decisions": [
+    "D-AS-19",
+    "D-AS-21"
+  ],
+  "backlog": {
+    "opened": [
+      "B-012",
+      "B-013",
+      "B-014",
+      "B-015",
+      "B-016",
+      "B-017",
+      "B-018"
+    ],
+    "closed": []
+  },
+  "deviations": [
+    "the design rule is G-UX-26: G-UX-24 went to AS-013 (D-AS-22) and G-UX-25 was also taken by AS-014 (D-AS-26) after AS-012 wrote it",
+    "the bar's control height on touch is 46 px (B-BASE-2), not the audit's 44",
+    "the law is § 18 (after § 17) so no cited section number moves",
+    "the Part page's own breadcrumb got the one-line class",
+    "the skills' touch and focus fixes (the back link, «Ելք», the toggler's ring)"
+  ],
+  "review": {
+    "at": "2026-12-12",
+    "by": "reviewer subagent (opus)",
+    "findings": 5,
+    "fixed": 5,
+    "deferred": 0,
+    "rejected": 0,
+    "kept": 0,
+    "owner": 0
+  },
+  "product": {
+    "done": [
+      "«Ելք» always visible in the account menu, its rows on one inset, its edge under its button",
+      "the phone / tablet menu, top bar, header and page on one edge line; icons at every width; the brand centred",
+      "the desktop sidebar's brand and items on one line; a 24 px gutter",
+      "the list's search on the page's edge on a phone",
+      "the breadcrumb on one line; the parent as a back link on a narrow screen"
+    ],
+    "planned": []
+  },
+  "engineering": {
+    "done": [
+      "--space-1…8 and --page-gutter in app.css and § 0",
+      "behaviours.md § 18, B-LAYOUT-1…12; B-PAGE-6 amended; § 17",
+      "G-UX-26 in trennity/design/rules.md",
+      "fit.ts (popoverRoom, backCrumb, crumbsFit) with Vitest",
+      "law.test.ts: the scale in app.css (px, rem, em) and no inline px spacing in a .vue",
+      "every app.css spacing value on a token"
+    ],
+    "planned": []
+  },
+  "updated_at": "2026-12-12 03:31 +04:00"
 }

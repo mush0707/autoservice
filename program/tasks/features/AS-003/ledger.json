@@ -1,0 +1,84 @@
+{
+  "id": "AS-003",
+  "title": "The warehouse's screens and the Login to the approved design",
+  "kind": "ticket",
+  "zb": "D-PX-975",
+  "repo": "autoservice",
+  "type": "features",
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
+  "version": "backlog",
+  "status": "done",
+  "state_note": "done on as-003 (with as-002 merged in): the warehouse's screens and the Login to the approved design; review 26 → 24 fixed, 2 deferred; ready to land",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "login",
+    "warehouse"
+  ],
+  "complexity": 4,
+  "report": "tasks/features/AS-003/report.md",
+  "source": "trennity TR-703",
+  "needs": [
+    "AS-001",
+    "AS-002"
+  ],
+  "decisions": [],
+  "backlog": {
+    "opened": [
+      "B-004",
+      "B-005"
+    ],
+    "closed": []
+  },
+  "deviations": [
+    "as-002 merged into the branch (not landed)",
+    "import reads the server folder, no upload",
+    "OEM / brand not required",
+    "a new kind's EN name = the typed one",
+    "row card with its controls (not drawn)",
+    "no link in the put toast",
+    "delete = lies nowhere now",
+    "the wrong pair's server words",
+    "18 law rows amended / withdrawn",
+    "CSS, logic/email.ts, app.blade.php outside the pre-approved list"
+  ],
+  "review": {
+    "at": "2026-12-11",
+    "by": "reviewer subagent (Claude Opus 5.5)",
+    "findings": 26,
+    "fixed": 24,
+    "deferred": 2,
+    "rejected": 0,
+    "kept": 0,
+    "owner": 0
+  },
+  "product": {
+    "done": [
+      "the Login as designed (signed out, wrong pair, offline, the eye, the language)",
+      "the sidebar and the account menu with theme and language",
+      "Պահեստամասեր: sections, kinds editor, search by any code, filters, table / list, part form, makes and models, CSV import with a dry run",
+      "the part's page: places, put / change / move, archive, delete refused while placed",
+      "Տեղեր: tree, racks, cells, the cell's window, cells in bulk, rows and racks, descriptions",
+      "Քիչ մնացորդ with «Տեղադրել»"
+    ],
+    "planned": []
+  },
+  "engineering": {
+    "done": [
+      "Inertia pages Warehouse/Parts, Places, LowStock, Part; resources/js/warehouse/*",
+      "kit: TDataTable serverPaged / stacked / rowClass, TInput append / inputmode / ariaLabel, TSelect ariaLabel, TSegmented alert, TTree meta / muted / reveal",
+      "the part page's optional tree prop; the logout's signed-out flash",
+      "the shell's combined navbar fix",
+      "PHP 121, Vitest 115, build clean"
+    ],
+    "planned": []
+  },
+  "updated_at": "2026-12-11 12:50 +04:00"
+}

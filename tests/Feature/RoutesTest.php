@@ -30,7 +30,7 @@ final class RoutesTest extends TestCase
             $checked++;
         }
 
-        $this->assertSame(6, $checked);
+        $this->assertSame(40, $checked); // the shell's 5 + the warehouse's 35 (AS-002)
     }
 
     public function test_every_listed_permission_guards_a_route(): void
@@ -44,7 +44,7 @@ final class RoutesTest extends TestCase
             }
         }
 
-        $this->assertEqualsCanonicalizing(array_keys(config('permissions')), array_unique($used));
+        $this->assertEqualsCanonicalizing(array_keys(config('permissions')), array_values(array_unique($used)));
     }
 
     public function test_there_is_no_json_api(): void

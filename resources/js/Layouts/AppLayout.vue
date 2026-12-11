@@ -1,6 +1,7 @@
 <script setup lang="ts">
-/** The shell — the default layout of every page but the login (resources/js/app.ts). Tabler's vertical layout: the
- *  sidebar (collapses under its bar below 992 px, as Tabler does), the top bar with the account on a desktop, the page.
+/** The shell — the default layout of every page but the login (resources/js/app.ts). Tabler's vertical layout as the
+ *  approved design draws it (AS-003): a light sidebar with the logo's and the service's name placeholders, the current
+ *  section tinted. The sidebar (collapses under its bar below 992 px, as Tabler does), the top bar with the account on a desktop, the page.
  *  A new page's content fades in 4 px (--motion-base) while the shell stays still; a partial reload or a filter change
  *  of the same page never replays it (B-PAGE-7, -8). The menu closes on a route change (B-NAV-4); its items press with
  *  a tint (B-PRESS-2). */
@@ -44,7 +45,7 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
 <template>
   <div class="page">
     <a class="visually-hidden-focusable position-absolute m-2 btn" href="#main">{{ t('app.skip') }}</a>
-    <aside class="navbar navbar-vertical navbar-expand-lg" data-bs-theme="dark">
+    <aside class="navbar navbar-vertical navbar-expand-lg tb-sidebar">
       <div ref="menuRoot" class="container-fluid">
         <button
           class="navbar-toggler btn btn-icon border"
@@ -57,13 +58,10 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
           <IconX v-if="menuOpen" :size="20" />
           <IconMenu2 v-else :size="20" />
         </button>
-        <div class="navbar-brand navbar-brand-autodark">
+        <div class="navbar-brand">
           <Link href="/" class="d-flex align-items-center gap-2 text-reset text-decoration-none">
-            <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-              <rect width="28" height="28" rx="7" fill="currentColor" opacity=".16" />
-              <path d="M7 17.5h14M9 17.5l1.6-4.6a2 2 0 0 1 1.9-1.4h3a2 2 0 0 1 1.9 1.4l1.6 4.6v2.5H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-            </svg>
-            <span>{{ t('app.name') }}</span>
+            <span class="tb-logo-slot" aria-hidden="true">{{ t('brand.logo') }}</span>
+            <span class="tb-brand-name">{{ t('brand.name') }}</span>
           </Link>
         </div>
         <div class="navbar-nav flex-row d-lg-none">

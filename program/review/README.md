@@ -72,6 +72,10 @@ Look for, most important first:
     a slot remounted by a `:key` only to replay an animation.
   - *The warehouse's blocks* (B-PLACES, B-PARTS, B-PARTFORM, B-PICKER, B-STOCK, B-LOW, B-GENERATOR, B-IMPORT): the rules
     of the block the ticket builds.
+- **Front errors (AS-003):** a global Inertia `networkError` / `httpException` handler that is not limited to the page's own
+  visit (it silences every window's failure); a multi-request save that does not keep the ids the server gave, so a retry
+  repeats a create; a number sent through `Number()` (a typo becomes `null` and saves as 0) — send it as typed and let the
+  rule answer; a refusal shown only as a toast or closing its confirm (B-TOAST-3); a «new» mark set on a row that existed.
 - **Texts:** a text not in both `resources/js/i18n/hy.ts` and `en.ts`, the same placeholders in both; an Armenian
   string in `en.ts` or an English one in `hy.ts`.
 - **Accessibility:** labels, `aria-invalid` only while a message exists, focus (no autofocus on load), the keyboard path,
@@ -80,6 +84,12 @@ Look for, most important first:
   without a Vitest, a test that pins a literal instead of a rule.
 - **Docs:** `README.md`, `program/README.md`'s pages table or a comment that no longer matches the code.
 - **Dead code** and duplication the diff introduced; an export only a test imports.
+- **A parser stricter than its rule** (AS-002): a value a Form Request lets through (`decimal`, `integer` …) but the code
+  after it throws on — a 500 instead of a message on the field.
+- **State kept outside a rolled-back savepoint** (AS-002): a cache, a counter or a report line filled inside a nested
+  `DB::transaction` that a caught exception rolls back.
+- **A record made before a refusal** (AS-002): a form's side-effect (a library entry, a tag) committed before the action
+  that refuses, outside its transaction.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

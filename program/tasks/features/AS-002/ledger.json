@@ -1,0 +1,36 @@
+{
+  "id": "AS-002",
+  "title": "The warehouse's backend: places, the parts library, stock, the import",
+  "kind": "ticket",
+  "zb": "D-PX-974",
+  "repo": "autoservice",
+  "type": "features",
+  "versions": [{"id": null, "scope": null, "status": "done"}],
+  "version": "backlog",
+  "status": "done",
+  "state_note": "branch as-002 ready to land (dry run on main c8567c4 clean); 113 PHP tests green; screens are TR-703",
+  "apps": ["app"],
+  "screens": ["warehouse"],
+  "complexity": 4,
+  "report": "tasks/features/AS-002/report.md",
+  "source": "trennity TR-702",
+  "needs": ["TR-700 365756e"],
+  "decisions": ["D-PX-961", "D-PX-964", "D-PX-966", "D-PX-967", "D-PX-968", "D-PX-973", "D-PX-974"],
+  "backlog": {"opened": ["B-001", "B-002", "B-003"], "closed": []},
+  "deviations": [
+    "«never lay anywhere» read as «lies nowhere now» (no movements, D-PX-968)",
+    "extra indexes / checks beside db.md (part_sections.name_en unique; stock checks), shared prop flash",
+    "CLAUDE.md: one line allowing the three JSON lookups",
+    "/warehouse shows Inertia's missing-page error until TR-703 draws Warehouse/*.vue"
+  ],
+  "review": {"at": "2026-12-11", "by": "general-purpose subagent (opus)", "findings": 14, "fixed": 8, "deferred": 3, "rejected": 0, "kept": 3, "owner": 0},
+  "product": {
+    "done": ["the warehouse's places, parts library, stock and import work on the server (scenarios A1–D5, C7)", "TR-693's 699 rows import as 630 parts"],
+    "planned": ["the warehouse screens (TR-703)"]
+  },
+  "engineering": {
+    "done": ["13 tables of db.md §§ 2–4", "35 routes with 6 new permissions", "services under app/Warehouse", "as:import-parts", "89 new tests"],
+    "planned": []
+  },
+  "updated_at": "2026-12-11 11:37 +04:00"
+}

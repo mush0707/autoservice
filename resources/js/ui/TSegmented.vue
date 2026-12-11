@@ -6,7 +6,8 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from
 import { moveChoice } from './logic/segmented'
 import { vPress } from './press'
 
-export interface SegmentedOption { value: string; label: string; count?: number; icon?: Component; disabled?: boolean }
+/** `alert`: the count is a state to act on (the low-stock tab's number) — an amber badge with it, never colour alone. */
+export interface SegmentedOption { value: string; label: string; count?: number; icon?: Component; disabled?: boolean; alert?: boolean }
 
 const props = defineProps<{ options: SegmentedOption[]; label: string; size?: 'sm' | 'md' }>()
 const model = defineModel<string>({ required: true })
@@ -77,7 +78,7 @@ watch(() => [model.value, props.options], () => void nextTick(measure), { deep: 
     >
       <component :is="o.icon" v-if="o.icon" class="nav-link-icon" :size="18" stroke-width="1.75" aria-hidden="true" />
       <span>{{ o.label }}</span>
-      <span v-if="o.count !== undefined" class="tb-seg-count">{{ o.count }}</span>
+      <span v-if="o.count !== undefined" :class="o.alert ? 'badge bg-orange text-orange-fg ms-1' : 'tb-seg-count'">{{ o.count }}</span>
     </button>
   </div>
 </template>

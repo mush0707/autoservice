@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" data-bs-theme="light">
+{{-- «combined»: Tabler shows the vertical sidebar beside the top bar (without it the sidebar is hidden — AS-003). --}}
+<html lang="{{ app()->getLocale() }}" data-bs-theme="light" data-bs-navbar-position="combined">
     <head>
         <meta charset="utf-8">
         {{-- G-UX-09: zoom is never switched off; fields draw 16 px on a phone instead. --}}

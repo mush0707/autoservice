@@ -2,10 +2,12 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\Warehouse;
 use Illuminate\Support\Facades\Route;
 
-// Every page is an Inertia page (D-PX-973): no JSON API. The login is the only route without a permission;
-// every other one is behind the session and names exactly one key of config/permissions.php.
+// Every page is an Inertia page (D-PX-973): no JSON API — only the three lookups the warehouse page fetches while a person
+// types (AS-002). The login is the only route without a permission; every other one is behind the session and names exactly
+// one key of config/permissions.php.
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'show'])->name('login');
     Route::post('login', [LoginController::class, 'store'])->name('login.store');
@@ -15,9 +17,63 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/', [PageController::class, 'home'])->middleware('permission:home.view')->name('home');
-    foreach (['warehouse', 'orders', 'service', 'clients'] as $section) {
+    foreach (['orders', 'service', 'clients'] as $section) {
         Route::get($section, [PageController::class, 'section'])->defaults('section', $section)
             ->middleware("permission:{$section}.view")->name($section);
     }
     Route::get('ui', [PageController::class, 'kit'])->middleware('permission:ui.view')->name('ui');
+
+    // The warehouse (AS-002, scenarios A1–D5): three tabs and a part's card; actions answer back to the page with `flash`.
+    Route::prefix('warehouse')->name('warehouse')->group(function () {
+        Route::middleware('permission:warehouse.view')->group(function () {
+            Route::get('/', [Warehouse\PageController::class, 'parts']);
+            Route::get('places', [Warehouse\PageController::class, 'places'])->name('.places');
+            Route::get('low-stock', [Warehouse\PageController::class, 'lowStock'])->name('.low-stock');
+            Route::get('parts/{part}', [Warehouse\PageController::class, 'part'])->name('.parts.show');
+            Route::get('lookup/descriptions', [Warehouse\LookupController::class, 'descriptions'])->name('.lookup.descriptions');
+            Route::get('lookup/parts', [Warehouse\LookupController::class, 'parts'])->name('.lookup.parts');
+            Route::get('lookup/cells', [Warehouse\LookupController::class, 'cells'])->name('.lookup.cells');
+        });
+
+        Route::middleware('permission:warehouse.structure.manage')->controller(Warehouse\StructureController::class)->group(function () {
+            Route::put('warehouse', 'updateWarehouse')->name('.update');
+            Route::post('rows', 'storeRow')->name('.rows.store');
+            Route::put('rows/{row}', 'updateRow')->name('.rows.update');
+            Route::put('rows/{row}/active', 'rowActive')->name('.rows.active');
+            Route::post('rows/{row}/racks', 'storeRack')->name('.racks.store');
+            Route::put('racks/{rack}', 'updateRack')->name('.racks.update');
+            Route::put('racks/{rack}/active', 'rackActive')->name('.racks.active');
+            Route::post('racks/{rack}/cells', 'storeCells')->name('.cells.store');
+            Route::put('cells/{cell}', 'updateCell')->name('.cells.update');
+            Route::put('cells/{cell}/active', 'cellActive')->name('.cells.active');
+        });
+        Route::middleware('permission:warehouse.structure.manage')->controller(Warehouse\DescriptionController::class)->group(function () {
+            Route::put('descriptions/{description}', 'update')->name('.descriptions.update');
+            Route::delete('descriptions/{description}', 'destroy')->name('.descriptions.destroy');
+        });
+
+        Route::middleware('permission:warehouse.parts.manage')->group(function () {
+            Route::controller(Warehouse\LibraryController::class)->group(function () {
+                Route::put('sections/{section}', 'updateSection')->name('.sections.update');
+                Route::post('sections/{section}/kinds', 'storeKind')->name('.kinds.store');
+                Route::put('sections/{section}/kinds/order', 'orderKinds')->name('.kinds.order');
+                Route::put('kinds/{kind}', 'updateKind')->name('.kinds.update');
+                Route::post('makes', 'storeMake')->name('.makes.store');
+                Route::put('makes/{make}', 'updateMake')->name('.makes.update');
+                Route::post('makes/{make}/models', 'storeModel')->name('.models.store');
+                Route::put('models/{vehicleModel}', 'updateModel')->name('.models.update');
+            });
+            Route::controller(Warehouse\PartController::class)->group(function () {
+                Route::post('parts', 'store')->name('.parts.store');
+                Route::put('parts/{part}', 'update')->name('.parts.update');
+                Route::put('parts/{part}/archived', 'archive')->name('.parts.archive');
+                Route::delete('parts/{part}', 'destroy')->name('.parts.destroy');
+            });
+        });
+        Route::post('import', [Warehouse\ImportController::class, 'store'])->middleware('permission:warehouse.parts.import')->name('.import');
+
+        Route::post('stock', [Warehouse\StockController::class, 'store'])->middleware('permission:warehouse.stock.receive')->name('.stock.store');
+        Route::put('stock/{stock}', [Warehouse\StockController::class, 'update'])->middleware('permission:warehouse.stock.adjust')->name('.stock.update');
+        Route::post('stock/{stock}/move', [Warehouse\StockController::class, 'move'])->middleware('permission:warehouse.stock.move')->name('.stock.move');
+    });
 });

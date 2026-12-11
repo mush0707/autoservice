@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers\Warehouse;
+
+use App\Models\Part;
+use App\Models\Warehouse;
+use App\Models\WarehouseCell;
+use App\Warehouse\Library\PartSearch;
+use App\Warehouse\Places\DescriptionLibrary;
+use App\Warehouse\Quantity;
+use App\Warehouse\Stock\StockQueries;
+use App\Warehouse\Text;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * The three JSON answers the warehouse page fetches while a person types (TR-702): the places' autocomplete (B3), the
+ * part search of a picker (C2), the cell search by its code (A8). Everything else is an Inertia page.
+ */
+final class LookupController
+{
+    public const LIMIT = 20;
+
+    private static function q(Request $request): string
+    {
+        return mb_substr(trim((string) $request->query('q', '')), 0, 100);
+    }
+
+    public function descriptions(Request $request, DescriptionLibrary $library): JsonResponse
+    {
+        return response()->json(['data' => $library->suggest(Warehouse::main(), self::q($request))]);
+    }
+
+    public function parts(Request $request, PartSearch $search, StockQueries $stock): JsonResponse
+    {
+        $parts = $search->query(['q' => self::q($request)])->limit(self::LIMIT)->get(['id', 'name_hy', 'name_en', 'oem_code', 'brand', 'unit']);
+        $totals = $stock->totals($parts->pluck('id')->all());
+
+        return response()->json(['data' => $parts->map(fn (Part $p) => [
+            'id' => $p->id, 'name_hy' => $p->name_hy, 'name_en' => $p->name_en, 'oem_code' => $p->oem_code, 'brand' => $p->brand,
+            'unit' => $p->unit, 'total' => Quantity::human($totals[$p->id]),
+        ])->all()]);
+    }
+
+    /** A8: «a0312», «A-03-1», «03-12» all find A-03-12; only cells a part may be put in (it, its rack and its row on). */
+    public function cells(Request $request): JsonResponse
+    {
+        $code = Text::like(Text::code(self::q($request)));
+        $cells = WarehouseCell::query()
+            ->join('warehouse_racks', 'warehouse_racks.id', '=', 'warehouse_cells.rack_id')
+            ->join('warehouse_rows', 'warehouse_rows.id', '=', 'warehouse_racks.row_id')
+            ->where('warehouse_cells.warehouse_id', Warehouse::main()->id)
+            ->where('warehouse_cells.is_active', true)->where('warehouse_racks.is_active', true)->where('warehouse_rows.is_active', true)
+            ->whereRaw("upper(replace(warehouse_cells.full_code, '-', '')) like ?", ["%{$code}%"])
+            ->orderByRaw("CASE WHEN upper(replace(warehouse_cells.full_code, '-', '')) LIKE ? THEN 0 ELSE 1 END", ["{$code}%"])
+            ->orderBy('warehouse_cells.full_code')
+            ->limit(self::LIMIT)
+            ->get(['warehouse_cells.id', 'warehouse_cells.full_code']);
+
+        return response()->json(['data' => $cells->map(fn ($c) => ['id' => $c->id, 'full_code' => $c->full_code])->all()]);
+    }
+}

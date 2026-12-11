@@ -96,6 +96,7 @@ interface Found {
   sale_price: number
   places: PartPlace[]
 }
+// an empty field offers the 10 latest parts under «Վերջինները» (D-AS-27, B-AUTO-2); typing searches (B-AUTO-3)
 const partSource: AcSource = async (q, signal) => {
   const r = await fetch(`/warehouse/lookup/parts?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' }, signal })
   const d = (await r.json()) as { data: Found[] }
@@ -291,7 +292,7 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
           :source="partSource"
           :label="t('wh.putWin.part')"
           :placeholder="t('wh.entry.partPh')"
-          :min-chars="1"
+          :empty-heading="t('ui.latest')"
           :can-create="canCreate"
           :create-label="(q: string) => t('wh.entry.newPartRow', { q })"
           :error="clientErr.part || err('part_id')"

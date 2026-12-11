@@ -2,7 +2,9 @@
 /** An async search field: debounced, stale answers dropped, a keyboard cursor (↑ ↓ Enter Esc), and the
  *  «+ Ավելացնել նոր …» row when the typed text is not found (emits `create`); `createLabel` names that row by the thing
  *  it makes («+ Նոր պահեստամաս «…»» — B-AUTO-11). An item with `disabled` is greyed with its reason and never picked; its
- *  `action` (the way to fix it) runs on a press or Enter and emits `action` (B-AUTO-12). */
+ *  `action` (the way to fix it) runs on a press or Enter and emits `action` (B-AUTO-12). An empty field's answer stands
+ *  under `emptyHeading` («Վերջինները» — the part search's 10 latest, D-AS-27); «Ոչինչ չի գտնվել» only after a typed query
+ *  found nothing, and an empty field with nothing to offer draws no list (B-AUTO-2). */
 import { computed, onBeforeUnmount, ref, toRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconSearch, IconX } from '@tabler/icons-vue'
@@ -25,6 +27,8 @@ const props = withDefaults(
     createLabel?: (q: string) => string
     debounceMs?: number
     minChars?: number
+    /** The small heading over what an empty field offers, so it is not read as a search result (B-AUTO-2). */
+    emptyHeading?: string
     id?: string
   }>(),
   { canCreate: false, debounceMs: AUTOCOMPLETE_DEBOUNCE, minChars: 0 },
@@ -91,7 +95,7 @@ function clear() {
   text.value = ''
   ac.search('')
 }
-const activeId = computed(() => (ac.open.value && ac.cursor.value >= 0 ? `${uid}-opt-${ac.cursor.value}` : undefined))
+const activeId = computed(() => (ac.shown.value && ac.cursor.value >= 0 ? `${uid}-opt-${ac.cursor.value}` : undefined))
 onBeforeUnmount(ac.dispose)
 defineExpose({ ac })
 </script>
@@ -110,7 +114,7 @@ defineExpose({ ac })
           role="combobox"
           autocomplete="off"
           aria-autocomplete="list"
-          :aria-expanded="ac.open.value"
+          :aria-expanded="ac.shown.value"
           :aria-controls="`${uid}-list`"
           :aria-activedescendant="activeId"
           :aria-invalid="!!error || undefined"
@@ -131,10 +135,11 @@ defineExpose({ ac })
         </button>
       </div>
       <Transition name="tb-pop">
-        <div v-if="ac.open.value" :id="`${uid}-list`" class="dropdown-menu tb-pop show" role="listbox">
+        <div v-if="ac.shown.value" :id="`${uid}-list`" class="dropdown-menu tb-pop show" role="listbox" :aria-label="ac.offered.value ? emptyHeading : undefined">
           <div v-if="ac.loading.value" class="dropdown-item text-secondary" aria-live="polite">{{ t('ui.loading') }}</div>
           <div v-else-if="ac.error.value" class="dropdown-item text-danger">{{ t('ui.loadError') }}</div>
           <template v-else>
+            <div v-if="emptyHeading && ac.offered.value" class="dropdown-header" role="presentation">{{ emptyHeading }}</div>
             <button
               v-for="(it, i) in ac.items.value"
               :id="`${uid}-opt-${i}`"
@@ -160,7 +165,7 @@ defineExpose({ ac })
                 </small>
               </slot>
             </button>
-            <div v-if="!ac.items.value.length && !ac.createRow.value" class="dropdown-item text-secondary">{{ t('ui.nothingFound') }}</div>
+            <div v-if="ac.nothingFound.value" class="dropdown-item text-secondary">{{ t('ui.nothingFound') }}</div>
             <button
               v-if="ac.createRow.value"
               :id="`${uid}-opt-${ac.items.value.length}`"

@@ -22,6 +22,9 @@ final class LookupController
 {
     public const LIMIT = 20;
 
+    /** What an empty part search offers (D-AS-27). */
+    public const LATEST = 10;
+
     private static function q(Request $request): string
     {
         return mb_substr(trim((string) $request->query('q', '')), 0, 100);
@@ -35,7 +38,12 @@ final class LookupController
     public function parts(Request $request, PartSearch $search, StockQueries $stock): JsonResponse
     {
         $q = self::q($request);
-        $parts = $search->query(['q' => $q])->limit(self::LIMIT)->get(['id', 'name_hy', 'name_en', 'oem_code', 'brand', 'unit', 'sale_price'])->load('models.make');
+        $columns = ['id', 'name_hy', 'name_en', 'oem_code', 'brand', 'unit', 'sale_price'];
+        // an empty field offers the 10 latest parts, not a search (D-AS-27, B-AUTO-2)
+        $parts = ($q === ''
+            ? $search->latest(self::LATEST)->get(array_map(fn ($c) => "parts.{$c}", $columns))
+            : $search->query(['q' => $q])->limit(self::LIMIT)->get($columns)
+        )->load('models.make');
         $ids = $parts->pluck('id')->all();
         $old = $search->oldHits($ids, $q);
         $totals = $stock->totals($ids);

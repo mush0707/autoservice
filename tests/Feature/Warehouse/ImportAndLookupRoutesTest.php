@@ -70,6 +70,55 @@ final class ImportAndLookupRoutesTest extends TestCase
             ->assertJsonPath('data.0.models', []);
     }
 
+    public function test_an_empty_part_search_offers_the_10_latest_parts_by_their_last_touch(): void
+    {
+        // D-AS-27, B-AUTO-2: the later of the creation and the last stock change, newest first; archived parts hidden
+        $cell = $this->aCell('A', '03', '12');
+        $this->travelTo(now()->subDays(30));
+        $old = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $old[] = $this->part(['name_hy' => "Հին {$i}"]);
+            $this->travel(1)->minutes();
+        }
+        $this->travelTo(now()->addDays(29)); // yesterday
+        $yesterday = $this->part(['name_hy' => 'Երեկվա']);
+        $this->part(['name_hy' => 'Արխիվ', 'is_archived' => true]);
+        $this->travelBack();
+        $entered = $old[0]; // made a month ago, entered today
+        $this->lay($entered, $cell, '3');
+
+        $data = $this->getJson('/warehouse/lookup/parts?q=')->assertOk()->assertJsonCount(10, 'data')->json('data');
+        $this->assertSame([$entered->id, $yesterday->id, ...array_map(fn ($p) => $p->id, array_reverse(array_slice($old, 2)))], array_column($data, 'id'));
+        // the same row shape as a search: the total, the places, the models
+        $this->assertSame('3', $data[0]['total']);
+        $this->assertSame([['cell_id' => $cell->id, 'description_id' => null, 'quantity' => '3']], $data[0]['places']);
+        $this->assertSame(['id', 'name_hy', 'name_en', 'oem_code', 'brand', 'unit', 'total', 'sale_price', 'old_code', 'models', 'places'], array_keys($data[0]));
+        // no `q` at all is the same; spaces only too
+        $this->assertSame(array_column($data, 'id'), array_column($this->getJson('/warehouse/lookup/parts')->json('data'), 'id'));
+        $this->assertSame(array_column($data, 'id'), array_column($this->getJson('/warehouse/lookup/parts?q=%20%20')->json('data'), 'id'));
+        // a typed query still searches (B-AUTO-3)
+        $this->getJson('/warehouse/lookup/parts?q=Երեկ')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $yesterday->id);
+    }
+
+    public function test_an_empty_part_search_answers_in_a_fixed_number_of_queries(): void
+    {
+        $cell = $this->aCell();
+        for ($i = 1; $i <= 12; $i++) {
+            $this->lay($this->part(['name_hy' => "Մաս {$i}"]), $cell, '1');
+        }
+        \DB::enableQueryLog();
+        $this->getJson('/warehouse/lookup/parts')->assertJsonCount(10, 'data');
+        $selects = collect(\DB::getQueryLog())->pluck('query')->filter(fn ($q) => str_contains($q, 'from "parts"') || str_contains($q, 'from "stock"'));
+        $this->assertLessThanOrEqual(4, $selects->count(), $selects->implode("\n"));
+    }
+
+    public function test_the_empty_part_search_is_refused_as_the_search(): void
+    {
+        auth()->logout();
+        $this->getJson('/warehouse/lookup/parts')->assertUnauthorized();
+        $this->actingAs($this->personWith([]))->getJson('/warehouse/lookup/parts')->assertForbidden();
+    }
+
     public function test_the_cell_search_by_a_partly_typed_code_offers_only_usable_cells(): void
     {
         $cell = $this->aCell('A', '03', '12');

@@ -1,9 +1,74 @@
 {
-  "id": "AS-015", "title": "An empty part search shows the 10 latest parts", "kind": "ticket", "zb": "D-AS-27", "repo": "autoservice", "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
-  "state_note": "written by the planner on D-AS-27; waits for AS-013 to land", "apps": ["app"], "screens": ["warehouse", "orders"], "complexity": 1,
-  "report": null, "source": null, "needs": ["AS-013"], "decisions": ["D-AS-27"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
-  "product": {"done": [], "planned": ["an empty part field shows the 10 latest parts"]},
-  "engineering": {"done": [], "planned": ["the parts lookup with an empty q", "B-AUTO-2 amended"]},
-  "updated_at": "2026-12-12 03:37 +04:00"
+  "id": "AS-015",
+  "title": "An empty part search shows the 10 latest parts",
+  "kind": "ticket",
+  "zb": "D-AS-27",
+  "repo": "autoservice",
+  "type": "features",
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
+  "version": "backlog",
+  "status": "done",
+  "state_note": "done on as-015; the dry-run merge onto main (dcc4572) clean; waits for the planner to land",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "warehouse",
+    "orders"
+  ],
+  "complexity": 1,
+  "report": "tasks/features/AS-015/report.md",
+  "source": null,
+  "needs": [
+    "AS-013"
+  ],
+  "decisions": [
+    "D-AS-27"
+  ],
+  "backlog": {
+    "opened": [
+      "B-019"
+    ],
+    "closed": []
+  },
+  "deviations": [
+    "«the last entry into stock» read as the last stock change (stock.updated_at): no movement log, a column would be a migration (B-019)",
+    "the kit changed (TAutocomplete emptyHeading, «Ոչինչ չի գտնվել» only after a typed query, no list when an empty field has nothing to offer)",
+    "the session ran on Opus 5.5, not sonnet"
+  ],
+  "review": {
+    "at": "2026-12-12",
+    "by": "reviewer subagent (opus)",
+    "findings": 6,
+    "fixed": 5,
+    "deferred": 1,
+    "rejected": 0,
+    "kept": 0,
+    "owner": 0
+  },
+  "product": {
+    "done": [
+      "an empty part field (the entry's «Պահեստամաս», the order's «Ավելացնել պահեստամաս») shows the 10 latest parts under «Վերջինները»",
+      "«Ոչինչ չի գտնվել» only after a typed query found nothing",
+      "a scanner's code + Enter typed fast never picks a row of the previous list"
+    ],
+    "planned": []
+  },
+  "engineering": {
+    "done": [
+      "GET /warehouse/lookup/parts with an empty q: PartSearch::latest, one joined query, 10 rows",
+      "TAutocomplete emptyHeading; useAutocomplete answered / nothingFound / offered / shown; the cursor reset per query",
+      "behaviours.md B-AUTO-2 amended, § 17",
+      "ImportAndLookupRoutesTest (3 tests), autocomplete.test.ts (7 tests)",
+      "two lines in review/README § Check; BACKLOG B-019"
+    ],
+    "planned": []
+  },
+  "updated_at": "2026-12-12 03:55 +04:00"
 }

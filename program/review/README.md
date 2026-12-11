@@ -133,6 +133,12 @@ Look for, most important first:
   declaration beside an exempt `calc()`) through.
 - **A title cut that hides its object** (AS-013): `white-space: nowrap` + ellipsis on a window's or a confirm's title
   drops the object B-CONFIRM-2 asks it to name (a `title` tooltip does not reach a touch screen); a long title wraps.
+- **A stale row picked before the answer** (AS-015): a list that now answers an empty field (the latest, the most used)
+  leaves its cursor on a row while the next query loads; a scanner's «code⏎» then picks the old row. The cursor resets on
+  every new query.
+- **A popover's close tied to whether it is drawn** (AS-015): the outside press, Tab and Escape that put a field's chosen
+  text back must follow the popover's open state, not whether a list is visible; otherwise a cleared field keeps its old
+  choice unseen.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

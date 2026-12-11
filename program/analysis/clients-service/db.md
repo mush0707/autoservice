@@ -1,4 +1,4 @@
-# Հաճախորդներ / Տեխսպասարկում — the database (phase 4) — waiting for the owner
+# Հաճախորդներ / Տեխսպասարկում — the database (phase 4) — answered (D-AS-30), the return open
 
 On D-AS-20, D-AS-23…25. PostgreSQL 17, as the warehouse and the orders ([../orders/db.md](../orders/db.md)): money in
 whole drams (`bigint`), quantities `numeric(12,3)` (whole for «հատ» / «հավաքածու», D-AS-16), every table with
@@ -9,8 +9,8 @@ row (who, when, from → to) is never edited — the pattern of the price, the c
 
 | table | columns | notes |
 |---|---|---|
-| `clients` | id, kind, name, tax_number, email, note, is_archived | `kind` `person` or `company`; `tax_number` (ՀՎՀՀ) only for a company, unique when given; archived, never deleted (their history stays) |
-| `client_phones` | id, client_id, phone, label, sort | one or more; stored as digits with `+`, shown formatted; the first is the main one; a phone another client holds is warned, not refused (Q4) |
+| `clients` | id, kind, name, tax_number, email, note, is_archived | a client may have no car — one who buys parts but does not bring their car to us (D-AS-30); `kind` `person` or `company`; `tax_number` (ՀՎՀՀ) only for a company, unique when given; archived, never deleted (their history stays) |
+| `client_phones` | id, client_id, phone, label, sort | one or more; stored as digits with `+`, shown formatted; the first is the main one; **unique**: a phone another client holds is refused on its field with that client's name and a link (D-AS-30, Q4) |
 | `cars` | id, client_id, vin, model_id, year, plate, mileage, note | `model_id` → the warehouse's `vehicle_models` (its make through it); `vin` 17 characters, unique when given (an old car may have none); `plate` searchable; `mileage` — the last known (km), raised by each work order's arrival mileage, never lowered |
 | `car_owner_changes` | id, car_id, from_client_id, to_client_id, user_id, created_at | a sold car moves to its new owner; its work orders stay with the car; never edited |
 
@@ -38,7 +38,7 @@ After `handed_over` everything stays — the missing parts with their order link
 | table | columns | notes |
 |---|---|---|
 | `stock_reservations` | id, work_order_part_id, stock_id, quantity, user_id, created_at | made when the warehouse **accepts** a request: from which place(s) (a stock row each); the place's **free** quantity = `stock.quantity` − its open reservations; released when the order is cancelled (Q2); turned into a sale at `handed_over` |
-| `sales` | id, number, work_order_id, client_id, buyer_name, total, user_id, created_at | `number` `S-0001` …; made by a work order's `handed_over` (`work_order_id`, its client) or by a **direct sale** in «Ելք» (`work_order_id` null; a client or just a buyer's name, or none); never edited (Q3) |
+| `sales` | id, number, work_order_id, client_id, total, user_id, created_at | `number` `S-0001` … (D-AS-30); **`client_id` always required** — every exit has a client (D-AS-30); made by a work order's `handed_over` (`work_order_id`, its client) or by a **direct sale** in «Ելք» (`work_order_id` null, a client picked or made there, without a car); never edited (a return: open) |
 | `sale_lines` | id, sale_id, part_id, stock_id, quantity, price, amount | the stock row it left from; `price` — the work order's (or the direct sale's, editable) price; `amount` = quantity × price; the stock goes down by `quantity` in the same transaction |
 | `write_offs` | id, part_id, stock_id, quantity, reason, note, damaged_item_id, user_id, created_at | `reason` one of `damaged`, `lost`, `internal_use`, `other` — `note` required for `other` (D-AS-25 (8)); `damaged_item_id` when it writes off an order's damaged item (D-AS-6 (2)); the stock goes down at once; never edited |
 
@@ -66,3 +66,8 @@ else can take it.
   that puts the stock back.
 - **Q4. A client with the same phone as another.** (a) Warned with the other client's name and a link, saved if the person
   confirms — *recommended*; (b) refused.
+
+## The answers (D-AS-30, 2026-12-12)
+
+Q1 (a) `T-0001`, `S-0001`; Q2 (a) released by themselves; Q4 (b) refused. Q3 not answered as asked — instead every
+exit (sale) has a client, and a client may have no car; **the return after a sale is still open.**

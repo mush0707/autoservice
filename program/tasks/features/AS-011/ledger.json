@@ -1,13 +1,56 @@
 {
-  "id": "AS-011", "title": "The password's eye shows the state", "kind": "ticket", "zb": "D-AS-18", "repo": "autoservice", "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "done"}], "version": "backlog", "status": "done",
-  "state_note": "done on as-011 (400217d + report); dry-run merge onto main 28692a3 clean; waits for the planner to land",
-  "apps": ["app"], "screens": ["login"], "complexity": 1,
-  "report": "tasks/features/AS-011/report.md", "source": null, "needs": [], "decisions": ["D-AS-18"],
-  "backlog": {"opened": [], "closed": []},
-  "deviations": ["the Vitest in the existing smoke.test.ts beside the login's tests", "ran on Opus 5.5 instead of sonnet / low"],
+  "id": "AS-011",
+  "title": "The password's eye shows the state",
+  "kind": "ticket",
+  "zb": "D-AS-18",
+  "repo": "autoservice",
+  "type": "features",
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
+  "version": "backlog",
+  "status": "done",
+  "state_note": "landed on main 149d1a4 by the planner, clean; built; worktree, branch and folder removed",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "login"
+  ],
+  "complexity": 1,
+  "report": "tasks/features/AS-011/report.md",
+  "source": null,
+  "needs": [],
+  "decisions": [
+    "D-AS-18"
+  ],
+  "backlog": {
+    "opened": [],
+    "closed": []
+  },
+  "deviations": [
+    "the Vitest in the existing smoke.test.ts beside the login's tests",
+    "ran on Opus 5.5 instead of sonnet / low"
+  ],
   "review": null,
-  "product": {"done": ["the login's eye: crossed while the password is hidden, open while it is visible; the label names the action"], "planned": []},
-  "engineering": {"done": ["Login.vue icon swap", "smoke.test.ts: the eye's state test", "behaviours.md B-FIELD-9", "shots 390-light hidden / visible"], "planned": []},
-  "updated_at": "2026-12-12 03:00 +04:00"
+  "product": {
+    "done": [
+      "the login's eye: crossed while the password is hidden, open while it is visible; the label names the action"
+    ],
+    "planned": []
+  },
+  "engineering": {
+    "done": [
+      "Login.vue icon swap",
+      "smoke.test.ts: the eye's state test",
+      "behaviours.md B-FIELD-9",
+      "shots 390-light hidden / visible"
+    ],
+    "planned": []
+  },
+  "updated_at": "2026-12-12 02:55 +04:00"
 }

@@ -1,0 +1,139 @@
+<script setup lang="ts">
+/**
+ * O10 — the general «Մնացած» (B-REMAIN-4…7): every order's lines its invoice did not fill, one supplier at a time (D-AS-13
+ * Q2 (a)) — the supplier's select names each with its count; a picked line proposes its remaining quantity (the stepper,
+ * B-STOCK-7), the foot says «Նշված է 2 տող · 3 միավոր», «Ստեղծել նոր պատվեր» makes a draft of that supplier and opens it
+ * (B-FORM-7); the picked lines leave the list (the server marks them filled). A refusal stays on its line (G-UX-05).
+ * A wide centred window (B-MODAL-1, -2 lg); a form, so it does not close on an outside press and asks the guard once a
+ * line is picked (B-GUARD-2).
+ */
+import { computed, ref, watch } from 'vue'
+import { useForm } from '@inertiajs/vue3'
+import { IconCircleCheck } from '@tabler/icons-vue'
+import { TButton, TEmptyState, TModal, TSelect, useMedia, PHONE, useToasts } from '@/ui'
+import QtyStepper from '@/warehouse/QtyStepper.vue'
+import { fmtQty, fromMilli } from '@/warehouse/logic'
+import { initialPicks, pickedSummary, remainingSuppliers, type RemainPick } from './logic'
+import StatusBadge from './StatusBadge.vue'
+import { useOrders } from './useOrders'
+import type { RemainingLine } from './types'
+
+const props = defineProps<{ lines: RemainingLine[] | null; supplier?: number | null }>()
+const open = defineModel<boolean>('open', { default: false })
+const { t, partName, can } = useOrders()
+const toasts = useToasts()
+const phone = useMedia(PHONE)
+
+const suppliers = computed(() => remainingSuppliers(props.lines ?? []))
+const chosen = ref('')
+const picks = ref<Record<number, RemainPick>>({})
+watch([open, () => props.lines], ([o]) => {
+  if (!o) return
+  if (!chosen.value || !suppliers.value.some((s) => String(s.id) === chosen.value)) {
+    chosen.value = String(props.supplier ?? suppliers.value[0]?.id ?? '')
+  }
+  picks.value = initialPicks(props.lines ?? [])
+}, { immediate: true })
+watch(chosen, () => (picks.value = initialPicks(props.lines ?? [])))
+const options = computed(() => suppliers.value.map((s) => ({ value: String(s.id), label: t('orders.rem.supplierOpt', { name: s.name, n: s.count }) })))
+const list = computed(() => (props.lines ?? []).filter((l) => String(l.supplier?.id ?? '') === chosen.value))
+const ordersN = computed(() => new Set(list.value.map((l) => l.order.id)).size)
+const sum = computed(() => pickedSummary(list.value, picks.value))
+const allOn = computed(() => list.value.length > 0 && list.value.every((l) => picks.value[l.id]?.on))
+function toggleAll() {
+  const on = !allOn.value
+  for (const l of list.value) picks.value[l.id] = { ...(picks.value[l.id] ?? { quantity: l.remaining, on }), on }
+}
+const dirty = computed(() => sum.value.lines > 0)
+
+const form = useForm<{ supplier_id: number | null; lines: { line_id: number; quantity: string }[] }>({ supplier_id: null, lines: [] })
+const lineErr = (l: RemainingLine) => {
+  const i = form.lines.findIndex((x) => x.line_id === l.id)
+  if (i < 0) return undefined
+  const e = form.errors as Record<string, string>
+  return e[`lines.${i}.quantity`] ?? e[`lines.${i}.line_id`]
+}
+const topErr = computed(() => (form.errors as Record<string, string>).lines ?? (form.errors as Record<string, string>).supplier_id)
+function create() {
+  if (!sum.value.payload.length || sum.value.invalid) return
+  form.supplier_id = Number(chosen.value)
+  form.lines = sum.value.payload
+  form.post('/orders/remaining/new', {
+    onSuccess: (pg) => {
+      const number = (pg.props as { order?: { number?: string } }).order?.number ?? ''
+      toasts.show('success', t('orders.rem.created', { number }))
+      open.value = false
+    },
+  })
+}
+</script>
+
+<template>
+  <TModal v-model:open="open" :title="t('orders.rem.allTitle')" size="lg" :dirty="dirty" :close-on-outside="false" :persistent="form.processing">
+    <div class="d-flex flex-column gap-3">
+      <div v-if="!lines" class="text-secondary" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true" />{{ t('orders.rem.loading') }}</div>
+      <template v-else>
+        <div v-if="suppliers.length" class="d-flex flex-wrap gap-3 align-items-end">
+          <div style="flex: 0 1 320px; min-width: 0" :class="{ 'w-100': phone }">
+            <TSelect v-model="chosen" :options="options" :label="t('orders.form.supplier')" />
+          </div>
+          <div class="text-secondary pb-3" style="flex: 1 1 200px">{{ t('orders.rem.allLead', { n: list.length, o: ordersN }) }}</div>
+        </div>
+        <TEmptyState v-if="!list.length" :icon="IconCircleCheck" :title="t('orders.rem.empty')" :text="t('orders.rem.emptyHint')" />
+        <div v-else-if="!phone" class="table-responsive border rounded">
+          <table class="table table-vcenter card-table m-0">
+            <thead>
+              <tr>
+                <th style="width: 6%"><input type="checkbox" class="form-check-input m-0" :checked="allOn" :aria-label="t('orders.rem.pickAll')" @change="toggleAll" /></th>
+                <th style="width: 30%">{{ t('orders.show.part') }} · {{ t('orders.imp.colCode') }}</th>
+                <th style="width: 12%">{{ t('orders.list.colOrder') }}</th>
+                <th class="text-end" style="width: 9%">{{ t('orders.show.ordered') }}</th>
+                <th class="text-end" style="width: 9%">{{ t('orders.rem.colInInv') }}</th>
+                <th class="text-end" style="width: 9%">{{ t('orders.show.remaining') }}</th>
+                <th style="width: 25%">{{ t('orders.rem.colNew') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="l in list" :key="l.id" :class="{ 'tb-row-picked': picks[l.id]?.on }">
+                <td><input v-model="picks[l.id]!.on" type="checkbox" class="form-check-input m-0" style="width: 20px; height: 20px" :aria-label="`${t('orders.rem.pick')}: ${partName(l.part)}`" /></td>
+                <td><div class="fw-medium lh-sm">{{ partName(l.part) }}</div><div class="font-monospace small">{{ l.part.oem_code }}</div></td>
+                <td><span class="font-monospace">{{ l.order.number }}</span><div><StatusBadge :status="l.order.status" /></div></td>
+                <td class="text-end tb-num">{{ fmtQty(l.ordered) }}</td>
+                <td class="text-end tb-num text-green fw-bold">{{ fmtQty(l.confirmed) }}</td>
+                <td class="text-end tb-num fw-bold">{{ fmtQty(l.remaining) }}</td>
+                <td>
+                  <QtyStepper v-model="picks[l.id]!.quantity" :unit="l.part.unit" :label="t('orders.rem.colNew')" hide-label :disabled="!picks[l.id]?.on" :error="lineErr(l)" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="list-group">
+          <div v-for="l in list" :key="l.id" class="list-group-item" :class="{ 'tb-row-picked': picks[l.id]?.on }">
+            <label class="d-flex gap-3 align-items-start" style="min-height: 44px">
+              <input v-model="picks[l.id]!.on" type="checkbox" class="form-check-input flex-shrink-0 mt-1" style="width: 22px; height: 22px" />
+              <span class="flex-fill min-w-0 d-block">
+                <span class="fw-medium d-block lh-sm">{{ partName(l.part) }}</span>
+                <span class="font-monospace small d-block">{{ l.part.oem_code }} · {{ l.order.number }}</span>
+                <span class="tb-num small d-block mt-1">
+                  <span class="text-secondary">{{ t('orders.show.ordered') }} {{ fmtQty(l.ordered) }} · </span>
+                  <span class="text-green fw-bold">{{ t('orders.rem.colInInv') }} {{ fmtQty(l.confirmed) }}</span>
+                  <span class="text-secondary"> · </span><span class="fw-bold">{{ t('orders.show.remaining') }} {{ fmtQty(l.remaining) }}</span>
+                </span>
+              </span>
+            </label>
+            <div class="mt-2">
+              <QtyStepper v-model="picks[l.id]!.quantity" :unit="l.part.unit" :label="t('orders.rem.colNew')" hide-label :disabled="!picks[l.id]?.on" :error="lineErr(l)" />
+            </div>
+          </div>
+        </div>
+        <div v-if="topErr" class="text-danger small" role="alert">{{ topErr }}</div>
+      </template>
+    </div>
+    <template #footer="{ close }">
+      <div v-if="list.length" class="text-secondary tb-num me-auto">{{ t('orders.rem.foot', { n: sum.lines, u: fmtQty(fromMilli(sum.units)) }) }}</div>
+      <TButton :disabled="form.processing" @click="close">{{ t('orders.close') }}</TButton>
+      <TButton v-if="list.length && can('orders.manage')" variant="main" :loading="form.processing" :disabled="!sum.payload.length || sum.invalid > 0" @click="create">{{ t('orders.rem.create') }}</TButton>
+    </template>
+  </TModal>
+</template>

@@ -68,7 +68,8 @@ const models = computed(() => {
     return v ? `${v.make} ${v.name} · ${yearsText(v.year_from, v.year_to)}` : m.name
   })
 })
-const placeName = (p: StockPlace) => p.cell?.full_code ?? p.description?.text ?? ''
+// O12 (B-STOCK-24): a row with neither a cell nor a description is what an invoice brought, not placed yet
+const placeName = (p: StockPlace) => p.cell?.full_code ?? p.description?.text ?? t('wh.move.noPlace')
 const rackOf = (code: string) => code.split('-').slice(0, 2).join('-')
 
 /* ── the stock windows ── */
@@ -216,7 +217,8 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
                 <div class="flex-fill min-w-0">
                   <Link v-if="p.cell" :href="`/warehouse/places?cell=${p.cell.id}`" class="font-monospace fw-medium">{{ p.cell.full_code }}</Link>
                   <Link v-else-if="p.description" :href="`/warehouse/places?description=${p.description.id}`" class="fw-medium text-reset">{{ p.description.text }}</Link>
-                  <div class="text-secondary small">{{ p.cell ? t('wh.part.rack', { code: rackOf(p.cell.full_code) }) : t('wh.part.outside') }}</div>
+                  <span v-else class="fw-medium">{{ t('wh.move.noPlace') }}</span>
+                  <div class="text-secondary small">{{ p.cell ? t('wh.part.rack', { code: rackOf(p.cell.full_code) }) : p.description ? t('wh.part.outside') : t('wh.unsorted.sub') }}</div>
                 </div>
                 <TBadge v-if="fresh === p.id" tone="green">{{ t('wh.newBadge') }}</TBadge>
                 <div class="tb-num fw-bold text-nowrap">{{ qty(p.quantity, part.unit) }}</div>
@@ -250,7 +252,8 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
                       <div class="min-w-0">
                         <Link v-if="p.cell" :href="`/warehouse/places?cell=${p.cell.id}`" class="font-monospace fw-medium">{{ p.cell.full_code }}</Link>
                         <Link v-else-if="p.description" :href="`/warehouse/places?description=${p.description.id}`" class="fw-medium text-reset">{{ p.description.text }}</Link>
-                        <div class="text-secondary small">{{ p.cell ? t('wh.part.rack', { code: rackOf(p.cell.full_code) }) : t('wh.part.outside') }}</div>
+                        <span v-else class="fw-medium">{{ t('wh.move.noPlace') }}</span>
+                        <div class="text-secondary small">{{ p.cell ? t('wh.part.rack', { code: rackOf(p.cell.full_code) }) : p.description ? t('wh.part.outside') : t('wh.unsorted.sub') }}</div>
                       </div>
                       <TBadge v-if="fresh === p.id" tone="green">{{ t('wh.newBadge') }}</TBadge>
                     </div>

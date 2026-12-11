@@ -37,6 +37,9 @@ Route::middleware(['auth', 'active'])->group(function () {
         });
 
         Route::middleware('permission:orders.manage')->group(function () {
+            // O2 / O3: the form is a page of its own (the approved design D-AS-14)
+            Route::get('new', [Orders\PageController::class, 'create'])->name('.create');
+            Route::get('{order}/edit', [Orders\PageController::class, 'edit'])->whereNumber('order')->name('.edit');
             Route::controller(Orders\OrderController::class)->whereNumber('order')->group(function () {
                 Route::post('/', 'store')->name('.store');
                 Route::put('{order}', 'update')->name('.update');

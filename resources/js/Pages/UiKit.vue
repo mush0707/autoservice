@@ -45,6 +45,9 @@ import {
   TTabs,
   TTextarea,
   TTree,
+  TSteps,
+  TFileDrop,
+  TTooltip,
   useToasts,
   type AcItem,
   type Column,
@@ -82,12 +85,17 @@ const sections = computed(() => [
   ['table', x('table')],
   ['tree', x('tree')],
   ['badges', x('badges')],
+  ['orders', x('ordersKit')],
   ['tabs', x('tabs')],
   ['windows', x('windows')],
   ['toasts', x('toasts')],
   ['states', x('states')],
   ['codes', x('codes')],
 ])
+
+/* the orders' pieces (AS-009) */
+const demoFile = ref<File | null>(null)
+const demoFile2 = ref<File | null>(null)
 
 /* fields */
 const name = ref('')
@@ -402,6 +410,7 @@ watch(L, () => (unit.value = ''))
               <TBadge>gray</TBadge>
               <TBadge tone="blue">blue</TBadge>
               <TBadge tone="azure">azure</TBadge>
+              <TBadge tone="cyan">cyan</TBadge>
               <TBadge tone="green">green</TBadge>
               <TBadge tone="yellow">yellow</TBadge>
               <TBadge tone="orange">orange</TBadge>
@@ -426,6 +435,30 @@ watch(L, () => (unit.value = ''))
                 </div>
               </template>
             </TCard>
+          </TCard>
+        </div>
+
+        <!-- AS-009: the orders' kit growth -->
+        <div id="orders" class="col-12">
+          <TCard :title="x('ordersKit')" :subtitle="x('ordersKitNote')">
+            <template #actions><RuleIds :ids="['B-ORDER-1', 'B-ORDER-3', 'B-ORDER-6', 'B-FILE-1', 'B-HOVER-4', 'B-REMAIN-1', 'B-FILTER-35', 'B-AUTO-13']" /></template>
+            <div class="tb-kit-label">TSteps</div>
+            <TSteps class="mb-3" :label="x('ordersKit')" :steps="xs('stepsDemo').map((s, i) => ({ key: String(i), label: s, who: i < 4 ? x('stepsWho') : null, when: i < 4 ? `0${i + 1}.12.2026 10:0${i}` : null, current: i === 3 }))" />
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6"><div class="tb-kit-label">TFileDrop</div><TFileDrop v-model="demoFile" :text="x('fileText')" /></div>
+              <div class="col-12 col-md-6"><div class="tb-kit-label">TFileDrop · block</div><TFileDrop v-model="demoFile2" block :text="x('fileBlock')" /></div>
+            </div>
+            <div class="tb-kit-row">
+              <TTooltip :text="x('tipText')" focusable><TButton variant="danger" disabled>{{ x('cancelOrder') }}</TButton></TTooltip>
+              <TButton variant="attention">{{ x('remaining') }}<span class="badge bg-orange text-orange-fg tb-count-badge">5</span></TButton>
+              <TBadge>{{ t('orders.status.draft') }}</TBadge>
+              <TBadge tone="yellow">{{ t('orders.status.waiting') }}</TBadge>
+              <TBadge tone="blue">{{ t('orders.status.active') }}</TBadge>
+              <TBadge tone="purple">{{ t('orders.status.pickup') }}</TBadge>
+              <TBadge tone="cyan">{{ t('orders.status.at_customs') }}</TBadge>
+              <TBadge tone="green">{{ t('orders.status.received') }}</TBadge>
+              <TBadge tone="red">{{ t('orders.status.cancelled') }}</TBadge>
+            </div>
           </TCard>
         </div>
 

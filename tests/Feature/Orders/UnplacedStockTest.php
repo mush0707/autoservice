@@ -89,7 +89,7 @@ final class UnplacedStockTest extends TestCase
         $this->assertSame(1, $order->lines()->count());
     }
 
-    public function test_the_dev_demo_makes_every_status_and_the_owners_sample_reads_three_rows(): void
+    public function test_the_dev_demo_makes_every_status_and_the_owners_sample_waits_for_its_invoice(): void
     {
         $this->seed(DatabaseSeeder::class);
         $this->seed(OrdersDemoSeeder::class);
@@ -97,9 +97,12 @@ final class UnplacedStockTest extends TestCase
 
         $this->assertEqualsCanonicalizing(Order::STATUSES, Order::query()->distinct()->pluck('status')->all());
         $this->assertSame([Invoice::PICKUP, Invoice::RECEIVED, Invoice::AT_CUSTOMS], Invoice::query()->orderBy('id')->pluck('status')->all());
-        $sample = Invoice::query()->where('number', '261120MS09167ED')->sole();
-        $this->assertSame(3, $sample->lines()->count());
-        $this->assertSame(1, $sample->lines()->where('is_ignored', false)->distinct()->count('order_id'));
-        $this->get('/orders')->assertInertia(fn (Assert $page) => $page->has('orders.data', 7)->where('remainingCount', 2));
+        // the owner's sample waits for its invoice (AS-009's acceptance): its order is active and the file reads three rows of it
+        $keys = Order::query()->where('supplier_order_no', '261120MS09167ED')->sole();
+        $this->assertSame(Order::ACTIVE, $keys->status);
+        $file = new \Illuminate\Http\UploadedFile(base_path('program/analysis/orders/data/dpl-sample.xls'), 'DPL 261120MS09167ED-AIR.xls', null, null, true);
+        $this->post('/orders/invoices/preview', ['file' => $file])->assertSessionHasNoErrors()
+            ->assertSessionHas('flash.preview.orders.0.id', $keys->id)->assertSessionHas('flash.preview.totals.rows', 3);
+        $this->get('/orders')->assertInertia(fn (Assert $page) => $page->has('orders.data', 8)->where('remainingCount', 2));
     }
 }

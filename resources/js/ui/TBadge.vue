@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /** Tabler's light badge; a tone never carries meaning alone — the words do. */
-export type BadgeTone = 'gray' | 'blue' | 'azure' | 'green' | 'yellow' | 'orange' | 'red' | 'purple'
+export type BadgeTone = 'gray' | 'blue' | 'azure' | 'cyan' | 'green' | 'yellow' | 'orange' | 'red' | 'purple'
 withDefaults(defineProps<{ tone?: BadgeTone; dot?: boolean }>(), { tone: 'gray' })
 const cls: Record<BadgeTone, string> = {
   gray: 'bg-secondary-lt',
   blue: 'bg-blue-lt',
   azure: 'bg-azure-lt',
+  cyan: 'bg-cyan-lt',
   green: 'bg-green-lt',
   yellow: 'bg-yellow-lt',
   orange: 'bg-orange-lt',
@@ -16,6 +17,7 @@ const dotCls: Record<BadgeTone, string> = {
   gray: 'status-secondary',
   blue: 'status-blue',
   azure: 'status-azure',
+  cyan: 'status-cyan',
   green: 'status-green',
   yellow: 'status-yellow',
   orange: 'status-orange',

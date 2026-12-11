@@ -18,6 +18,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconAdjustmentsHorizontal, IconCheck, IconChevronDown, IconSearch, IconX } from '@tabler/icons-vue'
 import TFilterDropdown from './TFilterDropdown.vue'
+import TBadge from './TBadge.vue'
 import TButton from './TButton.vue'
 import { vPress } from './press'
 import { useOutside } from './useOutside'
@@ -282,7 +283,7 @@ defineExpose({ openSheet, apply, clearAll, draft, typed, searchNow })
                   @click="pickMore(d, o.value)"
                 >
                   <span style="width: 16px" class="d-inline-flex"><IconCheck v-if="valuesOf(d, values).includes(o.value)" :size="16" /></span>
-                  <span class="flex-fill">{{ o.label }}</span>
+                  <span class="flex-fill"><TBadge v-if="o.tone" :tone="o.tone">{{ o.label }}</TBadge><template v-else>{{ o.label }}</template></span>
                   <span v-if="o.count !== undefined" class="text-secondary tb-num">{{ o.count }}</span>
                 </button>
               </template>
@@ -347,7 +348,7 @@ defineExpose({ openSheet, apply, clearAll, draft, typed, searchNow })
                   :aria-checked="valuesOf(d, draft).includes(o.value)"
                   @click="toggleDraft(d, o.value)"
                 >
-                  <span class="flex-fill text-start">{{ o.label }}</span>
+                  <span class="flex-fill text-start"><TBadge v-if="o.tone" :tone="o.tone">{{ o.label }}</TBadge><template v-else>{{ o.label }}</template></span>
                   <span v-if="o.count !== undefined" class="text-secondary tb-num">{{ o.count }}</span>
                   <IconCheck v-if="valuesOf(d, draft).includes(o.value)" :size="20" aria-hidden="true" />
                 </button>

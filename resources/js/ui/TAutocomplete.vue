@@ -151,12 +151,15 @@ defineExpose({ ac })
               @mouseenter="ac.cursor.value = i"
               @click="pickItem(it)"
             >
-              <span class="tb-ac-label">{{ it.label }}</span>
-              <small v-if="it.hint" class="text-secondary">{{ it.hint }}</small>
-              <small v-if="it.disabled" class="d-flex flex-wrap align-items-center gap-2 mt-1">
-                <span class="badge bg-orange-lt">{{ it.disabled }}</span>
-                <span v-if="it.action" class="text-primary text-decoration-underline">{{ it.action }}</span>
-              </small>
+              <!-- `item`: a page draws a found row its own way (the order's part search: the code, «Կոդ չկա», the models — B-AUTO-13) -->
+              <slot name="item" :item="it">
+                <span class="tb-ac-label">{{ it.label }}</span>
+                <small v-if="it.hint" class="text-secondary">{{ it.hint }}</small>
+                <small v-if="it.disabled" class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                  <span class="badge bg-orange-lt">{{ it.disabled }}</span>
+                  <span v-if="it.action" class="text-primary text-decoration-underline">{{ it.action }}</span>
+                </small>
+              </slot>
             </button>
             <div v-if="!ac.items.value.length && !ac.createRow.value" class="dropdown-item text-secondary">{{ t('ui.nothingFound') }}</div>
             <button

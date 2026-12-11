@@ -8,7 +8,8 @@ import { vPress } from './press'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'main' | 'secondary' | 'danger'
+    /** `attention`: outlined in orange — «needs a look», never a main action (B-REMAIN-1). */
+    variant?: 'main' | 'secondary' | 'danger' | 'attention'
     size?: 'sm' | 'md' | 'lg'
     type?: 'button' | 'submit' | 'reset'
     icon?: Component
@@ -18,7 +19,7 @@ const props = withDefaults(
   }>(),
   { variant: 'secondary', size: 'md', type: 'button' },
 )
-const cls: Record<string, string> = { main: 'btn-main', secondary: 'btn-quiet', danger: 'btn-outline-danger' }
+const cls: Record<string, string> = { main: 'btn-main', secondary: 'btn-quiet', danger: 'btn-outline-danger', attention: 'btn-outline-orange' }
 </script>
 
 <template>

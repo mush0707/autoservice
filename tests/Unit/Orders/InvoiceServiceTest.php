@@ -100,6 +100,7 @@ final class InvoiceServiceTest extends TestCase
         $this->assertSame([false, true], [$rows[0]['is_ignored'], $rows[0]['old_code']]);
         $this->assertSame([true, "Այս կոդը {$order->number}-ում չկա · անտեսվում է"], [$rows[1]['is_ignored'], $rows[1]['reason']]);
         $this->assertSame('«NOT-OURS» պատվերը մերը չէ · անտեսվում է', $preview['ignored'][0]['reason']);
+        $this->assertNull($preview['ignored'][0]['other']); // not ours: no order to name (the preview's «մերը չէ» — AS-009)
         $this->assertSame(['rows' => 1, 'ignored' => 2], array_intersect_key($preview['totals'], ['rows' => 0, 'ignored' => 0]));
 
         $invoice = $this->svc->save($this->dplUpload([['NEW-1', 'A', 2, 1, 2, 'ORD-1'], ['ZZZ-9', 'B', 1, 1, 1, 'ORD-1'], ['B-2', 'C', 1, 1, 1, 'NOT-OURS']]), 'X1', $this->someone());
@@ -118,6 +119,7 @@ final class InvoiceServiceTest extends TestCase
         $preview = $this->svc->preview($this->dplUpload([['A-1', 'A', 1, 1, 1, 'ORD-1'], ['A-1', 'A', 1, 1, 1, 'ORD-2']]));
 
         $this->assertSame("{$done->number}-ը «Pickup» է, ինվոյսի չի սպասում · անտեսվում է", $preview['ignored'][0]['reason']);
+        $this->assertSame(['id' => $done->id, 'number' => $done->number, 'status' => 'pickup'], $preview['ignored'][0]['other']);
     }
 
     public function test_the_refusals_leave_nothing_saved(): void

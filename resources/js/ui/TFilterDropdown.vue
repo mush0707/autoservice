@@ -9,8 +9,9 @@ import { IconCheck, IconChevronDown } from '@tabler/icons-vue'
 import { filterLabel, toggleValue } from './logic/filter'
 import { useOutside } from './useOutside'
 import { vPress } from './press'
+import TBadge, { type BadgeTone } from './TBadge.vue'
 
-export interface FilterChoice { value: string; label: string; count?: number }
+export interface FilterChoice { value: string; label: string; count?: number; tone?: BadgeTone }
 
 const props = defineProps<{ name: string; options: FilterChoice[]; multiple?: boolean; align?: 'start' | 'end' }>()
 const model = defineModel<string[]>({ default: () => [] })
@@ -81,7 +82,7 @@ function clear() {
           @click="pick(o.value)"
         >
           <span style="width: 16px" class="d-inline-flex"><IconCheck v-if="model.includes(o.value)" :size="16" /></span>
-          <span class="flex-fill">{{ o.label }}</span>
+          <span class="flex-fill"><TBadge v-if="o.tone" :tone="o.tone">{{ o.label }}</TBadge><template v-else>{{ o.label }}</template></span>
           <span v-if="o.count !== undefined" class="text-secondary tb-num">{{ o.count }}</span>
         </button>
         <template v-if="model.length">

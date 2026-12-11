@@ -76,7 +76,10 @@ watch(open, (o) => {
   form.clearErrors()
   load()
 })
-watch(() => form.price, () => (savedHold.value = false))
+// B-FEEDBACK-8: «Պահպանված է» holds until the next edit (the field taking the saved price is not one)
+watch(() => form.price, (v) => {
+  if (parsePrice(v) !== serverPrice.value) savedHold.value = false
+})
 onBeforeUnmount(() => {
   if (slow) clearTimeout(slow)
   if (holdTimer) clearTimeout(holdTimer)

@@ -47,3 +47,11 @@ image, use `tb-pg-test`).
 7. **Never push**, add no remote, without the owner's word.
 8. **Secrets** never in the repo or a message: `.env` is ignored; the seeded password is the only one written down
    (to change before a real server).
+9. **The behaviours and motion law** — [program/design/behaviours.md](program/design/behaviours.md) — binds every front
+   change (a page, a component, a style): read its § 0 (tokens), § 1 (never) and the blocks the change touches, and follow
+   them. A page gets a behaviour by using the kit (`v-press`, `TModal` / `TSidePanel` / `TConfirmDialog`, `TFilterBar` +
+   `useListQuery`, `useUnsavedGuard`, `TDataTable`'s `flash` …) and **never re-implements one the kit gives** (B-ARCH-1);
+   no duration, easing or distance outside the tokens (B-MOTION-2); `prefers-reduced-motion` is honoured by the tokens.
+   A behaviour the law does not cover, or one that must change, is an amendment to the law in the same ticket (B-ARCH-6).
+   Code comments cite the rule ids (`B-FILTER-17`); `resources/js/ui/__tests__/law.test.ts` fails on an id that does not
+   exist or on tokens out of step.

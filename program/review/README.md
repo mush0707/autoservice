@@ -82,7 +82,11 @@ Look for, most important first:
   44 px targets on a phone (G-UX-01), 16 px fields on a phone (G-UX-09), reduced motion.
 - **Tests:** a route without its feature test (its page, its 403, its guest redirect, its refusals), new component logic
   without a Vitest, a test that pins a literal instead of a rule.
-- **Docs:** `README.md`, `program/README.md`'s pages table or a comment that no longer matches the code.
+- **Docs:** `README.md`, `program/README.md`'s pages table or a comment that no longer matches the code; when a diff
+  corrects one description of a fact (which sections exist, which routes serve a page), its other copies — a prop's type,
+  a controller's docblock — say the same (AS-004).
+- **An empty state with no action** (AS-004): allowed only where B-STATE-1, -2 do not reach (not a list's first run) or
+  a rule says so (B-LOW-4); the page's comment names why.
 - **Dead code** and duplication the diff introduced; an export only a test imports.
 - **A parser stricter than its rule** (AS-002): a value a Form Request lets through (`decimal`, `integer` …) but the code
   after it throws on — a 500 instead of a message on the field.

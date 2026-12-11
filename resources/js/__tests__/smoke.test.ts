@@ -132,19 +132,21 @@ describe('the shell (the default layout)', () => {
       expect(w.find('.empty-action').exists()).toBe(false)
       expect(w.find('.btn').exists()).toBe(false)
       expect(w.text()).not.toMatch(/UI kit/i)
+      expect(visits.visit).toEqual([])
+      w.unmount()
+    })
+
+    it(`Home keeps its card text and has no kit button (D-AS-2), ${locale.toUpperCase()}`, async () => {
+      signIn('/')
+      const Home = (await import('@/Pages/Home.vue')).default
+      const w = await render(Home, locale)
+      expect(w.text()).toContain(locale === 'hy' ? 'Համակարգի կմախքը պատրաստ է' : 'The shell is ready')
+      expect(w.find('.btn').exists()).toBe(false)
+      expect(w.text()).not.toMatch(/UI kit/i)
+      expect(visits.visit).toEqual([])
       w.unmount()
     })
   }
-
-  it('Home keeps its card text and has no kit button (D-AS-2)', async () => {
-    signIn('/')
-    const Home = (await import('@/Pages/Home.vue')).default
-    const w = await render(Home)
-    expect(w.text()).toContain('Համակարգի կմախքը պատրաստ է')
-    expect(w.find('.btn').exists()).toBe(false)
-    expect(w.text()).not.toMatch(/UI kit/i)
-    w.unmount()
-  })
 })
 
 describe('the login page', () => {

@@ -8,7 +8,7 @@ the owner before the next.
 | 1 | The request | **done** — D-AS-20, -23, -24, -25 (2026-12-12) | [../../decisions.md](../../decisions.md) |
 | 2 | Design examples | not run (D-AS-7) | — |
 | 3 | The data | does not apply (the clients are entered by hand) | — |
-| 4 | The database | **answered** (D-AS-30); the return open | [db.md](db.md) |
+| 4 | The database | **answered** (D-AS-30, D-AS-32) — next: phase 5, the scenarios | [db.md](db.md) |
 | 5 | The scenarios | after 4 | `scenarios.md` |
 | 6 | The design | after 5 | `program/design/prompts/clients-service.md` |
 | 7–10 | Behaviours, tickets, land, record | — | — |

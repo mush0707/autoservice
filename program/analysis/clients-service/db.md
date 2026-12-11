@@ -1,4 +1,4 @@
-# Հաճախորդներ / Տեխսպասարկում — the database (phase 4) — answered (D-AS-30), the return open
+# Հաճախորդներ / Տեխսպասարկում — the database (phase 4) — answered (D-AS-30, D-AS-32)
 
 On D-AS-20, D-AS-23…25. PostgreSQL 17, as the warehouse and the orders ([../orders/db.md](../orders/db.md)): money in
 whole drams (`bigint`), quantities `numeric(12,3)` (whole for «հատ» / «հավաքածու», D-AS-16), every table with
@@ -38,11 +38,13 @@ After `handed_over` everything stays — the missing parts with their order link
 | table | columns | notes |
 |---|---|---|
 | `stock_reservations` | id, work_order_part_id, stock_id, quantity, user_id, created_at | made when the warehouse **accepts** a request: from which place(s) (a stock row each); the place's **free** quantity = `stock.quantity` − its open reservations; released when the order is cancelled (Q2); turned into a sale at `handed_over` |
-| `sales` | id, number, work_order_id, client_id, total, user_id, created_at | `number` `S-0001` … (D-AS-30); **`client_id` always required** — every exit has a client (D-AS-30); made by a work order's `handed_over` (`work_order_id`, its client) or by a **direct sale** in «Ելք» (`work_order_id` null, a client picked or made there, without a car); never edited (a return: open) |
+| `sales` | id, number, work_order_id, client_id, total, user_id, created_at | `number` `S-0001` … (D-AS-30); **`client_id` always required** — every exit has a client (D-AS-30); made by a work order's `handed_over` (`work_order_id`, its client) or by a **direct sale** in «Ելք» (`work_order_id` null, a client picked or made there, without a car); never edited (a return is its own row, D-AS-32) |
 | `sale_lines` | id, sale_id, part_id, stock_id, quantity, price, amount | the stock row it left from; `price` — the work order's (or the direct sale's, editable) price; `amount` = quantity × price; the stock goes down by `quantity` in the same transaction |
+| `sale_returns` | id, number, sale_id, client_id, note, user_id, created_at | **a return** (D-AS-32): `number` `R-0001` …; the sale's client; never edited |
+| `sale_return_lines` | id, sale_return_id, sale_line_id, part_id, quantity, amount, write_off_id | at most the sale line's quantity less what came back before; `amount` at the sale's price; the part goes back to stock **with no place** («Չդասավորված», the orders' D-AS-6 (1)) and is placed from there by a move; a broken one is written off at once (`write_off_id`, reason `damaged`) |
 | `write_offs` | id, part_id, stock_id, quantity, reason, note, damaged_item_id, user_id, created_at | `reason` one of `damaged`, `lost`, `internal_use`, `other` — `note` required for `other` (D-AS-25 (8)); `damaged_item_id` when it writes off an order's damaged item (D-AS-6 (2)); the stock goes down at once; never edited |
 
-The stock goes down only by a sale line or a write-off; a reservation keeps the quantity on its shelf, but nobody
+The stock goes down only by a sale line or a write-off, and comes back by a return line; a reservation keeps the quantity on its shelf, but nobody
 else can take it.
 
 ## 5. The orders — what changes
@@ -54,7 +56,7 @@ else can take it.
 ## 6. Permissions (new)
 
 `clients.view`, `clients.manage`; `service.view`, `service.manage` (work orders: create, works, parts, steps, cancel);
-`services.manage` (the library); `warehouse.exit` (accept requests, direct sale, write-off).
+`services.manage` (the library); `warehouse.exit` (accept requests, direct sale, return, write-off).
 
 ## Questions for the owner
 
@@ -71,3 +73,5 @@ else can take it.
 
 Q1 (a) `T-0001`, `S-0001`; Q2 (a) released by themselves; Q4 (b) refused. Q3 not answered as asked — instead every
 exit (sale) has a client, and a client may have no car; **the return after a sale is still open.**
+
+D-AS-32: the return now, in «Ելք» — `sale_returns`, `sale_return_lines` (§ 4).

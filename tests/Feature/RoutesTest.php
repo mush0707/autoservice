@@ -30,7 +30,8 @@ final class RoutesTest extends TestCase
             $checked++;
         }
 
-        $this->assertSame(42, $checked); // the shell's 5 + the warehouse's 37 (AS-002, AS-006: the price, AS-007: the code)
+        // the shell's 4 + the warehouse's 37 (AS-002, AS-006: the price, AS-007: the code) + the orders' 18 and the suppliers' 3 (AS-008)
+        $this->assertSame(62, $checked);
     }
 
     public function test_every_listed_permission_guards_a_route(): void

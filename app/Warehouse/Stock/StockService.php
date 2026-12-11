@@ -13,13 +13,14 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The quantities in places (scenarios D1–D3, D-PX-968: no documents, the numbers live only in `stock`). Every change runs
- * in one transaction with the touched rows locked; a quantity never goes below zero; a place set to 0 is removed.
+ * in one transaction with the touched rows locked; a quantity never goes below zero; a place set to 0 is removed. What an
+ * invoice brought in lies with no place (`Place::none()`, O8 / O12) until a move (D3) from it places it.
  */
 final class StockService
 {
     public function __construct(private DescriptionLibrary $descriptions) {}
 
-    /** Puts `$milli` thousandths of the part in the place (D1); the same place again adds to it. */
+    /** Puts `$milli` thousandths of the part in the place (D1, or no place — O8); the same place again adds to it. */
     public function put(Part $part, Place $place, int $milli): Stock
     {
         if ($milli <= 0) {
@@ -66,6 +67,7 @@ final class StockService
 
     /**
      * Moves `$milli` from the stock row's place to `$to` (D3): less here, more there, in one step; never more than lies here.
+     * The row may be the part's «no place» one (O12 «Տեղադրել»).
      *
      * @return Stock the row at the destination
      */
@@ -73,6 +75,9 @@ final class StockService
     {
         if ($milli <= 0) {
             throw Refusal::on('quantity', 'v.gt', ['attribute' => __('app.warehouse.fields.quantity')]);
+        }
+        if ($to->isNone()) {
+            throw Refusal::on('cell_id', 'place_required'); // a move places a part; it never takes it back to «no place»
         }
         if ($to->columns() === ['cell_id' => $from->cell_id, 'place_description_id' => $from->place_description_id]) {
             throw Refusal::on($to->cell !== null ? 'cell_id' : 'description', 'place_same');

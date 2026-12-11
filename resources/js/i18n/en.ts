@@ -18,6 +18,9 @@ const en: typeof hy = {
     language: 'Language',
     logout: 'Log out',
   },
+  orders: {
+    interim: 'The server of the orders is built (AS-008); this page\'s screen comes in AS-009. Its data:',
+  },
   page: {
     soon: 'This section is not ready yet',
     soonText: 'The pages of «{name}» will be here.',

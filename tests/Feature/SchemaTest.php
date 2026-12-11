@@ -23,8 +23,9 @@ final class SchemaTest extends TestCase
         $tables = DB::table('information_schema.tables')->where('table_schema', 'public')->orderBy('table_name')->pluck('table_name')->all();
 
         $this->assertSame([
-            'migrations', 'part_code_changes', 'part_codes', 'part_kinds', 'part_price_changes', 'part_sections', 'part_vehicle_model', 'parts', 'permissions', 'place_descriptions',
-            'role_permission', 'roles', 'stock', 'user_role', 'users', 'vehicle_makes', 'vehicle_models',
+            'damaged_items', 'invoice_lines', 'invoices', 'migrations', 'order_files', 'order_lines', 'order_scenarios', 'order_status_changes', 'orders',
+            'part_code_changes', 'part_codes', 'part_kinds', 'part_price_changes', 'part_sections', 'part_vehicle_model', 'parts', 'permissions', 'place_descriptions',
+            'role_permission', 'roles', 'stock', 'suppliers', 'user_role', 'users', 'vehicle_makes', 'vehicle_models',
             'warehouse_cells', 'warehouse_racks', 'warehouse_rows', 'warehouses',
         ], $tables);
     }
@@ -36,6 +37,22 @@ final class SchemaTest extends TestCase
         $this->assertSame(['id', 'key', 'name_hy', 'created_at', 'updated_at'], $this->columns('permissions'));
         $this->assertSame(['role_id', 'permission_id', 'created_at', 'updated_at'], $this->columns('role_permission'));
         $this->assertSame(['user_id', 'role_id', 'created_at', 'updated_at'], $this->columns('user_role'));
+    }
+
+    /** program/analysis/orders/db.md §§ 1–3 (D-AS-12), the never-edited tables with `created_at` only. */
+    public function test_the_orders_columns(): void
+    {
+        $t = ['created_at', 'updated_at'];
+        $this->assertSame(['id', 'name', 'country', 'phone', 'email', 'note', 'is_active', ...$t], $this->columns('suppliers'));
+        $this->assertSame(['id', 'key', 'name_hy', 'name_en', ...$t], $this->columns('order_scenarios'));
+        $this->assertSame(['id', 'number', 'scenario_id', 'supplier_id', 'status', 'supplier_order_no', 'cancel_reason', 'created_by', ...$t], $this->columns('orders'));
+        $this->assertSame(['id', 'order_id', 'part_id', 'quantity', 'confirmed_quantity', 'is_filled', 'carried_to_line_id', ...$t], $this->columns('order_lines'));
+        $this->assertSame(['id', 'order_id', 'from_status', 'to_status', 'user_id', 'created_at'], $this->columns('order_status_changes'));
+        $this->assertSame(['id', 'order_id', 'kind', 'path', 'original_name', 'size', 'user_id', 'created_at'], $this->columns('order_files'));
+        $this->assertSame(['id', 'number', 'supplier_id', 'currency', 'file_path', 'original_name', 'status', 'uploaded_by', ...$t], $this->columns('invoices'));
+        $this->assertSame(['id', 'invoice_id', 'row_no', 'order_id', 'order_line_id', 'part_id', 'is_ignored', 'code', 'description', 'quantity',
+            'unit_price', 'amount', 'case_no', 'package_no', 'remark', ...$t], $this->columns('invoice_lines'));
+        $this->assertSame(['id', 'invoice_line_id', 'part_id', 'quantity', 'user_id', 'created_at'], $this->columns('damaged_items'));
     }
 
     public function test_the_warehouse_columns(): void

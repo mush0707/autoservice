@@ -11,20 +11,22 @@ use Illuminate\Support\Facades\DB;
 final class StockQueries
 {
     /**
-     * Every place of the part with its quantity, and the total (D4).
+     * Every place of the part with its quantity, and the total (D4). The «no place» row (received, not placed yet — O12) comes
+     * first, with neither a cell nor a description and `unplaced` true.
      *
-     * @return array{total: string, places: list<array{id: int, quantity: string, cell: ?array{id: int, full_code: string}, description: ?array{id: int, text: string}}>}
+     * @return array{total: string, places: list<array{id: int, quantity: string, unplaced: bool, cell: ?array{id: int, full_code: string}, description: ?array{id: int, text: string}}>}
      */
     public function placesOf(Part $part): array
     {
         $rows = Stock::query()->where('part_id', $part->id)->with(['cell:id,full_code', 'description:id,text'])->get()
-            ->sortBy(fn (Stock $s) => [$s->cell === null ? 1 : 0, $s->cell?->full_code ?? $s->description?->text])->values();
+            ->sortBy(fn (Stock $s) => [$s->cell !== null ? 1 : ($s->description !== null ? 2 : 0), $s->cell?->full_code ?? $s->description?->text ?? ''])->values();
 
         return [
             'total' => Quantity::human($rows->sum(fn (Stock $s) => Quantity::toMilli($s->quantity))),
             'places' => $rows->map(fn (Stock $s) => [
                 'id' => $s->id,
                 'quantity' => Quantity::human(Quantity::toMilli($s->quantity)),
+                'unplaced' => $s->cell_id === null && $s->place_description_id === null,
                 'cell' => $s->cell ? ['id' => $s->cell->id, 'full_code' => $s->cell->full_code] : null,
                 'description' => $s->description ? ['id' => $s->description->id, 'text' => $s->description->text] : null,
             ])->all(),
@@ -48,6 +50,18 @@ final class StockQueries
                     'brand' => $s->part->brand, 'codes' => $s->part->codes->pluck('code')->all(),
                 ],
             ])->all();
+    }
+
+    /**
+     * O12 «Չդասավորված»: each part's «no place» row — what an invoice brought in and nobody placed yet.
+     *
+     * @param  list<int>  $partIds
+     * @return array<int, array{stock_id: int, quantity: string}>
+     */
+    public function unplaced(array $partIds): array
+    {
+        return Stock::query()->whereIn('part_id', $partIds)->whereNull('cell_id')->whereNull('place_description_id')->get(['id', 'part_id', 'quantity'])
+            ->mapWithKeys(fn (Stock $s) => [$s->part_id => ['stock_id' => $s->id, 'quantity' => Quantity::human(Quantity::toMilli($s->quantity))]])->all();
     }
 
     /**

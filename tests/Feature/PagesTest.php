@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-/** The shell's pages (TR-699 → Inertia): the home, the three sections without screens, the kit — each behind its permission. */
+/** The shell's pages (TR-699 → Inertia): the home, the two sections without screens, the kit — each behind its permission. */
 final class PagesTest extends TestCase
 {
     use RefreshDatabase;
@@ -18,7 +18,7 @@ final class PagesTest extends TestCase
         $this->actingAs(User::factory()->admin()->create());
 
         $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Home'));
-        foreach (['orders', 'service', 'clients'] as $section) { // the warehouse's own pages: tests/Feature/Warehouse
+        foreach (['service', 'clients'] as $section) { // the warehouse's and the orders' own pages: tests/Feature/Warehouse, Orders
             $this->get("/{$section}")->assertOk()
                 ->assertInertia(fn (Assert $page) => $page->component('Section')->where('section', $section));
         }

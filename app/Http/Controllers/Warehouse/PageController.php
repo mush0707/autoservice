@@ -47,18 +47,27 @@ final class PageController
             'model' => $request->integer('model') ?: null,
             'archived' => $request->boolean('archived'),
             'nocode' => $request->query('code') === 'none',
+            // O12 «Չդասավորված» (AS-008): the parts received with no place yet
+            'unplaced' => $request->query('place') === 'none',
         ];
         $page = $search->query($filters)->with(['kind:id,section_id,name_hy', 'kind.section:id,name_hy', 'codes:id,part_id,code', 'models.make'])
             ->paginate(self::PER_PAGE)->withQueryString();
         $ids = $page->getCollection()->pluck('id')->all();
         $totals = $this->stock->totals($ids);
         $old = $search->oldHits($ids, $filters['q']);
+        $unplaced = $this->stock->unplaced($ids);
 
         return Inertia::render('Warehouse/Parts', [
             'filters' => $filters,
-            'parts' => $page->through(fn (Part $part) => [...self::partRow($part, $totals[$part->id] ?? 0), 'old_code' => $old[$part->id] ?? null]),
+            'parts' => $page->through(fn (Part $part) => [
+                ...self::partRow($part, $totals[$part->id] ?? 0), 'old_code' => $old[$part->id] ?? null,
+                // its «no place» row, the source of «Տեղադրել» — the move window (D3, O12)
+                'unplaced' => $unplaced[$part->id] ?? null,
+            ]),
             // Q1 (a): the filter «Կոդ չկա» with its count — what it lists under the other filters (B-FILTER-* counts)
             'noCodeCount' => $search->query(['nocode' => true] + $filters)->reorder()->count(),
+            // O12: the filter «Չդասավորված» with its count, under the other filters as «Կոդ չկա»'s
+            'unplacedCount' => $search->query(['unplaced' => true] + $filters)->reorder()->count(),
             ...$this->library(),
             'lowStockCount' => $this->stock->lowStockCount(),
             'priceHistory' => $this->priceHistory($request, null),

@@ -1,25 +1,99 @@
 {
   "id": "AS-008",
-  "title": "Պատվերներ' server: suppliers, orders, the invoice over several orders, receiving",
+  "title": "Պատվերներ' server: suppliers, orders, the invoice over several orders, receiving into the warehouse",
   "kind": "ticket",
   "zb": "D-AS-4",
   "repo": "autoservice",
   "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}],
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
   "version": "backlog",
-  "status": "waiting",
-  "state_note": "written by the planner on D-AS-14, -15; not started",
-  "apps": ["app"],
-  "screens": ["orders", "warehouse"],
+  "status": "done",
+  "state_note": "done on as-008 (f0484df, 1f1c659, fe6ed3e + report); dry-run merge onto main clean; waiting for the planner to land",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "orders",
+    "warehouse"
+  ],
   "complexity": 5,
-  "report": null,
+  "report": "tasks/features/AS-008/report.md",
   "source": null,
-  "needs": ["AS-002", "AS-006", "AS-007"],
-  "decisions": ["D-AS-4", "D-AS-6", "D-AS-9", "D-AS-10", "D-AS-11", "D-AS-12", "D-AS-13", "D-AS-14", "D-AS-15"],
-  "backlog": {"opened": [], "closed": []},
-  "deviations": [],
-  "review": null,
-  "product": {"done": [], "planned": ["the orders, suppliers, invoice and receiving work on the server (screens in AS-009)"]},
-  "engineering": {"done": [], "planned": ["phpoffice/phpspreadsheet", "9 tables of orders/db.md, the stock with no place", "the routes and 4 new permissions", "the invoice reader"]},
-  "updated_at": "2026-12-12 00:39 +04:00"
+  "needs": [
+    "AS-002",
+    "AS-006",
+    "AS-007"
+  ],
+  "decisions": [
+    "D-AS-4",
+    "D-AS-6",
+    "D-AS-9",
+    "D-AS-10",
+    "D-AS-11",
+    "D-AS-12",
+    "D-AS-13",
+    "D-AS-14",
+    "D-AS-15"
+  ],
+  "backlog": {
+    "opened": [
+      "B-007",
+      "B-008",
+      "B-009"
+    ],
+    "closed": []
+  },
+  "deviations": [
+    "files on the private local disk storage/app/private/{invoices,orders}/, not storage/app/invoices/",
+    "no order_no on invoice_lines (not in db.md): a saved ignored row's reason is general",
+    "«Մնացած» counts only orders in an invoice (pickup, at_customs, received)",
+    "a removed or cancelled carried-to line gives the remaining back",
+    "every order save needs a line, a draft too",
+    "PartService::delete refuses a part named by an order (outside Pre-approved; else a 500)",
+    "the demo makes three invoices (pickup, at customs, received), not one",
+    "the order form's part search is the warehouse lookup (warehouse.view) — AS-009 decides",
+    "the dev database not migrated; props shown from a rolled-back run on the test database"
+  ],
+  "review": {
+    "at": "2026-12-12 02:10 +04:00",
+    "by": "reviewer subagent (opus)",
+    "findings": 11,
+    "fixed": 6,
+    "deferred": 3,
+    "rejected": 0,
+    "kept": 2,
+    "owner": 0
+  },
+  "product": {
+    "done": [
+      "suppliers: add, edit, archive / restore",
+      "orders: draft → waiting → active (the supplier's number) → pickup → at customs → received; cancel with a reason before the invoice; files",
+      "the invoice read from the supplier's Excel (DPL), its orders found by ORDER NO, rows that do not fit ignored with their reason",
+      "received: the good into the warehouse with no place, the damaged apart",
+      "«Մնացած» per order and over all, a new order from one supplier's lines",
+      "the warehouse's «Չդասավորված» filter and the move from no place (server)"
+    ],
+    "planned": [
+      "the screens: AS-009"
+    ]
+  },
+  "engineering": {
+    "done": [
+      "phpoffice/phpspreadsheet; InvoiceReader, InvoiceMatcher, InvoiceService, OrderService, RemainingService, SupplierService",
+      "9 tables of db.md §§ 1–3; stock: one no-place row per part",
+      "21 routes; orders.manage, orders.invoices.upload, orders.receive, suppliers.manage",
+      "interim pages Orders/Index, Show, Invoice",
+      "218 PHP tests (52 new), 137 Vitest, build clean"
+    ],
+    "planned": [
+      "AS-009 the screens"
+    ]
+  },
+  "updated_at": "2026-12-12 02:15 +04:00"
 }

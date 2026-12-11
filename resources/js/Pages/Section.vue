@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A section that has no screens yet (orders, service, clients — routes/web.php): its empty state with no action. Not a
+/** A section that has no screens yet (service, clients — routes/web.php; the orders have their own since AS-008): its empty state with no action. Not a
  *  list's first-run empty state, so B-STATE-1, -2's «its one action» does not apply; the kit's page /ui, the action it
  *  had, is reached by its address only (D-AS-2). */
 import { computed } from 'vue'
@@ -9,7 +9,7 @@ import { IconHourglassEmpty } from '@tabler/icons-vue'
 import PageHeader from '@/Layouts/PageHeader.vue'
 import { TCard, TEmptyState } from '@/ui'
 
-const props = defineProps<{ section: 'orders' | 'service' | 'clients' }>()
+const props = defineProps<{ section: 'service' | 'clients' }>()
 const { t } = useI18n()
 const name = computed(() => t(`nav.${props.section}`))
 </script>

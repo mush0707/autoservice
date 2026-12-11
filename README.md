@@ -11,6 +11,7 @@ remote, nothing pushed.
 | Server | Laravel 13 on the PHP 8.3 platform (`composer.json` `config.platform.php` 8.3.0; the machine runs 8.5) |
 | Database | PostgreSQL 17 — locally the container `tb-pg-test` of trennity-blocks (`bin/test-db`): `autoservice_dev`, `autoservice_test` |
 | Pages | Inertia 3 (`inertiajs/inertia-laravel`, `@inertiajs/vue3`): a controller answers `Inertia::render('<Page>')`; no JSON API (only the warehouse's three lookups a page fetches while a person types), no separate front |
+| Excel | `phpoffice/phpspreadsheet` (D-AS-15): reads the supplier's invoice (.xls / .xlsx) |
 | Front | Vue 3, TypeScript, Vite 7 (`laravel-vite-plugin`), Pinia (theme, toasts), vue-i18n (HY default, EN) |
 | Look | `@tabler/core` (CSS only, no Bootstrap JS), `@tabler/icons-vue`; our rules on top (`resources/css/app.css`) |
 | Tests | PHPUnit feature tests on PostgreSQL; Vitest + @vue/test-utils + happy-dom |
@@ -53,15 +54,21 @@ app/Warehouse/               the warehouse's rules (AS-002): Structure (rows →
                              Code (a part's main code and its history, AS-007),
                              Import (as:import-parts); Text, Quantity, Refusal
 app/Http/Controllers/Warehouse/  the warehouse's pages, actions (back with `flash`) and lookups; Requests/Warehouse their forms
+app/Orders/                  the orders' rules (AS-008): OrderService (the order's life and number), SupplierService,
+                             RemainingService (O9, O10), Invoice/ (InvoiceReader — the DPL's shape by PhpSpreadsheet,
+                             InvoiceMatcher, InvoiceService — preview, save, customs, received); Refusal
+app/Http/Controllers/Orders/ the orders' pages and actions (back with `flash`); Requests/Orders their forms
 app/Console/Commands/        as:import-parts
 config/permissions.php       every permission key a route names
 routes/web.php               every page; the login is the only route without a permission
 config/warehouse.php         the import's folder (WAREHOUSE_IMPORT_DIR)
-database/seeders/            DatabaseSeeder → WarehouseSeeder, PartsLibrarySeeder (idempotent)
+database/seeders/            DatabaseSeeder → WarehouseSeeder, PartsLibrarySeeder, OrderScenarioSeeder (idempotent);
+                             OrdersDemoSeeder — the orders' sample data, dev only, by --class
 tests/Unit/Warehouse/        the warehouse's rules; tests/Feature/Warehouse/ its routes; tests/Fixtures/import a small CSV set
+tests/Unit/Orders/           the orders' rules; tests/Feature/Orders/ their routes, pages, refusals and the warehouse's no-place stock
 resources/views/app.blade.php  the one HTML page Inertia mounts into
 resources/js/app.ts          createInertiaApp: the pages, the default layout, Pinia, i18n
-resources/js/Pages/          the Inertia pages (Auth/Login, Home, Section, UiKit)
+resources/js/Pages/          the Inertia pages (Auth/Login, Home, Section, UiKit, Warehouse/*, Orders/* — interim until AS-009)
 resources/js/Layouts/        the shell: AppLayout (Tabler's vertical sidebar), PageHeader, AccountMenu, nav.ts
 resources/js/ui/             the UI kit (thin components over Tabler's markup, listed in ui/index.ts; their logic in ui/logic/);
                              it carries the behaviours law: v-press, the overlay stack, TFilterBar + useListQuery, the guard
@@ -142,3 +149,39 @@ model, archive and page in the URL (`useListQuery`); the opened cell or descript
 the picker asks for it («Ծառից», a partial reload). The import reads the server's folder (`config/warehouse.php`); its
 dry run and apply are the same request with `apply` false / true.
 
+## The orders (AS-008)
+
+The server of Պատվերներ (`program/analysis/orders/scenarios.md` O1–O12, the tables of `program/analysis/orders/db.md`
+§§ 1–4, approved D-AS-12, -13). Its screens are AS-009's: until then `resources/js/Pages/Orders/*.vue` only print their
+props. Sample data on the dev database: `php artisan db:seed --class=OrdersDemoSeeder` (suppliers, orders in every status,
+the owner's DPL sample read as an invoice).
+
+| Inertia page | Route | Props |
+|---|---|---|
+| `Orders/Index` | `GET /orders?q=&status=&supplier=&scenario=` | `filters`, `orders` (25 a page, newest first: number, scenario, supplier, status, `supplier_order_no`, `invoice`, `lines_count`, `remaining_count`, date), `statuses`, `scenarios`, `suppliers` (all, for the filter and the window), `activeSuppliers` (the new order's form), `remainingCount` |
+| `Orders/Index` + `remaining` | `GET /orders/remaining?supplier=` | the same, and `remaining` (`supplier`, `lines`: order, part, ordered, confirmed, remaining) — the general «Մնացած» (O10) |
+| `Orders/Show` | `GET /orders/{order}` | `order` (the header, `lines` with confirmed / remaining / `carried_to` / the invoice's `price`, `history` who · when · from → to, `files`), `remaining` (O9), `suppliers` (the edit's, in draft / waiting) |
+| `Orders/Invoice` | `GET /orders/invoices/{invoice}` | `invoice` (number, supplier, currency, status, `orders`, every row — `is_ignored` with its `reason`, `damaged` —, `totals` of the rows that count) |
+
+The actions answer back with `flash` (a new order and a saved invoice open their own page). **The invoice** (O7): `POST
+/orders/invoices/preview` with `file` answers the page back with `flash.type` `preview` and `flash.preview` (the number
+prefilled from the file's name, the supplier, the currency, `orders` → their rows and lines ordered vs in the file,
+`ignored`, `totals`) — nothing written; `POST /orders/invoices` sends the same file again with `number` and saves it under
+the locks (the file in `storage/app/private/invoices/`). The reader (`App\Orders\Invoice\InvoiceReader`) finds the header
+row by its names (`SUPPLIED PARTS NO`, `DESCRIPTION`, `QTY`, `… UNIT PRICE (XXX)`, `… AMOUNT (XXX)`, `ORDER NO`; `CASE NO`,
+`PACKAGE NO`, `REMARK` when there), case and spaces ignored, the sheet `PL` skipped, the totals row skipped; money in the
+currency's minor units (a price with more decimals than the currency has is refused, never rounded). A row's order is
+the `active` order whose supplier number equals its `ORDER NO` (letters and digits, any case); its line is found by a
+current code of the line's part, then by an old main code; a row that does not fit is kept, ignored and counted nowhere.
+`PUT /orders/invoices/{invoice}/customs` and `/received` (`damaged[<row id>]`) step the invoice and all its orders;
+«received» puts each row's good quantity into the warehouse with **no place** and the damaged into `damaged_items`, in one
+transaction.
+
+The rules: our number `P-0001` comes from the sequence `orders_number_seq` in the order's transaction (never reused, a
+refused create leaves a gap); the statuses move only `draft → waiting → active → pickup → at_customs → received`, the
+cancel (with its reason) only from `draft`, `waiting`, `active`; every step writes `order_status_changes`; an order is
+edited only in `draft` / `waiting`; the supplier's number is unique per supplier (the refusal names the other order); a
+part without a code is not ordered; «Մնացած» are the lines of the orders in an invoice whose `is_filled` is false — a new
+order from them (one supplier) fills them with `carried_to_line_id`, and a removed or cancelled new line gives them back.
+**The warehouse** (O12): `stock` may hold one row per part with no place; `GET /warehouse?place=none` is «Չդասավորված»
+(`unplacedCount`, each row's `unplaced` — the row the move window places), and the move (D3) takes it as its source.

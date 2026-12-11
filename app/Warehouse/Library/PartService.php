@@ -75,6 +75,10 @@ final class PartService
             if ($positions > 0) {
                 throw Refusal::on('part', 'part_holds_stock', ['positions' => $positions]);
             }
+            // an order or an invoice names it (AS-008): its history stays — archive it instead
+            if (DB::table('order_lines')->where('part_id', $part->id)->exists() || DB::table('invoice_lines')->where('part_id', $part->id)->exists()) {
+                throw Refusal::on('part', 'part_in_orders');
+            }
             $part->models()->detach();
             $part->delete();
         });

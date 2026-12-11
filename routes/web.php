@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Orders;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\Warehouse;
 use Illuminate\Support\Facades\Route;
@@ -17,11 +18,52 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/', [PageController::class, 'home'])->middleware('permission:home.view')->name('home');
-    foreach (['orders', 'service', 'clients'] as $section) {
+    foreach (['service', 'clients'] as $section) {
         Route::get($section, [PageController::class, 'section'])->defaults('section', $section)
             ->middleware("permission:{$section}.view")->name($section);
     }
     Route::get('ui', [PageController::class, 'kit'])->middleware('permission:ui.view')->name('ui');
+
+    // Պատվերներ (AS-008, program/analysis/orders/scenarios.md O1–O11 and its routes table): the list, an order, an invoice,
+    // the general «Մնացած»; actions answer back to the page with `flash` (the invoice's preview too — no JSON API).
+    Route::prefix('orders')->name('orders')->group(function () {
+        Route::middleware('permission:orders.view')->group(function () {
+            Route::get('/', [Orders\PageController::class, 'index']);
+            Route::get('remaining', [Orders\PageController::class, 'remaining'])->name('.remaining');
+            Route::get('invoices/{invoice}', [Orders\PageController::class, 'invoice'])->whereNumber('invoice')->name('.invoices.show');
+            Route::get('invoices/{invoice}/file', [Orders\InvoiceController::class, 'file'])->whereNumber('invoice')->name('.invoices.file');
+            Route::get('{order}', [Orders\PageController::class, 'show'])->whereNumber('order')->name('.show');
+            Route::get('{order}/files/{file}', [Orders\OrderController::class, 'downloadFile'])->whereNumber(['order', 'file'])->scopeBindings()->name('.files.show');
+        });
+
+        Route::middleware('permission:orders.manage')->group(function () {
+            Route::controller(Orders\OrderController::class)->whereNumber('order')->group(function () {
+                Route::post('/', 'store')->name('.store');
+                Route::put('{order}', 'update')->name('.update');
+                Route::put('{order}/waiting', 'waiting')->name('.waiting');
+                Route::put('{order}/active', 'active')->name('.active');
+                Route::put('{order}/cancel', 'cancel')->name('.cancel');
+                Route::post('{order}/files', 'storeFile')->name('.files.store');
+                Route::delete('{order}/files/{file}', 'destroyFile')->whereNumber('file')->scopeBindings()->name('.files.destroy');
+            });
+            Route::post('remaining/new', [Orders\RemainingController::class, 'store'])->name('.remaining.store');
+            Route::put('invoices/{invoice}/customs', [Orders\InvoiceController::class, 'customs'])->whereNumber('invoice')->name('.invoices.customs');
+        });
+
+        Route::middleware('permission:orders.invoices.upload')->group(function () {
+            Route::post('invoices/preview', [Orders\InvoiceController::class, 'preview'])->name('.invoices.preview');
+            Route::post('invoices', [Orders\InvoiceController::class, 'store'])->name('.invoices.store');
+        });
+        Route::put('invoices/{invoice}/received', [Orders\InvoiceController::class, 'received'])->whereNumber('invoice')
+            ->middleware('permission:orders.receive')->name('.invoices.received');
+    });
+
+    // O11: the suppliers' window of the orders' page.
+    Route::prefix('suppliers')->name('suppliers')->middleware('permission:suppliers.manage')->controller(Orders\SupplierController::class)->group(function () {
+        Route::post('/', 'store')->name('.store');
+        Route::put('{supplier}', 'update')->whereNumber('supplier')->name('.update');
+        Route::put('{supplier}/active', 'active')->whereNumber('supplier')->name('.active');
+    });
 
     // The warehouse (AS-002, scenarios A1–D5): three tabs and a part's card; actions answer back to the page with `flash`.
     Route::prefix('warehouse')->name('warehouse')->group(function () {

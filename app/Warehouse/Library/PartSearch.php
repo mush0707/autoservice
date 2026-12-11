@@ -5,18 +5,19 @@ namespace App\Warehouse\Library;
 use App\Models\Part;
 use App\Models\PartCode;
 use App\Models\PartCodeChange;
+use App\Models\Stock;
 use App\Warehouse\Text;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The parts' search (scenario C2): by name (HY or EN), by any code without spaces or dashes — the main code's old values too
  * (D-AS-10: an old code still finds its part) —, by the model it fits, the section, the kind, «no main code» (Q1 (a));
- * archived parts hidden unless asked for.
+ * archived parts hidden unless asked for; «Չդասավորված» — the parts with a quantity in no place (O12, AS-008).
  */
 final class PartSearch
 {
     /**
-     * @param  array{q?: ?string, section?: ?int, kind?: ?int, model?: ?int, archived?: bool, nocode?: bool}  $filters
+     * @param  array{q?: ?string, section?: ?int, kind?: ?int, model?: ?int, archived?: bool, nocode?: bool, unplaced?: bool}  $filters
      * @return Builder<Part>
      */
     public function query(array $filters): Builder
@@ -39,6 +40,7 @@ final class PartSearch
             ->when($filters['section'] ?? null, fn (Builder $query, $section) => $query->whereHas('kind', fn ($k) => $k->where('section_id', $section)))
             ->when($filters['model'] ?? null, fn (Builder $query, $model) => $query->whereHas('models', fn ($m) => $m->whereKey($model)))
             ->when($filters['nocode'] ?? false, fn (Builder $query) => $query->whereNull('oem_code'))
+            ->when($filters['unplaced'] ?? false, fn (Builder $query) => $query->whereIn('id', Stock::query()->select('part_id')->whereNull('cell_id')->whereNull('place_description_id')))
             ->when(! ($filters['archived'] ?? false), fn (Builder $query) => $query->where('is_archived', false))
             ->orderBy('name_hy')->orderBy('id');
     }

@@ -120,10 +120,10 @@ describe('the shell (the default layout)', () => {
 
   for (const locale of ['hy', 'en'] as const) {
     it(`a section page names itself, says it is not ready and leads nowhere (D-AS-2), ${locale.toUpperCase()}`, async () => {
-      signIn('/orders')
+      signIn('/service') // the orders have their own pages since AS-008
       const Section = (await import('@/Pages/Section.vue')).default
-      const w = await render(Section, locale, { section: 'orders' })
-      const name = locale === 'hy' ? 'Պատվերներ' : 'Orders'
+      const w = await render(Section, locale, { section: 'service' })
+      const name = locale === 'hy' ? 'Տեխսպասարկում' : 'Service'
       expect(w.find('.page-title').text()).toBe(name)
       expect(w.find('.empty-title').text()).toBe(locale === 'hy' ? 'Այս բաժինը դեռ պատրաստ չէ' : 'This section is not ready yet')
       expect(w.find('.empty-subtitle').text()).toBe(

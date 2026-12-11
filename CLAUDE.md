@@ -2,7 +2,7 @@
 
 The car service (Ավտոսերվիս): one repository — the Laravel application, its Inertia front and the program's hub
 `program/` (D-PX-973). A ticket is `program/tasks/<type>/AS-<nnn>/task.md`; the protocol is
-[program/tasks/README.md](program/tasks/README.md) — read it before the first change. Talk to the owner in Armenian;
+[program/tasks/README.md](program/tasks/README.md) — read it before the first change. **A new page passes the phases of [program/pages-process.md](program/pages-process.md)** (D-AS-1); the owner's decisions are [program/decisions.md](program/decisions.md); the program's planner chat starts with `/start`. Talk to the owner in Armenian;
 write code, comments and the hub's files in English.
 
 ## The stack

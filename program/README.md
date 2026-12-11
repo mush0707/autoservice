@@ -45,6 +45,8 @@ One line per document of this folder level, with what to read it for. A new docu
 its own folder, in the same commit. Task folders are not indexed: a ticket is found by its id
 (`ls -d program/tasks/*/AS-<nnn> program/backlog/AS-<nnn>`).
 
+- [pages-process.md](pages-process.md): the phases every new page passes, each approved by the owner (D-AS-1). **Read** before planning a page.
+- [decisions.md](decisions.md): the owner's decisions `D-AS-<n>`, verbatim (the earlier ones are trennity's D-PX-961…976).
 - [tasks/README.md](tasks/README.md): the protocol — the cycle, the task file, the ticket's header, its working folder, the tests, the review, the ledger, landing. **Read** at the start of every chat.
 - [backlog/BACKLOG.md](backlog/BACKLOG.md): the open backlog rows (`B-`), not approved.
 - [design/behaviours.md](design/behaviours.md): the behaviours and motion law of every block (AS-001, D-PX-974) — the tokens, the «never» list, B-<BLOCK>-<n> rules by block, HTML element and warehouse block, the kit map. **Read** before every front change; the review checks it.

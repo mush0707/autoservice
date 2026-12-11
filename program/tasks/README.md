@@ -10,13 +10,13 @@ folder (D-PX-973). Paths in this file are rooted at the repository; a path that 
 
 | # | Step | Who | What comes out |
 |---|---|---|---|
-| 1 | **Request**: the owner's words in a trennity planner chat (a design canvas, a scenario, a correction) | owner | a `D-PX-<nnn>` row in `trennity/decisions.md` |
-| 2 | **Plan**: open questions asked, the request split into tickets | trennity's planner | one `task.md` + `ledger.json` (`waiting`) per ticket, `AS-<nnn>` |
-| 3 | **Run**: the ticket's items, tests with the code | a ticket session in this repository (a `claude -p` chat) | commits on the ticket's branch |
+| 1 | **Request**: the owner's words in the program's planner chat (this repository, `/start`; D-AS-1) — a new page passes [the phases](../pages-process.md) first | owner | a `D-AS-<n>` row in [program/decisions.md](../decisions.md) |
+| 2 | **Plan**: open questions asked, the request split into tickets | the program's planner | one `task.md` + `ledger.json` (`waiting`) per ticket, `AS-<nnn>` |
+| 3 | **Run**: the ticket's items, tests with the code | a ticket session in this repository (a `claude -p` chat: `bin/ticket-chat.sh AS-<nnn> "<title>"`) | commits on the ticket's branch |
 | 4 | **STOP** (a choice that is not the session's): the question as a block | ticket session → owner | `zipup-stop` block; ledger `stopped`; the answer in the ticket's `decisions.md` |
 | 5 | **Review** ([below](#the-review-at-the-end)): an independent reviewer reads the diff against the ticket and [review/](../review/README.md) | a reviewer subagent, triaged by the ticket session | `review.md`; fixes in the same chat; deferred items as BACKLOG rows |
 | 6 | **Report**: what was done, the tests, the review, «Ինչ փոխվեց», the owner's click-through list | ticket session | `report.md`, ledger `done` |
-| 7 | **Land**: the planner reads the report and merges the branch onto `main` | trennity's planner | ledger `state_note` «landed … clean» |
+| 7 | **Land**: the planner reads the report and merges the branch onto `main` | the program's planner | ledger `state_note` «landed … clean» |
 | 8 | **Owner checks**: the click-through list in a browser (`php artisan serve`) | owner | every problem a new ticket, every design correction a rule in `trennity/design/rules.md` |
 
 ## Where the files live

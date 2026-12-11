@@ -1,9 +1,9 @@
-# Պատվերներ — the database (phase 4) — for the owner's approval
+# Պատվերներ — the database (phase 4) — approved (D-AS-12)
 
 On D-AS-4, D-AS-6, D-AS-9…11. PostgreSQL 17, as the warehouse (`trennity/analysis/autoservice-warehouse/db.md`): money in
 whole units of its currency (drams; a foreign price in its **minor units**, cents, with its currency), quantities
 `numeric(12,3)`, every table with `created_at` / `updated_at` unless it says «never edited», every write of several rows
-in one transaction. **Status: waiting for the owner** (the tables and the questions at the end).
+in one transaction. **Status: approved 2026-12-11 (D-AS-12)** — Q1–Q3 (a), Q4 as the owner changed it (below).
 
 ## 1. The suppliers (D-AS-10 (1), D-AS-11 (7))
 
@@ -28,8 +28,8 @@ Editing: `draft` and `waiting` — lines, supplier, quantities; from `active` no
 
 | table | columns | notes |
 |---|---|---|
-| `invoices` | id, number, supplier_id, currency, file_path, original_name, status, uploaded_by, created_at, updated_at | `number` — searchable, prefilled from the file's name («DPL 261119MS09131ED-AIR» → `261119MS09131ED`), editable at upload, unique per supplier; `currency` from the price column's header («USD»); `status` `pickup` → `at_customs` → `received` (Q1); the file kept as uploaded |
-| `invoice_lines` | id, invoice_id, row_no, order_id, order_line_id, part_id, code, description, quantity, unit_price, amount, case_no, package_no, remark | one row of the file; `order_id` by its `ORDER NO` = an order's `supplier_order_no`; `part_id` by `code` (current, other or old code — AS-007); `order_line_id` null for a part that was not ordered (an **extra** line); `unit_price`, `amount` in the currency's minor units (D-AS-10 (4)) |
+| `invoices` | id, number, supplier_id, currency, file_path, original_name, status, uploaded_by, created_at, updated_at | uploaded from **one global button of the page**; its orders are found by the file's `ORDER NO`s (D-AS-12); `supplier_id` theirs (one supplier a file); `number` — searchable, prefilled from the file's name («DPL 261119MS09131ED-AIR» → `261119MS09131ED`), editable at upload, unique per supplier; `currency` from the price column's header («USD»); `status` `pickup` → `at_customs` → `received` (Q1); the file kept as uploaded |
+| `invoice_lines` | id, invoice_id, row_no, order_id, order_line_id, part_id, is_ignored, code, description, quantity, unit_price, amount, case_no, package_no, remark | one row of the file; `order_id` by its `ORDER NO` = an order's `supplier_order_no`; `part_id` by `code` (current, other or old code — AS-007); `unit_price`, `amount` in the currency's minor units (D-AS-10 (4)); **`is_ignored`** — true when its `ORDER NO` is not one of our active orders or its code is not a line of that order (D-AS-12: «cannot happen», provided for): kept, shown disabled, counted nowhere; `order_line_id` set on every row that is not ignored |
 | `damaged_items` | id, invoice_line_id, part_id, quantity, user_id, created_at | entered at «Ստացված»; **apart from the order's line** (D-AS-6 (2)); their fate later; never edited |
 
 At upload, per order: `confirmed_quantity` of each line = the sum of its invoice lines; `is_filled` recalculated.
@@ -59,3 +59,10 @@ At upload, per order: `confirmed_quantity` of each line = the sum of its invoice
   library. (a) The upload shows the file grouped by order first; such rows stand in red with their reason, a missing part
   can be added there (code, name, kind — as the entry); the upload is saved only when every row is resolved or skipped
   («Բաց թողնել», kept in the invoice as skipped) — *recommended*; (b) the whole file is refused.
+
+## The answers (D-AS-12, 2026-12-11)
+
+Q1 (a) — the invoice's steps move all its orders; Q2 (a) — `P-0001`; Q3 (a) — an order in one invoice only. Q4 changed:
+the upload is a global button of the page, the orders found by the file's order numbers; a row whose code is not in the
+order it names (or whose order is not ours / not active — the planner's reading) is shown disabled and ignored
+(`invoice_lines.is_ignored`); nothing is created from the upload.

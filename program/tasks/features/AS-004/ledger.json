@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-004 (11bbc50, ceb3f4b, d906d97 + report); dry merge onto main ec5200e clean; to land",
+  "state_note": "landed on main 578dd9c by the planner, clean; built; worktree, branch and folder removed",
   "apps": [
     "app"
   ],
@@ -68,5 +68,5 @@
     ],
     "planned": []
   },
-  "updated_at": "2026-12-11 14:05 +04:00"
+  "updated_at": "2026-12-11 14:20 +04:00"
 }

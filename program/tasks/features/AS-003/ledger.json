@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-003 (with as-002 merged in): the warehouse's screens and the Login to the approved design; review 26 → 24 fixed, 2 deferred; ready to land",
+  "state_note": "landed on main 889cb18 by the planner, clean; migrated, seeded, parts imported",
   "apps": [
     "app"
   ],
@@ -80,5 +80,5 @@
     ],
     "planned": []
   },
-  "updated_at": "2026-12-11 12:50 +04:00"
+  "updated_at": "2026-12-11 14:20 +04:00"
 }

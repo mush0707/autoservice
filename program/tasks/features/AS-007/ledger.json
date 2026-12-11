@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-007 (54197ed…ca1acfc + report); dry-run merge onto main clean; waits for the planner to land",
+  "state_note": "landed on main 33d6708 by the planner, clean; migrated, built; worktree, branch and folder removed",
   "apps": [
     "app"
   ],

@@ -9,6 +9,7 @@ return [
         'invalid_credentials' => 'Էլ. հասցեն կամ գաղտնաբառը սխալ է։ Ստուգեք և փորձեք նորից։',
         'account_disabled' => 'Այս հաշիվն անջատված է։ Դիմեք ադմինիստրատորին։',
         'throttled' => 'Չափազանց շատ փորձեր․ փորձեք նորից :seconds վայրկյանից։',
+        'signed_out' => 'Դուք դուրս եկաք։ Նորից մտնելու համար գրեք էլ. փոստը և գաղտնաբառը։',
     ],
 
     // The warehouse (AS-002): its refusals on the field the person acts on (G-UX-05), its flash notes, its form fields.

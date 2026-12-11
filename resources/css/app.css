@@ -543,3 +543,206 @@
   color: var(--tblr-secondary);
   font-size: 0.8125rem;
 }
+
+/* ── The shell as the approved design draws it (AS-003) ───────────── */
+.tb-sidebar {
+  border-inline-end: 1px solid var(--tblr-border-color);
+}
+.tb-sidebar .nav-item.active > .nav-link {
+  background: var(--tblr-primary-lt);
+  color: var(--tblr-primary);
+  font-weight: 600;
+  border-radius: var(--tblr-border-radius);
+}
+@media (min-width: 992px) {
+  .tb-sidebar .navbar-nav .nav-link {
+    margin-inline: 12px;
+    padding: 10px 12px;
+    border-radius: var(--tblr-border-radius);
+  }
+}
+/* The logo and the name stay placeholders until the owner gives them (D-PX-975). */
+.tb-logo-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 1.5px dashed var(--tblr-border-color-dark, var(--tblr-border-color));
+  border-radius: var(--tblr-border-radius);
+  color: var(--tblr-secondary);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.tb-logo-slot.is-lg {
+  width: 56px;
+  height: 56px;
+  flex-basis: 56px;
+  font-size: 0.6875rem;
+}
+.tb-brand-name {
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+.tb-account {
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+}
+.tb-avatar {
+  background: var(--tblr-primary-lt);
+  color: var(--tblr-primary);
+  font-weight: 600;
+}
+.tb-account-menu {
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 0;
+}
+.tb-account-menu .tb-seg {
+  width: 100%;
+}
+.tb-account-menu .tb-seg .nav-link {
+  flex: 1;
+}
+
+/* ── The warehouse (AS-003) ───────────────────────────────────────── */
+.tb-wh-avatar {
+  background: var(--tblr-bg-surface-secondary);
+  color: var(--tblr-secondary);
+}
+.tb-wh-tabs .tb-seg .nav-link .badge {
+  margin-inline-start: 6px;
+}
+.tb-sec-nav .list-group-item.active {
+  background: var(--tblr-primary-lt);
+  color: var(--tblr-primary);
+  border-color: transparent;
+  font-weight: 600;
+}
+.tb-sec-nav .tb-kind {
+  padding-inline-start: 44px;
+  font-size: 0.8125rem;
+}
+.tb-row-archived {
+  opacity: 0.72;
+}
+.tb-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  background: var(--tblr-bg-surface);
+  color: inherit;
+  text-align: start;
+}
+.tb-tile.is-empty {
+  background: transparent;
+  border-style: dashed;
+}
+.tb-tile.is-off {
+  opacity: 0.6;
+}
+.tb-tile.is-selected {
+  border-color: var(--tblr-primary);
+  box-shadow: 0 0 0 1px var(--tblr-primary);
+}
+.tb-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 1099.98px) {
+  .tb-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.tb-places {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.tb-places > .tb-places-side {
+  flex: 0 0 340px;
+  min-width: 0;
+}
+.tb-places > .tb-places-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+@media (max-width: 1099.98px) {
+  .tb-places > .tb-places-side {
+    flex-basis: 290px;
+  }
+}
+@media (max-width: 599.98px) {
+  .tb-places {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tb-places > .tb-places-side {
+    flex-basis: auto;
+  }
+}
+.tb-dropzone {
+  border: 2px dashed var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.tb-stat {
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  padding: 10px 12px;
+}
+.tb-stat .tb-stat-n {
+  font-size: 1.375rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.tb-stepper .form-control {
+  text-align: center;
+  max-width: 96px;
+}
+.tb-pic-preview {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1.5px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  color: var(--tblr-secondary);
+  font-size: 9px;
+  font-weight: 600;
+  overflow: hidden;
+}
+.tb-pic-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tb-kind-row.is-dragging {
+  opacity: 0.5;
+}
+.tb-kind-row.is-over {
+  box-shadow: 0 -2px 0 var(--tblr-primary);
+}
+/* A button beside a labelled field lines up with the field, not with its label. */
+.tb-label-offset {
+  margin-top: 1.75rem;
+}

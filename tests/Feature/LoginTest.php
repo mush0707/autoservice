@@ -118,9 +118,12 @@ final class LoginTest extends TestCase
 
     public function test_logout_ends_the_session(): void
     {
-        $this->actingAs(User::factory()->admin()->create())->post('/logout')->assertRedirect('/login');
+        $this->actingAs(User::factory()->admin()->create())->post('/logout')->assertRedirect('/login')
+            ->assertSessionHas('flash', ['type' => 'info', 'message' => __('app.auth.signed_out')]);
 
         $this->assertGuest();
+        // The login page shows the note once (the approved design, AS-003).
+        $this->get('/login')->assertInertia(fn ($page) => $page->component('Auth/Login')->where('flash.type', 'info'));
         $this->get('/')->assertRedirect('/login');
     }
 

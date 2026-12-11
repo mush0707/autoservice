@@ -55,6 +55,7 @@ final class LoginController
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/login');
+        // The login says «Դուք դուրս եկաք» (the approved design, AS-003).
+        return redirect('/login')->with('flash', ['type' => 'info', 'message' => __('app.auth.signed_out')]);
     }
 }

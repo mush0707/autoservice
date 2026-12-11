@@ -9,6 +9,7 @@ return [
         'invalid_credentials' => 'The e-mail or the password is wrong. Check them and try again.',
         'account_disabled' => 'This account is switched off. Ask an administrator.',
         'throttled' => 'Too many tries: try again in :seconds seconds.',
+        'signed_out' => 'You have signed out. To sign in again, enter your e-mail and password.',
     ],
 
     // The warehouse (AS-002): its refusals on the field the person acts on (G-UX-05), its flash notes, its form fields.

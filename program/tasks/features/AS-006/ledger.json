@@ -21,5 +21,5 @@
   "review": null,
   "product": {"done": [], "planned": ["enter a part in one window: the part (or a new one by name and kind), the quantity, the place, the sale price", "the sale price's window: change it, see who changed it, when, old → new", "the library's part form without the price"]},
   "engineering": {"done": [], "planned": ["part_price_changes", "warehouse.prices.manage and PUT warehouse/parts/{part}/price", "POST warehouse/stock grown to the entry", "the law: B-STOCK-2, B-PARTFORM-1, B-PRICE-n"]},
-  "updated_at": "2026-12-11 15:00 +04:00"
+  "updated_at": "2026-12-11 20:26 +04:00"
 }

@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-006 (04d0493 + the report); tests green, review 6/5 fixed/1 kept; landing dry run clean — ready to land",
+  "state_note": "landed on main 64b2329 by the planner, clean; migrated, seeded, built; worktree, branch and folder removed",
   "apps": [
     "app"
   ],
@@ -72,5 +72,5 @@
     ],
     "planned": []
   },
-  "updated_at": "2026-12-11 20:52 +04:00"
+  "updated_at": "2026-12-11 20:50 +04:00"
 }

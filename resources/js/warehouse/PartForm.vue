@@ -7,7 +7,7 @@
  * edited here (B-PARTFORM-5), nor the price: the entry and the price window set it (B-PARTFORM-1 as amended by AS-006,
  * D-AS-3). A code another part of the same brand holds comes back on its field; the panel names that
  * part and links to it (B-PARTFORM-6). Closing with changes asks the guard (B-GUARD-2). The main code (D-AS-10): required
- * for a new part; on an existing one read-only, with «Փոխել» («Ավելացնել կոդ» when it has none) that closes the panel
+ * for a new part; on an existing one read-only, with «Փոխել» («Տալ կոդ» when it has none — «Ավելացնել կոդ» is the other codes' button) that closes the panel
  * (through the guard) and lets the page open the code's window — never a window over the panel (B-PARTFORM-1, B-MODAL-10).
  */
 import { computed, nextTick, ref, watch } from 'vue'
@@ -159,7 +159,7 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
           <div class="d-flex align-items-center gap-2 flex-wrap">
             <span v-if="part.oem_code" class="font-monospace user-select-all">{{ part.oem_code }}</span>
             <TBadge v-else tone="orange">{{ t('wh.code.none') }}</TBadge>
-            <TButton size="sm" :icon="IconPencil" @click="changeCode">{{ part.oem_code ? t('wh.code.change') : t('wh.code.add') }}</TButton>
+            <TButton size="sm" :icon="IconPencil" @click="changeCode">{{ part.oem_code ? t('wh.code.change') : t('wh.code.addMain') }}</TButton>
           </div>
           <div class="form-hint">{{ t('wh.code.formHint') }}</div>
         </div>

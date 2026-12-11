@@ -258,6 +258,7 @@ const en: typeof hy = {
       field: 'Code',
       change: 'Change',
       add: 'Add a code',
+      addMain: 'Give it a code',
       give: 'Give it a code →',
       current: 'Current code',
       none: 'No code',

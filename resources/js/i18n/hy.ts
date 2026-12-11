@@ -256,6 +256,7 @@ export default {
       field: 'Կոդ',
       change: 'Փոխել',
       add: 'Ավելացնել կոդ',
+      addMain: 'Տալ կոդ',
       give: 'Տալ կոդ →',
       current: 'Ներկա կոդը',
       none: 'Կոդ չկա',

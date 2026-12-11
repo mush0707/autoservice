@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
-/** What every page receives: the signed-in person (name, roles, permission keys — scenarios.md 0.1) and the locale. */
+/** What every page receives: the signed-in person (name, roles, permission keys — scenarios.md 0.1), the locale, the flash note. */
 class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
@@ -17,6 +17,8 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => ['user' => fn () => $request->user() ? self::person($request->user()) : null],
             'locale' => fn () => app()->getLocale(),
+            // What the last action did (AS-002): {type, message, …} for one page view, else null.
+            'flash' => fn () => $request->hasSession() ? $request->session()->get('flash') : null,
         ];
     }
 

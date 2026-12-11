@@ -20,12 +20,11 @@ final class AccessSyncTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(['admin'], Role::query()->pluck('key')->all());
-        $this->assertSame(
-            ['clients.view', 'home.view', 'orders.view', 'service.view', 'ui.view', 'warehouse.view'],
-            Permission::query()->orderBy('key')->pluck('key')->all(),
-        );
+        $keys = array_keys(config('permissions'));
+        sort($keys);
+        $this->assertSame($keys, Permission::query()->orderBy('key')->pluck('key')->all());
         $this->assertDatabaseHas('permissions', ['key' => 'warehouse.view', 'name_hy' => 'Պահեստի դիտում']);
-        $this->assertSame(6, Role::query()->where('key', 'admin')->first()->permissions()->count());
+        $this->assertSame(count($keys), Role::query()->where('key', 'admin')->first()->permissions()->count());
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('user_role', 1);
         $this->assertTrue(User::query()->first()->hasPermission('ui.view'));
@@ -40,7 +39,7 @@ final class AccessSyncTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertDatabaseMissing('permissions', ['key' => 'old.thing.view']);
-        $this->assertDatabaseCount('role_permission', 6);
+        $this->assertDatabaseCount('role_permission', count(config('permissions')));
     }
 
     public function test_the_seeded_account_and_its_hashed_password(): void

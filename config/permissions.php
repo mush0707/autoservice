@@ -6,6 +6,12 @@
 return [
     'home.view' => 'Գլխավոր էջի դիտում',
     'warehouse.view' => 'Պահեստի դիտում',
+    'warehouse.structure.manage' => 'Պահեստի տեղերի կառավարում (շարք, դարակաշար, բջիջ, նկարագրեր)',
+    'warehouse.parts.manage' => 'Պահեստամասերի գրադարանի կառավարում',
+    'warehouse.parts.import' => 'Պահեստամասերի ներմուծում',
+    'warehouse.stock.receive' => 'Պահեստամասի դնում տեղում',
+    'warehouse.stock.adjust' => 'Մնացորդի ուղղում',
+    'warehouse.stock.move' => 'Մնացորդի տեղափոխում',
     'orders.view' => 'Պատվերների դիտում',
     'service.view' => 'Տեխսպասարկման դիտում',
     'clients.view' => 'Հաճախորդների դիտում',

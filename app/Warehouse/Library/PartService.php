@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Warehouse\Library;
+
+use App\Models\Part;
+use App\Models\PartCode;
+use App\Models\Stock;
+use App\Warehouse\Quantity;
+use App\Warehouse\Refusal;
+use App\Warehouse\Text;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A part's add, edit, archive and delete (scenarios C3–C5). Every code of a part — the OEM one too — is a `part_codes` row
+ * searchable without spaces or dashes; a code is unique among the parts of one brand, and a refusal names the holder.
+ */
+final class PartService
+{
+    /**
+     * @param  array{kind_id: int, name_hy: string, name_en?: ?string, oem_code?: ?string, brand?: ?string, unit?: string,
+     *               image_url?: ?string, sale_price?: int, min_stock?: string|int, codes?: list<array{code: string, type: string}>,
+     *               model_ids?: list<int>}  $data
+     */
+    public function create(array $data): Part
+    {
+        return DB::transaction(function () use ($data) {
+            $part = new Part;
+            $this->fill($part, $data);
+            $this->syncCodes($part, $data['oem_code'] ?? null, $data['codes'] ?? []);
+            $part->models()->sync($data['model_ids'] ?? []);
+
+            return $part;
+        });
+    }
+
+    /** @param array<string, mixed> $data the same keys as create(); `codes` and `model_ids` replace the old ones */
+    public function update(Part $part, array $data): Part
+    {
+        return DB::transaction(function () use ($part, $data) {
+            $this->fill($part, $data);
+            $this->syncCodes($part, $data['oem_code'] ?? null, $data['codes'] ?? []);
+            $part->models()->sync($data['model_ids'] ?? []);
+
+            return $part;
+        });
+    }
+
+    /** Archived parts drop out of the search unless asked for; a part with stock is archived, never deleted. */
+    public function setArchived(Part $part, bool $archived): void
+    {
+        $part->update(['is_archived' => $archived]);
+    }
+
+    /**
+     * Deletes a part that lies nowhere (scenario C5). Without movements (D-PX-968) «never lay anywhere» is read as «lies
+     * nowhere now»: a place set to 0 is removed from `stock`.
+     */
+    public function delete(Part $part): void
+    {
+        DB::transaction(function () use ($part) {
+            Part::query()->whereKey($part->id)->lockForUpdate()->first();
+            $positions = Stock::query()->where('part_id', $part->id)->count();
+            if ($positions > 0) {
+                throw Refusal::on('part', 'part_holds_stock', ['positions' => $positions]);
+            }
+            $part->models()->detach();
+            $part->delete();
+        });
+    }
+
+    /**
+     * The code `$code` of a part of `$brand` held by another part, or null — the rule «a code unique per brand» (C4).
+     * A part without a brand is compared with the other parts without one.
+     */
+    public static function holder(string $code, ?string $brand, ?int $except = null): ?Part
+    {
+        $norm = Text::code($code);
+        if ($norm === '') {
+            return null;
+        }
+        $brand = mb_strtolower(Text::clean((string) $brand));
+
+        $ids = PartCode::query()->where('code_norm', $norm)->pluck('part_id')->all();
+        if ($ids === []) {
+            return null;
+        }
+
+        return Part::query()->whereKey($ids)
+            ->whereRaw("lower(coalesce(brand, '')) = ?", [$brand])
+            ->when($except, fn ($q) => $q->whereKeyNot($except))
+            ->orderBy('id')->first();
+    }
+
+    /** @param array<string, mixed> $data */
+    private function fill(Part $part, array $data): void
+    {
+        $clean = fn (?string $v) => ($v = Text::clean((string) $v)) === '' ? null : $v;
+        $part->fill([
+            'kind_id' => $data['kind_id'],
+            'name_hy' => Text::clean($data['name_hy']),
+            'name_en' => $clean($data['name_en'] ?? null),
+            'oem_code' => $clean($data['oem_code'] ?? null),
+            'brand' => $clean($data['brand'] ?? null),
+            'unit' => $data['unit'] ?? $part->unit ?? 'հատ',
+            'image_url' => $clean($data['image_url'] ?? null),
+            'sale_price' => (int) ($data['sale_price'] ?? $part->sale_price ?? 0),
+            'min_stock' => Quantity::format(Quantity::toMilli((string) ($data['min_stock'] ?? $part->min_stock ?? '0'))),
+        ]);
+        $part->save();
+    }
+
+    /**
+     * The part's codes become exactly the OEM code plus `$codes` (one row per normalised code; the OEM type wins a tie).
+     *
+     * @param  list<array{code: string, type: string}>  $codes
+     */
+    private function syncCodes(Part $part, ?string $oem, array $codes): void
+    {
+        $wanted = [];
+        $fields = [];
+        if ($oem !== null && Text::code($oem) !== '') {
+            $wanted[Text::code($oem)] = ['code' => Text::clean($oem), 'type' => 'oem'];
+            $fields[Text::code($oem)] = 'oem_code';
+        }
+        foreach (array_values($codes) as $i => $code) {
+            $norm = Text::code((string) $code['code']);
+            if ($norm !== '' && ! isset($wanted[$norm])) {
+                $wanted[$norm] = ['code' => Text::clean((string) $code['code']), 'type' => $code['type']];
+                $fields[$norm] = "codes.{$i}.code";
+            }
+        }
+
+        foreach ($wanted as $norm => $code) {
+            $holder = self::holder($norm, $part->brand, $part->id);
+            if ($holder !== null) {
+                throw Refusal::on($fields[$norm], 'code_taken', [
+                    'code' => $code['code'], 'part' => $holder->name_hy, 'brand' => $holder->brand ?? __('app.warehouse.no_brand'),
+                ]);
+            }
+        }
+
+        $part->codes()->whereNotIn('code_norm', array_keys($wanted))->delete();
+        foreach ($wanted as $norm => $code) {
+            PartCode::query()->updateOrCreate(['part_id' => $part->id, 'code_norm' => (string) $norm], $code);
+        }
+    }
+}

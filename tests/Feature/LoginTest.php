@@ -46,7 +46,7 @@ final class LoginTest extends TestCase
             ->where('auth.user.email', DatabaseSeeder::ADMIN_EMAIL)
             ->where('auth.user.name', 'Սոս Հարությունյան')
             ->where('auth.user.roles', [['key' => 'admin', 'name_hy' => 'Ադմինիստրատոր']])
-            ->where('auth.user.permissions', ['clients.view', 'home.view', 'orders.view', 'service.view', 'ui.view', 'warehouse.view']));
+            ->where('auth.user.permissions', collect(config('permissions'))->keys()->sort()->values()->all()));
     }
 
     public function test_without_an_intended_page_the_login_lands_on_home(): void

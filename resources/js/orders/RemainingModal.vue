@@ -50,7 +50,7 @@ const phone = useMedia(PHONE)
         <div v-for="l in lines" :key="l.id" class="list-group-item">
           <div class="fw-medium lh-sm">{{ partName(l.part) }}</div>
           <div class="font-monospace small">{{ l.part.oem_code }}</div>
-          <div class="d-grid tb-num mt-2" style="grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <div class="d-grid gap-2 tb-num mt-2" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
             <div><div class="text-secondary small">{{ t('orders.show.ordered') }}</div>{{ fmtQty(l.ordered) }}</div>
             <div><div class="text-secondary small">{{ t('orders.rem.colInInv') }}</div><span class="text-green fw-bold">{{ fmtQty(l.confirmed) }}</span></div>
             <div><div class="text-secondary small">{{ t('orders.show.remaining') }}</div><span class="fw-bold">{{ fmtQty(l.remaining) }}</span></div>

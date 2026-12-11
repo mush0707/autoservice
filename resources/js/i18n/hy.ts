@@ -7,6 +7,7 @@ export default {
     service: 'Տեխսպասարկում',
     clients: 'Հաճախորդներ',
     menu: 'Ընտրացանկ',
+    backTo: 'Հետ՝ {label}',
   },
   account: {
     menu: 'Հաշվի ընտրացանկ',

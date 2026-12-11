@@ -9,6 +9,7 @@ const en: typeof hy = {
     service: 'Service',
     clients: 'Clients',
     menu: 'Menu',
+    backTo: 'Back to {label}',
   },
   account: {
     menu: 'Account menu',

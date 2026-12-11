@@ -291,7 +291,7 @@ function loadTree() {
           </TEmptyState>
         </div>
         <template v-else>
-          <div class="card mb-0">
+          <div class="card mb-0 tb-bar-panel">
             <div class="card-body py-3 d-flex flex-column gap-2">
               <div class="d-flex flex-wrap gap-2 align-items-start">
                 <div class="flex-fill min-w-0">
@@ -416,11 +416,11 @@ function loadTree() {
                     <div class="tb-num text-secondary small mt-1">{{ row.price }}</div>
                   </div>
                 </div>
-                <div v-if="row.uns" class="mt-2 d-flex gap-2 align-items-center" style="padding-inline-start: 52px">
+                <div v-if="row.uns" class="mt-2 d-flex gap-2 align-items-center tb-under-avatar">
                   <TBadge tone="orange">{{ row.uns }}</TBadge>
                   <TButton v-if="can('warehouse.stock.move')" class="ms-auto" @click.stop="putUnplaced(row)">{{ t('wh.unsorted.put') }}</TButton>
                 </div>
-                <div v-if="row.is_archived && can('warehouse.parts.manage')" class="mt-2" style="padding-inline-start: 52px">
+                <div v-if="row.is_archived && can('warehouse.parts.manage')" class="mt-2 tb-under-avatar">
                   <TButton size="sm" :icon="IconArchiveOff" :loading="unarchiving === row.id" @click.stop="unarchive(row)">{{ t('wh.parts.unarchive') }}</TButton>
                 </div>
               </template>

@@ -184,7 +184,7 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
     <div class="container-xl">
       <div class="d-flex flex-wrap align-items-end gap-3">
         <div class="flex-fill min-w-0" style="flex-basis: 260px">
-          <ol class="breadcrumb breadcrumb-arrows mb-1" aria-label="breadcrumb">
+          <ol class="breadcrumb breadcrumb-arrows tb-crumbs mb-1" aria-label="breadcrumb">
             <li class="breadcrumb-item"><Link href="/">{{ t('nav.home') }}</Link></li>
             <li class="breadcrumb-item"><Link :href="listUrl">{{ t('wh.title') }}</Link></li>
             <li class="breadcrumb-item"><Link :href="listUrl">{{ t('wh.tabs.parts') }}</Link></li>
@@ -226,7 +226,7 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
                 <TBadge v-if="fresh === p.id" tone="green">{{ t('wh.newBadge') }}</TBadge>
                 <div class="tb-num fw-bold text-nowrap">{{ qty(p.quantity, part.unit) }}</div>
               </div>
-              <div class="d-flex gap-2 mt-2" style="padding-inline-start: 40px">
+              <div class="d-flex gap-2 mt-2 tb-under-avatar-sm">
                 <TButton v-if="can('warehouse.stock.adjust')" size="sm" @click="change(p)">{{ t('wh.part.change') }}</TButton>
                 <TButton v-if="can('warehouse.stock.move')" size="sm" @click="move(p)">{{ t('wh.part.move') }}</TButton>
               </div>

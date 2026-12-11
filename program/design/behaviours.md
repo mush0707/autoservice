@@ -50,6 +50,23 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | `--scale-modal` | 0.98 | 1 | a modal's entry and exit |
 | tints | hover 4% · press 8% (body colour); row hover 5% · row press 14% · selected 10% (primary); success 14% | same | theme-relative mixes, never a fixed black overlay (B-HOVER-2) |
 
+**Spacing and the gutter** *(added AS-012, § 18)*. Defined once in `resources/css/app.css` (`:root`); the same test keeps
+this table and the CSS in step and fails on a padding, margin, gap or inset off the scale in `app.css` or in any `.vue`
+file's `style` (B-LAYOUT-9). Tabler's spacing utilities stand on the same scale: `1` = 4, `2` = 8, `3` = 16, `4` = 24,
+`5` = 32 px (`-6` and up never).
+
+| Token | Value | Used for |
+|---|---|---|
+| `--space-1` | 4px | an icon beside its text, a badge's air, a popover's distance from its trigger |
+| `--space-2` | 8px | the gap of touch controls (B-BASE-3), a toolbar's gap, a tight row's padding |
+| `--space-3` | 12px | a row's own padding (its tint's growth past the edge line, B-LAYOUT-2), a field group's gap |
+| `--space-4` | 16px | a popover's inset (B-LAYOUT-4), a sheet's and a window's inset, the gap between cards |
+| `--space-5` | 20px | a large empty area's inset |
+| `--space-6` | 24px | a block's distance from the page's edge where it floats (a toast) |
+| `--space-7` | 32px | a section's distance |
+| `--space-8` | 40px | an indent under an avatar or a section icon |
+| `--page-gutter` | 16px phone and tablet (< 1100 px) · 24px desktop (≥ 1100 px) | the one edge line of every width (B-LAYOUT-1) |
+
 ## 1. Never — the limits a page author is most likely to break
 
 | Id | Never |
@@ -171,7 +188,7 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | B-PAGE-3 | On a new page the focus goes to its main region; back on a list, to the row the person came from where it still exists. | — | = | the keyboard keeps its place | — |
 | B-PAGE-4 | The search, the filters, the sort, the page and a content tab live in the URL; a window's state does not. | `useListQuery` | = | Back, reload, a shared link | one state, one URL |
 | B-PAGE-5 | A list's state belongs to its history entry, never to a global store shared by lists. | — | = | two lists never fight | — |
-| B-PAGE-6 | The content takes the width it is given; one column on a phone. | page padding 24 / 20 / 16 px | desktop wide · tablet narrower · phone one column | PX-07: no empty space | no horizontal page scroll at 390 px |
+| B-PAGE-6 | The content takes the width it is given; one column on a phone; its edges stand on the page gutter (B-LAYOUT-1). *(amended AS-012)* | `--page-gutter` 24 / 16 / 16 px | desktop wide · tablet narrower · phone one column | PX-07: no empty space | no horizontal page scroll at 390 px |
 | B-PAGE-7 | A new page's content region (its header with it, as one group) fades in and rises 4 px; the sidebar, the top bar and the background stay still. | `--motion-base`, `--ease-enter`, 4 px | = | arrival without movement of the frame | the shell never moves |
 | B-PAGE-8 | The same page reloaded in part (a filter, a list page, a save) and a move through the history (Back / Forward) never replay the entrance. | — | = | B-MOTION-23 | keyed by the page component only |
 | B-HEADER-1 | The header: the breadcrumb or back, the title, an optional line, the main action. | — | = | the same place on every page | — |
@@ -692,10 +709,32 @@ B-STOCK-7, -9 (the stepper) and B-STOCK-24 (no place); what the generic blocks l
 | `TToastHost`, `useToasts` | B-TOAST-1…9 |
 | `TSkeleton`, `TEmptyState`, `TErrorState` | B-STATE-4, -5, -10, -11 |
 | `TButton`, `TIconButton` | B-BUTTON-1…7, B-ICON-1…3 |
-| `AppLayout` | B-PAGE-7, -8, B-NAV-1…6 |
+| `AppLayout`, `AccountMenu`, `PageHeader` | B-PAGE-7, -8, B-NAV-1…6; the shell's edge line, bars and popover (B-LAYOUT-1, -2, -4…8, -10, -11) *(AS-012)* |
+| `app.css`'s `--space-1…8`, `--page-gutter`; `fit.ts` — `popoverRoom`; `crumbs.ts` — `backCrumb`; the panel class `tb-bar-panel` *(added AS-012)* | B-LAYOUT-1, -3, -6, -9, -11, -12 |
 | The warehouse's windows (`resources/js/warehouse/`, built from the kit) | `EntryModal` — B-STOCK-1, -2, -4, -5, -7, -9, -12…15, -17…23, B-AUTO-11, -12, B-PICKER-*; `PriceModal` — B-PRICE-1…8; `CodeModal` — B-CODE-1…8 (`codes.ts` its logic); `QtyModal` — B-STOCK-10, -11, -16; `MoveModal` — B-STOCK-8, -10, -12, -24 *(added AS-006; AS-007: the code; AS-009: from no place)* |
 | `TSteps`, `TFileDrop`, `TTooltip`; `TButton variant="attention"`; `TBadge tone="cyan"`; a filter option's `tone`; `TAutocomplete`'s `item` slot *(added AS-009)* | B-ORDER-3, B-INVOICE-9 (the steps line); B-FILE-1…6; B-HOVER-4, B-ORDER-6 (the tooltip); B-REMAIN-1; B-ORDER-1; B-FILTER-35; B-AUTO-13 |
 | The orders' section (`resources/js/orders/`, built from the kit; `logic.ts` its logic) *(added AS-009)* | `ImportModal` — B-INVOICE-1…5, -10; `ActivateModal` — B-ORDER-4; `CancelModal` — B-ORDER-5; `RemainingModal` — B-REMAIN-3; `RemainingAllModal` — B-REMAIN-4…7; `RemainingButton` — B-REMAIN-1, -2; `SuppliersModal` — O11 (B-MODAL-10, -11); `StatusBadge` — B-ORDER-1; the pages `Orders/{Index,Form,Show,Invoice}` — B-ORDER-2, -3, -6…8, B-INVOICE-6…9 |
 | **The page's own job** | its route, its props, its data states; naming the objects in confirms (B-CONFIRM-2); `flash` / `motionKeys` after a confirmed change; `dirty` on its windows; `useUnsavedGuard` on its forms (and `release()` after a save); dependent filters (B-FILTER-14); bringing the list's top into view after a filter, a sheet's apply or a page change (B-FILTER-25, -31, B-PAG-3); the focus on a new page and back on its row (B-PAGE-3, B-ROW-6); the bulk bar (B-BULK-*); the sections' blocks (§ 15) built from the kit |
 
 The `/ui` page shows each of these live with its rule ids beside it; no page links to it — it is opened by its address (D-AS-2).
+
+## 18. Layout — B-LAYOUT *(added AS-012)*
+
+Where a block stands and how far apart: the layout audit of 2026-12-12 (`program/design/audits/layout-2026-12-12.md`,
+L1–L11, laws 1–11; D-AS-19) made law. Design rule G-UX-25 (`trennity/design/rules.md`) is its one-line form. The values are
+§ 0's spacing tokens only.
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-LAYOUT-1 | **One edge line.** Each width has one page gutter; the top bar's first and last controls, the page header, the page body, the footer, the sidebar's brand and items and the phone / tablet menu's content all start and end on it. Only a tint box or a divider reaches past it, and only out to the screen's (or the sidebar's) edge. | `--page-gutter` 16 / 24 px | phone and tablet 16 · desktop 24; the sidebar keeps its own line at the same gutter | header, body and menu read as one column | never two start lines in one column |
+| B-LAYOUT-2 | **Content on the line, tint outside it.** A row with a hover or active tint (a nav item, a menu item, a list row) puts its icon or first text on the edge line; its tint box grows outward by the row's own padding (a negative margin of the same size). | padding = negative margin = `--space-3` | = | the text never jumps between a tinted and a plain row | the tint never pushes the content off the line |
+| B-LAYOUT-3 | **One inset per surface.** A block inside a block does not add its own inset again: a field in a panel sits at the panel's inset; a card inside a panel drops its border and padding (PX-18). A panel that only holds a list's bar (its search, filters, a segmented choice) is flat on a phone (`tb-bar-panel`): its controls stand on the edge line. At most two surfaces deep. | — | the bar's panel: a card from 600 px, flat below | the search never starts 30 px in on a 390 px screen | never two insets in a row |
+| B-LAYOUT-4 | **One inset per popover.** Every row of a dropdown, menu or popover shares one horizontal inset: its header, its sections, its items, its CTA. | `--space-4` 16 px | = | one popover, one left line | never a row at 12 beside rows at 16 |
+| B-LAYOUT-5 | **A popover lines up with its trigger:** end to end (or start to start), never offset. | 0 px | = | it reads as the trigger's own | never a few pixels off |
+| B-LAYOUT-6 | **A popover never clips.** Its height is at most the viewport below its top, less the gutter; a taller content scrolls inside a body with a visible edge, and its last action (the account menu's «Ելք») stays as a sticky foot (`popoverRoom`). | ≤ viewport − top − `--page-gutter` | = | the way out is never hidden | never a fixed max height that cuts the last row |
+| B-LAYOUT-7 | **One control height per bar.** Every control of a bar (the top bar, a toolbar, a window's foot) has one height; an icon button is square; the brand's link takes the same height. | touch 46 px (B-BASE-2, so a press keeps 44) · fine pointer 40 px | = | a bar reads as one line | never three heights in one bar |
+| B-LAYOUT-8 | **The same block at every width.** A block keeps its parts across breakpoints (a nav item keeps its icon); only its arrangement changes. | — | = | the person recognises it | never a part dropped at one width |
+| B-LAYOUT-9 | **A spacing scale.** Padding, margin, gap and an inset take only § 0's `--space-1…8`, `--page-gutter`, Tabler's spacing utilities 0–5 and Tabler's own variables; a `calc()` of them where a text lines up under an icon; a 1–2 px hairline (a border's compensation) is not spacing. No inline `px` spacing in a `.vue` file. `law.test.ts` fails on a value off the scale in `app.css` or a `.vue` file's `style`. | 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 px | = | near values never drift (5 / 6, 10 / 12, 20 / 22 / 24) | never another value |
+| B-LAYOUT-10 | **Symmetric bars.** The first and last controls of a bar stand the same distance from their edges (the gutter), and a centred brand is centred on the screen, not between unequal neighbours. | `--page-gutter` | tablet · phone (the top bar) | the bar is balanced | never a brand pushed off centre by a wider neighbour |
+| B-LAYOUT-11 | **A breadcrumb never wraps.** It is one line; when even the header's whole row is too short for it, it shows only its parent as a back link («‹ Պահեստ», `backCrumb`). The page header's actions wrap under the title before they squeeze the title's column (the title's column takes its content's width first). | — | = | a path split from its separator reads as two things | never a crumb on two lines; never a title column squeezed by buttons |
+| B-LAYOUT-12 | **A text under an avatar or an icon lines up with the text beside it:** its indent is the avatar's size plus the row's gap, written as a `calc()` of the tokens (`tb-under-avatar`, `tb-under-avatar-sm`, a section's kinds). | 40 + 16 · 32 + 8 px | = | one text column per row | never a hand-measured 52 px |

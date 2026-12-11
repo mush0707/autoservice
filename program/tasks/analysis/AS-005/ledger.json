@@ -9,12 +9,12 @@
     {
       "id": null,
       "scope": null,
-      "status": "stopped"
+      "status": "done"
     }
   ],
   "version": "backlog",
-  "status": "stopped",
-  "state_note": "stopped by the owner (D-AS-5): ChatGPT waits for his answers to the open questions of program/analysis/orders/README.md; one round was already sent and is set aside",
+  "status": "done",
+  "state_note": "done 2026-12-11, ready to land (dry run clean): the gallery of 12 found screens, recommended Cin7 Core + Zoho Inventory, ChatGPT asked on D-AS-6 (one round); for the owner's pick",
   "apps": [
     "app"
   ],
@@ -22,30 +22,40 @@
     "orders"
   ],
   "complexity": 2,
-  "report": null,
+  "report": "tasks/analysis/AS-005/report.md",
   "source": null,
   "needs": [],
   "decisions": [
     "D-AS-4",
-    "D-AS-5"
+    "D-AS-5",
+    "D-AS-6"
   ],
   "backlog": {
     "opened": [],
     "closed": []
   },
-  "deviations": [],
+  "deviations": [
+    "no designer's work (Contra refuses a script; Dribbble / Behance nothing, TR-692)",
+    "Dynamics 365: slides only, no public screen",
+    "signed help-centre pictures (Katana, Tekmetric Intercom, Linnworks) not used; Linnworks left out",
+    "the agents' Chrome (CDP 9233) started by this chat and left open",
+    "the page's <title> «Պատվերների դիզայնի օրինակներ» (a name), the heading keeps the dash"
+  ],
   "review": null,
   "product": {
-    "done": [],
-    "planned": [
-      "a gallery of real order / receiving screens to pick the orders page's look from"
-    ]
+    "done": [
+      "the owner can open a gallery of 12 real order / invoice / receiving / backorder screens, see the flow of scenario 1 as D-AS-6 fixed it, the two recommended and ChatGPT's advice, and pick one (kept in the link)"
+    ],
+    "planned": []
   },
   "engineering": {
-    "done": [],
-    "planned": [
-      "program/analysis/orders/gallery/ and a private artifact"
-    ]
+    "done": [
+      "program/analysis/orders/gallery/ (build.py, src/, index.html; build.py --check OK)",
+      "the private artifact https://claude.ai/artifact/GYzuaFb6VNiL2VMWCy9CXj",
+      "phase 2's row in program/analysis/orders/README.md; program/analysis/README.md's line",
+      "checked at 1440 / 390 in Chrome: 26 of 26 pictures, no sideways scroll, the link's choice written and read"
+    ],
+    "planned": []
   },
-  "updated_at": "2026-12-11 14:20 +04:00"
+  "updated_at": "2026-12-11 16:10 +04:00"
 }

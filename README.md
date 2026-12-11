@@ -28,6 +28,7 @@ php artisan migrate --seed         # the access tables, the account sos.harutyun
                                    # places (rows A, B; racks 01–03; cells 01–06) and the parts library's sections, kinds, cars
 php artisan as:import-parts        # TR-693's parts / materials / accessories: a dry run with its report…
 php artisan as:import-parts --apply   # …then the import (idempotent; the folder: WAREHOUSE_IMPORT_DIR or config/warehouse.php)
+php artisan as:check-whole         # reads only: no quantity in «հատ» / «հավաքածու» holds a fraction (D-AS-16); fails if one does
 npm install && npm run build       # or `npm run dev` beside the server for hot reload
 php artisan serve                  # http://127.0.0.1:8000 → the login → the shell; the kit at /ui, by its address only (D-AS-2)
 ```
@@ -58,7 +59,7 @@ app/Orders/                  the orders' rules (AS-008): OrderService (the order
                              RemainingService (O9, O10), Invoice/ (InvoiceReader — the DPL's shape by PhpSpreadsheet,
                              InvoiceMatcher, InvoiceService — preview, save, customs, received); Refusal
 app/Http/Controllers/Orders/ the orders' pages and actions (back with `flash`); Requests/Orders their forms
-app/Console/Commands/        as:import-parts
+app/Console/Commands/        as:import-parts, as:check-whole
 config/permissions.php       every permission key a route names
 routes/web.php               every page; the login is the only route without a permission
 config/warehouse.php         the import's folder (WAREHOUSE_IMPORT_DIR)
@@ -112,9 +113,13 @@ any code — an old main code too, said by `old_code` —, with the sale price a
 
 The rules: a row, a rack or a cell is switched off, never deleted, and not while stock lies there (the reason counts the
 cells and positions); a code change that would relabel stock is refused; a code is unique among the parts of one brand
-(the refusal names the holder); a part is archived, and deleted only while it lies nowhere; quantities are thousandths
-in integers (`App\Warehouse\Quantity`), never below zero, every change in one transaction; a description is the same
-place whatever its case or spaces.
+(the refusal names the holder); a part is archived, and deleted only while it lies nowhere and no order or invoice names
+it (the refusal names them — B-PARTS-12); quantities are thousandths in integers (`App\Warehouse\Quantity`), never below
+zero, every change in one transaction; **a part in «հատ» or «հավաքածու» (`Part::WHOLE_UNITS`) takes whole numbers only**
+— the entry, the change, the move, the minimum, an order's line, the remaining's new quantity, the damaged, each refused
+on its field by `Quantity::refuseFraction` (D-AS-16, B-STOCK-25); «լ», «կգ», «մ» keep three decimals; a part becomes a
+whole unit only while none of its quantities holds a fraction (B-PARTFORM-8); a description is the same place whatever
+its case or spaces.
 
 ### The entry and the sale price (AS-006, D-AS-3)
 
@@ -180,7 +185,8 @@ row by its names (`SUPPLIED PARTS NO`, `DESCRIPTION`, `QTY`, `… UNIT PRICE (XX
 `PACKAGE NO`, `REMARK` when there), case and spaces ignored, the sheet `PL` skipped, the totals row skipped; money in the
 currency's minor units (a price with more decimals than the currency has is refused, never rounded). A row's order is
 the `active` order whose supplier number equals its `ORDER NO` (letters and digits, any case); its line is found by a
-current code of the line's part, then by an old main code; a row that does not fit is kept, ignored and counted nowhere.
+current code of the line's part, then by an old main code; a row that does not fit — or whose quantity has a fraction
+while its part is in «հատ» / «հավաքածու» (B-INVOICE-11) — is kept, ignored with its reason and counted nowhere.
 `PUT /orders/invoices/{invoice}/customs` and `/received` (`damaged[<row id>]`) step the invoice and all its orders;
 «received» puts each row's good quantity into the warehouse with **no place** and the damaged into `damaged_items`, in one
 transaction.

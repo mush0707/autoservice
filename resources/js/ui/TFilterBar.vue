@@ -328,7 +328,7 @@ defineExpose({ openSheet, apply, clearAll, draft, typed, searchNow })
         <div v-if="sheetOpen" class="tb-layer">
           <div class="offcanvas-backdrop show" />
           <div ref="sheetPanel" class="tb-sheet" role="dialog" aria-modal="true" :aria-labelledby="`${uid}-sheet`" tabindex="-1">
-            <div class="tb-sheet-head">
+            <div class="tb-sheet-head tb-win-head">
               <h2 :id="`${uid}-sheet`" class="m-0 h3">{{ t('ui.filter.title') }}</h2>
               <button v-press type="button" class="btn btn-icon btn-quiet" :aria-label="t('ui.close')" :title="t('ui.close')" @click="sheetOpen = false">
                 <IconX :size="18" />

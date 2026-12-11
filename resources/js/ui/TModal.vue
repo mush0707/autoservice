@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * Tabler's modal under the law (B-MODAL-*). A small window opens in the centre at every width, above every bar
- * (G-UX-19); the close is a bordered button (G-UX-16). It fades in and grows from 0.98 with its backdrop at once
- * (--motion-slow, out in --motion-fast; none under reduced motion — B-MODAL-12). Escape closes only it when it is
- * the uppermost layer; Tab stays inside; focus returns to the opener (B-BASE-9, -10). A window never opens another
- * window: only a confirm may stand above it (B-MODAL-10) — `layer="confirm"`.
+ * (G-UX-19); the close is a bordered button (G-UX-16) at the right end of the head (B-MODAL-15, G-UX-24). It fades
+ * in and grows from 0.98 with its backdrop at once (--motion-slow, out in --motion-fast; none under reduced motion —
+ * B-MODAL-12). Escape closes only it when it is the uppermost layer; Tab stays inside; focus returns to the opener
+ * (B-BASE-9, -10). A window never opens another window: only a confirm may stand above it (B-MODAL-10) —
+ * `layer="confirm"`.
  * `dirty`: every way of closing it (✕, Escape, «Չեղարկել» through the footer's `close`) asks the unsaved-changes
  * guard first (B-GUARD-2). `closeOnOutside` false for a form or a confirm (B-MODAL-7).
  */
@@ -74,12 +75,13 @@ defineExpose({ requestClose })
           >
             <div class="modal-content">
               <div v-if="status" class="modal-status" :class="`bg-${status}`" />
-              <div class="modal-header">
-                <h5 :id="`${uid}-title`" class="modal-title">{{ title }}</h5>
+              <!-- B-MODAL-15: the title at the start, the ✕ at the end, the title cut before it pushes the ✕ -->
+              <div class="modal-header tb-win-head">
+                <h5 :id="`${uid}-title`" class="modal-title" :title="title">{{ title }}</h5>
                 <button
                   v-press
                   type="button"
-                  class="btn btn-icon btn-sm btn-quiet ms-auto tb-hit"
+                  class="btn btn-icon btn-sm btn-quiet tb-hit"
                   :aria-label="t('ui.close')"
                   :title="t('ui.close')"
                   :disabled="persistent"

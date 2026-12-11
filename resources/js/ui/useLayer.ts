@@ -1,5 +1,5 @@
 import { nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
-import { popLayer, pushLayer, type LayerKind } from './layers'
+import { isTopLayer, popLayer, pushLayer, type LayerKind } from './layers'
 
 /** A coarse pointer (a tablet, a phone): a window does not focus a text field on open, so no keyboard jumps up (B-FORM-3). */
 function coarse(): boolean {
@@ -40,4 +40,6 @@ export function useLayer(
     if (id) popLayer(id, { restoreFocus: false })
     id = 0
   })
+  /** Is this window the uppermost layer now (an outside press is its own only then — B-LAYER-3)? */
+  return { isTop: () => !!id && isTopLayer(id) }
 }

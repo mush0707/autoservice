@@ -1,15 +1,19 @@
 <script setup lang="ts">
 /** Tabler's tabs (B-TABS-*); ← → / Home / End move between tabs. The panel is the default slot: its new content fades
- *  in 4 px (--motion-base), the old one leaves at once — never a slide between tabs (B-TABS-6). A tab presses with a tint. */
-import { nextTick, ref, useId } from 'vue'
+ *  in 4 px (--motion-base, never remounted), the old one leaves at once — never a slide between tabs (B-TABS-6). A tab presses with a tint. */
+import { nextTick, ref, useId, watch } from 'vue'
 import { moveChoice } from './logic/segmented'
 import { vPress } from './press'
+import { arrive } from './motion'
 
 export interface TabItem { key: string; label: string; count?: number; disabled?: boolean }
 const props = defineProps<{ tabs: TabItem[]; label: string }>()
 const model = defineModel<string>({ required: true })
 const uid = useId()
 const list = ref<HTMLElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
+// B-TABS-6: the new content arrives (a fade, 4 px) without remounting what the page keeps mounted (B-TABS-4)
+watch(model, () => void nextTick(() => arrive(panel.value)))
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return
@@ -45,9 +49,7 @@ function onKey(e: KeyboardEvent) {
       </li>
     </ul>
     <div :id="`${uid}-panel`" role="tabpanel" :aria-labelledby="`${uid}-tab-${model}`" class="pt-3">
-      <Transition name="tb-swap" mode="out-in">
-        <div :key="model"><slot :active="model" /></div>
-      </Transition>
+      <div ref="panel"><slot :active="model" /></div>
     </div>
   </div>
 </template>

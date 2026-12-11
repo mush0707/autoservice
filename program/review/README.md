@@ -64,6 +64,12 @@ Look for, most important first:
     the destructive button; a toast as the only place of an error.
   - *States, keyboard, HTML* (B-STATE, B-KEY, B-HTML-*): a skeleton without its delay; an error drawn as empty; a
     composite control without its arrow keys.
+  - *Learnt in AS-001's review:* a navigation wait whose element is not held as chosen (`holdChosen`); a popover that
+    does not close when the focus leaves it, or a Tab trap that follows a popover instead of its window; a list query
+    built from the URL while a visit is on its way (`useListQuery`'s pending state) or that drops the page's other
+    parameters; rows animated by a server answer instead of the page's `motionKeys`; a focus target chosen after a
+    `<TransitionGroup>` change (a leaving node is still in the DOM); a script wait (`setTimeout`) not from `motion.ts`;
+    a slot remounted by a `:key` only to replay an animation.
   - *The warehouse's blocks* (B-PLACES, B-PARTS, B-PARTFORM, B-PICKER, B-STOCK, B-LOW, B-GENERATOR, B-IMPORT): the rules
     of the block the ticket builds.
 - **Texts:** a text not in both `resources/js/i18n/hy.ts` and `en.ts`, the same placeholders in both; an Armenian

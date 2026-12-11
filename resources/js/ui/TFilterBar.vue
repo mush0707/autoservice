@@ -23,7 +23,7 @@ import { vPress } from './press'
 import { useOutside } from './useOutside'
 import { useLayer } from './useLayer'
 import { PHONE, TABLET, useMedia } from './useMedia'
-import { MOTION, motionMs } from './motion'
+import { COUNT_DEBOUNCE, MOTION, SEARCH_DEBOUNCE, motionMs } from './motion'
 import {
   activeCount,
   anyActive,
@@ -94,7 +94,7 @@ function send() {
 }
 function onType() {
   if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = setTimeout(send, 300)
+  searchTimer = setTimeout(send, SEARCH_DEBOUNCE)
 }
 function searchNow() {
   send()
@@ -108,13 +108,16 @@ function clearSearch() {
 
 /* ── chips ── */
 const chipBox = ref<HTMLElement | null>(null)
+const chipKey = (c: Pick<Chip, 'key' | 'value'>) => `${c.key}:${c.value}`
 async function remove(chip: Chip, index: number) {
+  // B-FILTER-7: the focus goes to the next chip's ✕ (else the previous one), else the search — never lost; the target is
+  // chosen before the commit, by its key, so a chip still fading out is never it
+  const list = shownChips.value
+  const next = list[index + 1] ?? list[index - 1] ?? null
   commit(removeChip(props.filters, values.value, chip))
   await nextTick()
-  // B-FILTER-7: the focus goes to the next chip's ✕, else «Մաքրել», else the search — never lost
-  const xs = chipBox.value?.querySelectorAll<HTMLElement>('.tb-chip-x')
-  const next = xs?.[Math.min(index, xs.length - 1)] ?? searchInput.value
-  next?.focus()
+  const el = next ? chipBox.value?.querySelector<HTMLElement>(`[data-chip="${CSS.escape(chipKey(next))}"] .tb-chip-x`) : null
+  ;(el ?? searchInput.value)?.focus()
 }
 function clearAll() {
   commit(clearValues(props.filters))
@@ -130,8 +133,17 @@ const moreOn = computed(() => moreDefs.value.some((d) => isActive(d, values.valu
 watch(moreOpen, async (o) => {
   if (!o) return
   await nextTick()
-  moreRoot.value?.querySelector<HTMLElement>('.tb-pop [role=menuitemcheckbox], .tb-pop [role=menuitemradio]')?.focus()
+  // B-FILTER-13: the chosen option (or the first) takes the focus; ↑ ↓ move
+  const items = moreRoot.value?.querySelectorAll<HTMLElement>('.tb-pop .dropdown-item')
+  ;(moreRoot.value?.querySelector<HTMLElement>('.tb-pop [aria-checked=true]') ?? items?.[0])?.focus()
 })
+function onMoreKey(e: KeyboardEvent) {
+  if (!moreOpen.value || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return
+  e.preventDefault()
+  const items = [...(moreRoot.value?.querySelectorAll<HTMLElement>('.tb-pop .dropdown-item') ?? [])]
+  const i = items.indexOf(document.activeElement as HTMLElement)
+  items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
+}
 function pickMore(d: FilterDef, v: string) {
   const cur = valuesOf(d, values.value)
   const next = d.multiple ? toggleValue(cur, v, d.options.map((o) => o.value)) : cur[0] === v && !(d.default ?? []).includes(v) ? [] : [v]
@@ -171,10 +183,13 @@ watch(
   () => {
     if (countTimer) clearTimeout(countTimer)
     if (!sheetOpen.value || !props.count) {
+      tickets.take() // a late answer after the close is dropped
       counted.value = null
+      counting.value = false
       return
     }
     counting.value = true
+    counted.value = null // B-FILTER-21: «Կիրառել» and a spinner while counting, never a stale number
     const ticket = tickets.take()
     countTimer = setTimeout(async () => {
       try {
@@ -186,7 +201,7 @@ watch(
       } finally {
         if (tickets.isLatest(ticket)) counting.value = false
       }
-    }, 250)
+    }, COUNT_DEBOUNCE)
   },
   { deep: true },
 )
@@ -212,6 +227,7 @@ defineExpose({ openSheet, apply, clearAll, draft, typed, searchNow })
           :aria-label="searchPlaceholder ?? t('ui.search')"
           @input="onType"
           @keydown.enter.prevent="searchNow"
+          @keydown.esc.prevent
         />
         <Transition name="tb-chip">
           <button
@@ -238,7 +254,7 @@ defineExpose({ openSheet, apply, clearAll, draft, typed, searchNow })
           :model-value="isActive(d, values) ? valuesOf(d, values) : []"
           @update:model-value="setOne(d.key, $event)"
         />
-        <div v-if="moreDefs.length" ref="moreRoot" class="dropdown d-inline-block position-relative">
+        <div v-if="moreDefs.length" ref="moreRoot" class="dropdown d-inline-block position-relative" @keydown="onMoreKey">
           <button
             v-press
             type="button"
@@ -292,7 +308,7 @@ defineExpose({ openSheet, apply, clearAll, draft, typed, searchNow })
 
     <div v-if="chips.length" ref="chipBox" class="tb-chips" :aria-label="t('ui.filter.chosen')" role="group">
       <TransitionGroup name="tb-chip">
-        <span v-for="(c, i) in shownChips" :key="`${c.key}:${c.value}`" class="tb-chip">
+        <span v-for="(c, i) in shownChips" :key="chipKey(c)" class="tb-chip" :data-chip="chipKey(c)">
           <span class="text-secondary">{{ c.filter }}:</span>
           <span>{{ c.label }}</span>
           <button v-press type="button" class="tb-chip-x tb-hit" :aria-label="t('ui.filter.remove', { label: `${c.filter}: ${c.label}` })" @click="remove(c, i)">

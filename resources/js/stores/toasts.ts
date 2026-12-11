@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { TOAST_HOLD } from '@/ui/motion'
+import { TOAST_HOLD, TOAST_RESUME_MIN } from '@/ui/motion'
 import { addToast, type Toast, type ToastKind } from '@/ui/logic/toasts'
 
 export type { Toast, ToastKind }
@@ -49,7 +49,7 @@ export const useToasts = defineStore('toasts', () => {
   function resume(id: number) {
     const x = timers.get(id)
     if (!x || x.t) return
-    arm(id, Math.max(1000, x.left))
+    arm(id, Math.max(TOAST_RESUME_MIN, x.left))
   }
   return { items, show, dismiss, pause, resume }
 })

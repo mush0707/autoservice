@@ -75,7 +75,7 @@ describe('TDataTable', () => {
   })
 
   it('loading shows a skeleton; error shows the retry and emits it', async () => {
-    const w = mountKit(TDataTable, { props: { ...base, loading: true } })
+    const w = mountKit(TDataTable, { props: { ...base, rows: [], loading: true } })
     // B-STATE-4: the skeleton's lines come only after 200 ms — a fast load never flashes them
     expect(w.find('.tb-skeleton').exists()).toBe(true)
     expect(w.find('.tb-skeleton .placeholder').exists()).toBe(false)
@@ -86,6 +86,30 @@ describe('TDataTable', () => {
     await w.setProps({ loading: false, error: true })
     await w.findAll('button').find((b) => b.text().includes('Կրկին փորձել'))!.trigger('click')
     expect(w.emitted('retry')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('B-TABLE-9, B-STATE-6, -7: a refresh or a failed refresh keeps the rows, with a local sign', async () => {
+    const w = mountKit(TDataTable, { props: { ...base, loading: true } })
+    expect(names(w)).toHaveLength(4)
+    expect(w.find('.tb-skeleton').exists()).toBe(false)
+    expect(w.find('.tb-table-note').text()).toContain('Բեռնվում է')
+    await w.setProps({ loading: false, error: true })
+    expect(names(w)).toHaveLength(4)
+    await w.get('.tb-table-note button').trigger('click')
+    expect(w.emitted('retry')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('G-UX-13: the pressed row stays drawn as chosen until its page opens', async () => {
+    const w = mountKit(TDataTable, { props: { ...base, clickable: true } })
+    const tr = w.findAll('tbody tr')[0]!
+    await tr.trigger('click')
+    vi.advanceTimersByTime(149)
+    expect(tr.classes()).toContain('is-chosen')
+    expect(w.emitted('row-click')).toBeUndefined()
+    vi.advanceTimersByTime(1)
+    expect(w.emitted('row-click')).toHaveLength(1)
     w.unmount()
   })
 

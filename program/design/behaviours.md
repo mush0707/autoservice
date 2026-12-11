@@ -37,6 +37,7 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | `--delay-loading` | 200ms | 200ms | a skeleton or a spinner appears only after this wait |
 | `--hold-highlight` | 2000ms | 2000ms | a just-changed row stays lit, then fades over `--motion-settle` |
 | toast holds | success 4000ms · info 5000ms · warning / danger 8000ms | same | how long a toast stays (paused on hover / focus) |
+| script waits (`motion.ts`) | search 300ms · autocomplete 200ms · sheet count 250ms · toast resume ≥ 1000ms · «Պատճենված է» 1500ms | same | the debounces and holds that live in script (`SEARCH_DEBOUNCE`, `AUTOCOMPLETE_DEBOUNCE`, `COUNT_DEBOUNCE`, `TOAST_RESUME_MIN`, `COPIED_HOLD`) |
 | `--ease-standard` | cubic-bezier(0.2, 0, 0.2, 1) | — | a state change, a move in place |
 | `--ease-enter` | cubic-bezier(0.16, 1, 0.3, 1) | — | a surface arriving (decelerates) |
 | `--ease-exit` | cubic-bezier(0.4, 0, 1, 1) | — | a surface leaving (accelerates) |
@@ -71,7 +72,7 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
 |---|---|---|---|---|---|
 | B-BASE-1 | The widths are PX-23's, and only they. | desktop ≥ 1100 · tablet 600–1099 · phone < 600 px | at the low end of a range controls wrap, never shrink | one set of numbers for the whole project | no page invents a breakpoint |
-| B-BASE-2 | Touch targets: the hit area itself, not the drawn icon; a control drawn smaller gets an invisible extension (`.tb-hit`). | 44 × 44 min; frequent warehouse controls 48; a quantity stepper 56 | the extension applies on any coarse pointer, at any width | gloves, standing between racks | never under 44 on touch |
+| B-BASE-2 | Touch targets: the hit area itself, not the drawn icon; a control drawn smaller gets an invisible extension (`.tb-hit`). | 44 × 44 min — drawn 46 on touch (or a 46 px `.tb-hit`), so a press keeps 44; frequent warehouse controls 48; a quantity stepper 56 | the extension applies on any coarse pointer, at any width | gloves, standing between racks | never under 44 on touch |
 | B-BASE-3 | Independent touch controls keep a gap. | 8 px; 12 px between a stepper's buttons and its field | = | a glove presses two things | never under 8 px |
 | B-BASE-4 | Everything pressable is pressable-looking at rest (G-UX-03). | border, fill or tint | a ghost / text-only button never on a phone | the person never guesses | hover is never the only cue |
 | B-BASE-5 | A choice that opens a page shows its chosen state first, then the page opens (G-UX-13). | `--delay-navigation` 150 ms; 0 under reduced motion | = | the person sees what was pressed | no other action waits |
@@ -106,7 +107,7 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | B-MOTION-15 | Never animate height, max-height, width, margin, padding, grid tracks or top / left; the segmented pill's and a progress bar's width are the only width animations. | — | = | layout animation janks a tablet | a list's layout never moves |
 | B-MOTION-16 | Position moves by `transform`, appearance by `opacity`; nothing else animates but colours. | — | = | 60 fps on the storekeeper's tablet | no animated blur, filter or large shadow |
 | B-MOTION-17 | A transition names its properties. | — | = | `all` animates what nobody meant | never `transition: all` |
-| B-MOTION-18 | A press never moves a control away from the pointer and never shrinks its hit area. | scale on the surface, not the wrapper | = | a glove misses a moving target | never under 44 px while pressed |
+| B-MOTION-18 | A press never moves a control away from the pointer and never takes its hit area under 44 px: on touch a pressable is drawn ≥ 46 px (or carries a 46 px `.tb-hit`), so the 0.97 press keeps ≥ 44. | scale on the surface, not the wrapper | = | a glove misses a moving target | never under 44 px while pressed |
 | B-MOTION-19 | Focus moves, focus rings and `aria-` states never wait for an animation's end. | 0 ms | = | the keyboard is never late | no `transitionend`-gated focus |
 | B-MOTION-20 | A quick second change interrupts and retargets the running animation; animations never queue. | — | = | twenty stepper presses, one state | no queued motion |
 | B-MOTION-21 | Correctness never depends on `transitionend`: a zero-duration or interrupted transition completes too. | — | = | reduced motion and fast hands | no state set only in an animation callback |
@@ -171,8 +172,8 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | B-PAGE-4 | The search, the filters, the sort, the page and a content tab live in the URL; a window's state does not. | `useListQuery` | = | Back, reload, a shared link | one state, one URL |
 | B-PAGE-5 | A list's state belongs to its history entry, never to a global store shared by lists. | — | = | two lists never fight | — |
 | B-PAGE-6 | The content takes the width it is given; one column on a phone. | page padding 24 / 20 / 16 px | desktop wide · tablet narrower · phone one column | PX-07: no empty space | no horizontal page scroll at 390 px |
-| B-PAGE-7 | A new page's content region fades in and rises 4 px; the sidebar, the top bar and the background stay still. | `--motion-base`, `--ease-enter`, 4 px | = | arrival without movement of the frame | the shell never moves |
-| B-PAGE-8 | The same page reloaded in part (a filter, a list page, a save) never replays its entrance. | — | = | B-MOTION-23 | keyed by the page component only |
+| B-PAGE-7 | A new page's content region (its header with it, as one group) fades in and rises 4 px; the sidebar, the top bar and the background stay still. | `--motion-base`, `--ease-enter`, 4 px | = | arrival without movement of the frame | the shell never moves |
+| B-PAGE-8 | The same page reloaded in part (a filter, a list page, a save) and a move through the history (Back / Forward) never replay the entrance. | — | = | B-MOTION-23 | keyed by the page component only |
 | B-HEADER-1 | The header: the breadcrumb or back, the title, an optional line, the main action. | — | = | the same place on every page | — |
 | B-HEADER-2 | At most one main and two secondary actions in view; the rest in a bordered «⋯» menu. | 1 + 2 | = | calm | the main action is never hidden in a menu |
 | B-HEADER-3 | The title and the actions share a row on a desktop; they wrap on a tablet; on a phone the main action takes its own full-width row when its label does not fit. | — | as said | B-BASE-7 | the title is never truncated to keep one line |
@@ -262,9 +263,9 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | B-ROW-4 | A checkbox, the «⋯» and any other control inside a row stop the row's press (G-UX-08). | — | = | one press, one action | never both |
 | B-ROW-5 | Selecting text in a row does not open it. | — | web | codes are copied | — |
 | B-ROW-6 | Returning from a record restores the list's filters, page, scroll and the row's focus. | — | = | the person continues | — |
-| B-ROW-7 | A row the person created fades in, then lights up (B-FEEDBACK-1). | `--motion-base` | = | where it landed | — |
-| B-ROW-8 | A row the person removed fades out; the others close the gap at once. | `--motion-fast` | = | the removal is seen | no animated reflow |
-| B-ROW-9 | Rows appearing or disappearing through a search, a filter, a sort or a page change are replaced at once. | 0 ms | = | the result, not a show | never an animated re-order |
+| B-ROW-7 | A row the person created fades in, then lights up (B-FEEDBACK-1); the page names it (`motionKeys`, `flash`). | `--motion-base` | = | where it landed | — |
+| B-ROW-8 | A row the person removed fades out (the page names it in `motionKeys`); the others close the gap at once. | `--motion-fast` | = | the removal is seen | no animated reflow |
+| B-ROW-9 | Rows appearing or disappearing through a search, a filter, a sort, a page change or any server answer are replaced at once. | 0 ms | = | the result, not a show | never an animated re-order |
 | B-ROWACT-1 | One frequent action stands inline; two or more secondary ones go into a bordered «⋯» menu. | — | = | the stock change is one press away | — |
 | B-ROWACT-2 | In the warehouse the frequent row action is the stock change; edit, archive, history are secondary. | — | = | the storekeeper's job | — |
 | B-ROWACT-3 | At most two visible action controls per row; a phone row has one «⋯». | 2 / 1 | desktop · tablet 2 · phone 1 | calm rows | — |
@@ -273,7 +274,7 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | B-ROWACT-6 | On open the focus goes to the first enabled item; ↑ ↓ move; Enter picks; Escape closes. | — | = | the keyboard path | — |
 | B-ROWACT-7 | A pick closes the menu before its window opens. | — | = | B-MODAL-12 | never a menu behind a window |
 | B-ROWACT-8 | The menu closes on an outside press, Escape, a route change or a pick. | — | = | — | — |
-| B-ROWACT-9 | No action exists only on hover or a long press. | — | = | touch | never |
+| B-ROWACT-9 | No action exists only on hover or a long press (G-UX-21's drag to reorder is not an action: it keeps its keyboard way). | — | = | touch | never |
 | B-ROWACT-10 | The menu drops 4 px with a fade; it leaves the same way. | `--motion-fast`, 4 px | = | B-MOTION-5 | — |
 | B-PAG-1 | Pages, not infinite scroll, for the warehouse's working lists. | desktop 50 (25 / 50 / 100) · tablet 25 · phone 20 per page | as said | an exact place in a long list | no infinite scroll in the parts table |
 | B-PAG-2 | A desktop shows «1–20՝ 57-ից», the pages (first, last, current ± 1) and the arrows; a phone «Նախորդ · 3 / 12 · Հաջորդ». | — | desktop · phone | — | — |
@@ -396,7 +397,7 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 
 | Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
 |---|---|---|---|---|---|
-| B-LAYER-1 | The order from the page up: the page, a popover, a side panel / sheet, a modal, a confirm, the toasts; a window's layer is fixed over the viewport so it never drops under a bar while it moves. | z: page < 1045 sheet / panel < 1050 modal < 1070 confirm < 1090 toasts | = | G-UX-19 | — |
+| B-LAYER-1 | The order from the page up: the page, a window (a modal, a side panel or the sheet — one at a time), a confirm, the toasts; a popover sits inside the layer it opened in; a window's layer is fixed over the viewport so it never drops under a bar while it moves. | z: page < 1050 a window's layer < 1070 a confirm's layer < 1090 toasts | = | G-UX-19 | — |
 | B-LAYER-2 | Every layer is registered on the one overlay stack (`layers.ts`): Escape goes to the uppermost only, Tab stays in the uppermost window, the page's scroll is locked while a window is open. | — | = | B-BASE-9 | never a layer outside the stack |
 | B-LAYER-3 | A popover (a dropdown, a menu, an autocomplete list) closes on an outside press only when it is the uppermost layer; its focus goes back to its trigger only when it was inside it. | — | = | a press elsewhere is not stolen | — |
 | B-MODAL-1 | A small window (info, confirm, a short choice or form) opens in the centre at every width, above every bar (G-UX-19). | — | = | — | never a bottom sheet on a phone |
@@ -411,7 +412,7 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | B-MODAL-10 | A window never opens another window: the only layer above it is a confirm (destructive or the guard); a picker inside a window replaces the window's body. | 1 window + 1 confirm | = | one thing at a time | never a modal over a modal |
 | B-MODAL-11 | When its body is replaced the shell stays; its title, actions and focus change together; the new body fades in; the height changes at once. | `--motion-base` | = | B-MOTION-15 | — |
 | B-MODAL-12 | Enter: the window and its backdrop fade in together, the window grows from 0.98. Leave: the reverse, quicker. | in `--motion-slow` · out `--motion-fast` · `--scale-modal` | = | B-MOTION-5, -6 | — |
-| B-MODAL-13 | The trap, the scroll lock and the stack are on at once on open; on close the page stays protected until the window is gone. | — | = | B-MOTION-19 | — |
+| B-MODAL-13 | The trap, the scroll lock and the stack are on at once on open and released at once on close; the leaving window (≤ `--motion-fast`) still covers the page with its backdrop. | — | = | B-MOTION-19 | — |
 | B-MODAL-14 | A confirm over a window does not move, blur or scale the window under it; only its own backdrop and itself appear. | — | = | B-MOTION-10 | — |
 | B-DRAWER-1 | A side panel for long context work (a long form, a record's history), never a preview between a row and its page. | — | = | PX-10 | never a preview panel |
 | B-DRAWER-2 | Width. | 480–560 px desktop (32 rem default) · ≤ 640 px tablet, leaving ≥ 72 px of the page · full screen on a phone | as said | — | — |
@@ -420,7 +421,7 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | B-DRAWER-5 | A clean panel closes on an outside press; a dirty one only by ✕, Escape or «Չեղարկել», through the guard. | — | = | — | — |
 | B-DRAWER-6 | The page under it keeps its scroll and its query. | — | = | — | — |
 | B-DRAWER-7 | A completed task closes it and returns the focus to its opener. | — | = | — | — |
-| B-DRAWER-8 | It comes 24 px from the end with a fade and its backdrop; it never pushes the page sideways. | in `--motion-slow` · out `--motion-fast` · 24 px | phone: from the bottom | B-MOTION-4 | never across the screen |
+| B-DRAWER-8 | It comes 24 px from the end with a fade and its backdrop; it never pushes the page sideways. | in `--motion-slow` · out `--motion-fast` · 24 px | phone: full screen, from the end | B-MOTION-4 | never across the screen |
 | B-CONFIRM-1 | A confirm only for a destructive, irreversible or risky step, and for unsaved-data loss. | — | = | confirms that come too often are not read | a routine add / move never asks twice |
 | B-CONFIRM-2 | Its title names the action and its object: «Ջնջե՞լ «A-03-12» բջիջը», «Արխիվացնե՞լ «Առջևի արգելակման կոճղակներ»». Its body names the consequence; a bulk one the count. | — | = | the person checks what will go | never «Վստա՞հ եք» alone |
 | B-CONFIRM-3 | Its buttons are verbs, not «Այո» / «Ոչ». | — | = | — | — |
@@ -603,15 +604,15 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | `layers.ts`, `useLayer`, `useOutside` | B-LAYER-1…3, B-BASE-9, -10, B-MODAL-6, -10 (a window over a window is reported in development), B-DRAWER-4 |
 | `TModal`, `TConfirmDialog`, `TSidePanel` | B-MODAL-1…14, B-CONFIRM-1…8, B-DRAWER-1…8, B-GUARD-2 (`dirty`) |
 | `TGuardHost`, `useGuard`, `useUnsavedGuard`, `logic/dirty.ts` | B-GUARD-1…8, B-FORM-8 |
-| `TFilterBar`, `useListQuery`, `logic/query.ts` | B-FILTER-1…34, B-SEARCH-3…6, -10, B-TOOLBAR-1…5, B-PAGE-4 |
-| `TFilterDropdown`, `TMenu`, `TAutocomplete`, `TMultiSelect` | B-FILTER-4, -5, -11…13, B-ROWACT-6…10, B-AUTO-6, -7, -10, B-MULTI-3, -5 |
-| `TDataTable`, `useFlash` | B-TABLE-3, -5, -11, B-ROW-1, -2, -4, -7…9, B-STATE-2…4, -11, B-SEARCH-4, -6, B-FEEDBACK-1, -2 |
+| `TFilterBar`, `useListQuery`, `logic/query.ts` | B-FILTER-1…13, -15…24, -26…30, -32…34, the focus half of B-FILTER-25, B-SEARCH-3…6, -9, -10, B-TOOLBAR-1, -2, -4, -5, B-PAGE-4 |
+| `TFilterDropdown`, `TMenu`, `TAutocomplete`, `TMultiSelect` | B-FILTER-4, -5, -11…13, B-ROWACT-6…8, -10, B-AUTO-3, -6, -7, -10, B-MULTI-3, -5 |
+| `TDataTable`, `useFlash` | B-TABLE-3, -5, -9, -11, B-ROW-1, -2, -4, -7…9 (with the page's `motionKeys`), B-STATE-2…4, -6, -7, -11, B-SEARCH-4, -6, -9, B-FEEDBACK-1, -2 |
 | `TTree` | B-TREE-1…13, B-PLACES-5 |
 | `TTabs`, `TSegmented` | B-TABS-2, -6, -7, -8 |
 | `TToastHost`, `useToasts` | B-TOAST-1…9 |
 | `TSkeleton`, `TEmptyState`, `TErrorState` | B-STATE-4, -5, -10, -11 |
 | `TButton`, `TIconButton` | B-BUTTON-1…7, B-ICON-1…3 |
 | `AppLayout` | B-PAGE-7, -8, B-NAV-1…6 |
-| **The page's own job** | its route, its props, its data states; naming the objects in confirms (B-CONFIRM-2); `flash` after a confirmed change; `dirty` on its windows; `useUnsavedGuard` on its forms; the warehouse's blocks (§ 15) built from the kit |
+| **The page's own job** | its route, its props, its data states; naming the objects in confirms (B-CONFIRM-2); `flash` / `motionKeys` after a confirmed change; `dirty` on its windows; `useUnsavedGuard` on its forms (and `release()` after a save); dependent filters (B-FILTER-14); bringing the list's top into view after a filter, a sheet's apply or a page change (B-FILTER-25, -31, B-PAG-3); the focus on a new page and back on its row (B-PAGE-3, B-ROW-6); the bulk bar (B-BULK-*); the warehouse's blocks (§ 15) built from the kit |
 
 The `/ui` page shows each of these live with its rule ids beside it.

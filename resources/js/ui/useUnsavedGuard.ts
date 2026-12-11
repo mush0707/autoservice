@@ -16,22 +16,39 @@ import { leavesPage } from './logic/dirty'
 export function useUnsavedGuard<T = unknown>(dirty: Ref<boolean>, opts: { draftKey?: string; snapshot?: () => T } = {}) {
   const guard = useGuard()
   let bypass = false
+  /** After `release()`: nothing is guarded until the form becomes dirty again (a save, then a visit, before the
+   *  page's props cleared `dirty` — B-GUARD-7). */
+  let released = false
+  watch(dirty, (d, was) => {
+    if (d && !was) released = false
+  })
 
   const offBefore = router.on('before', (event) => {
     const visit = event.detail.visit
-    if (bypass || !dirty.value || !leavesPage(visit, window.location.href)) return
+    if (bypass || released || !dirty.value || !leavesPage(visit, window.location.href)) return
     event.preventDefault()
     void guard.ask({ leaving: true }).then((leave) => {
       if (!leave) return
       bypass = true
       clearDraft()
-      router.visit(visit.url, { ...visit, onFinish: () => (bypass = false) } as Parameters<typeof router.visit>[1])
+      // the same visit once more, unguarded: its options only (not the old visit's id / state)
+      router.visit(visit.url, {
+        method: visit.method,
+        data: visit.data,
+        replace: visit.replace,
+        preserveScroll: visit.preserveScroll,
+        preserveState: visit.preserveState,
+        only: visit.only,
+        except: visit.except,
+        headers: visit.headers,
+        onFinish: () => (bypass = false),
+      } as Parameters<typeof router.visit>[1])
     })
     return false
   })
 
   function onUnload(e: BeforeUnloadEvent) {
-    if (!dirty.value || bypass) return
+    if (!dirty.value || bypass || released) return
     e.preventDefault()
     e.returnValue = ''
   }
@@ -76,8 +93,9 @@ export function useUnsavedGuard<T = unknown>(dirty: Ref<boolean>, opts: { draftK
     stop()
     window.removeEventListener('beforeunload', onUnload)
   })
-  /** After a save (or an explicit discard): nothing to guard, nothing to offer back (B-GUARD-7). */
+  /** After a save (or an explicit discard): nothing to guard until the next change, nothing to offer back (B-GUARD-7). */
   function release() {
+    released = true
     clearDraft()
   }
   return { takeDraft, release }

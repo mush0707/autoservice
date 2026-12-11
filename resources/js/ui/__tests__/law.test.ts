@@ -7,7 +7,18 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import law from '../../../../program/design/behaviours.md?raw'
-import { HIGHLIGHT_HOLD, MOTION, PRESS_BEFORE_NAVIGATE, SKELETON_DELAY, TOAST_HOLD } from '../motion'
+import {
+  AUTOCOMPLETE_DEBOUNCE,
+  COPIED_HOLD,
+  COUNT_DEBOUNCE,
+  HIGHLIGHT_HOLD,
+  MOTION,
+  PRESS_BEFORE_NAVIGATE,
+  SEARCH_DEBOUNCE,
+  SKELETON_DELAY,
+  TOAST_HOLD,
+  TOAST_RESUME_MIN,
+} from '../motion'
 
 // Vitest stubs CSS imports (even `?raw`), so the two style sheets are read from the disk.
 const css = (name: string) => readFileSync(`${process.cwd()}/resources/css/${name}`, 'utf8')
@@ -51,6 +62,9 @@ describe('the behaviours law', () => {
     expect(lawTok('delay-navigation')).toBe(String(PRESS_BEFORE_NAVIGATE))
     expect(lawTok('hold-highlight')).toBe(String(HIGHLIGHT_HOLD))
     expect(law).toContain(`success ${TOAST_HOLD.success}ms · info ${TOAST_HOLD.info}ms · warning / danger ${TOAST_HOLD.danger}ms`)
+    expect(law).toContain(
+      `search ${SEARCH_DEBOUNCE}ms · autocomplete ${AUTOCOMPLETE_DEBOUNCE}ms · sheet count ${COUNT_DEBOUNCE}ms · toast resume ≥ ${TOAST_RESUME_MIN}ms · «Պատճենված է» ${COPIED_HOLD}ms`,
+    )
   })
 
   it('reduced motion zeroes every duration token but the instant one', () => {
@@ -60,12 +74,14 @@ describe('the behaviours law', () => {
     expect(reduced).toMatch(/--scale-press:\s*1;/)
   })
 
-  it('B-MOTION-2, -17: no literal duration and no `transition: all` in the kit, the layout or app.css', () => {
+  it('B-MOTION-2, -17: no literal duration, wait or `transition: all` in the kit, the layout or app.css', () => {
     const offenders: string[] = []
     for (const [file, text] of Object.entries(sources)) {
       if (file === 'motion.css' || file.endsWith('motion.ts')) continue
       if (/transition:\s*all\b/.test(text)) offenders.push(`${file}: transition: all`)
       for (const m of text.matchAll(/(?:transition|animation)[^;{}\n]*?\b\d+m?s\b/g)) offenders.push(`${file}: ${m[0]}`)
+      // a script wait must be a motion.ts constant (the /ui page's simulated server is exempt)
+      if (!file.includes('/kit/') && !file.endsWith('UiKit.vue')) for (const m of text.matchAll(/setTimeout\([^;]*?,\s*\d{2,}\s*\)/g)) offenders.push(`${file}: ${m[0]}`)
     }
     expect(offenders).toEqual([])
   })

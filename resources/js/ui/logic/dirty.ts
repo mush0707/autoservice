@@ -34,14 +34,16 @@ export interface VisitLike {
   url: URL | string
   only?: string[]
   preserveState?: boolean | string | ((...a: never[]) => boolean)
+  prefetch?: boolean
 }
 
 /**
  * Does this visit leave the page (and so needs the guard)? A GET to another page does; the form's own submit
  * (a POST / PUT / PATCH / DELETE), a partial reload (`only`) and a same-page query change kept in state (a filter,
- * a page of the list — `preserveState`) do not.
+ * a page of the list — `preserveState`) and a prefetch (a hovered link) do not.
  */
 export function leavesPage(visit: VisitLike, currentHref: string): boolean {
+  if (visit.prefetch) return false
   if (visit.method.toLowerCase() !== 'get') return false
   if (visit.only && visit.only.length) return false
   const to = new URL(String(visit.url), currentHref)

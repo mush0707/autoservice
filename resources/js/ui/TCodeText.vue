@@ -3,6 +3,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconCheck, IconCopy } from '@tabler/icons-vue'
+import { COPIED_HOLD } from './motion'
 const props = defineProps<{ code: string; copyable?: boolean }>()
 const { t } = useI18n()
 const done = ref(false)
@@ -10,7 +11,7 @@ async function copy() {
   try {
     await navigator.clipboard.writeText(props.code)
     done.value = true
-    setTimeout(() => (done.value = false), 1500)
+    setTimeout(() => (done.value = false), COPIED_HOLD)
   } catch {
     /* no clipboard: the code stays selectable */
   }

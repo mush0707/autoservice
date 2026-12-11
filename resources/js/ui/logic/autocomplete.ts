@@ -1,6 +1,7 @@
 /** Autocomplete's state machine, apart from the markup: debounced async search, stale answers dropped,
  *  a keyboard cursor over the found items plus the «+ Add new …» row. */
 import { computed, ref, type Ref } from 'vue'
+import { AUTOCOMPLETE_DEBOUNCE } from '../motion'
 
 export interface AcItem { value: string; label: string; hint?: string }
 export type AcSource = (query: string, signal: AbortSignal) => Promise<AcItem[]>
@@ -23,7 +24,7 @@ export function useAutocomplete(opts: AcOptions) {
   let seq = 0
   let timer: ReturnType<typeof setTimeout> | null = null
   let ctrl: AbortController | null = null
-  const debounce = opts.debounceMs ?? 250
+  const debounce = opts.debounceMs ?? AUTOCOMPLETE_DEBOUNCE
   const minChars = opts.minChars ?? 0
 
   const createRow = computed(() => {

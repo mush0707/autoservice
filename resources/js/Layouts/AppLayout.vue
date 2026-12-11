@@ -4,7 +4,7 @@
  *  A new page's content fades in 4 px (--motion-base) while the shell stays still; a partial reload or a filter change
  *  of the same page never replays it (B-PAGE-7, -8). The menu closes on a route change (B-NAV-4); its items press with
  *  a tint (B-PRESS-2). */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Link, usePage } from '@inertiajs/vue3'
 import { IconMenu2, IconX, IconComponents } from '@tabler/icons-vue'
@@ -12,11 +12,30 @@ import { KIT, NAV, isActive } from './nav'
 import AccountMenu from './AccountMenu.vue'
 import { vPress } from '@/ui/press'
 import { pressNavigate } from '@/ui/navigate'
+import { useOutside } from '@/ui/useOutside'
 
 const { t } = useI18n()
 const page = usePage()
 const menuOpen = ref(false)
+const menuRoot = ref<HTMLElement | null>(null)
 watch(() => page.url, () => (menuOpen.value = false))
+// B-NAV-4: the phone menu is a popover — a choice, Escape, an outside press or a route change close it
+useOutside(menuRoot, menuOpen, () => (menuOpen.value = false))
+
+/* B-PAGE-7, -8, B-MOTION-23: a new page's content enters once; Back / Forward (a history move) never replays it */
+const enters = ref(true)
+let fromHistory = false
+const onPop = () => (fromHistory = true)
+window.addEventListener('popstate', onPop)
+onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
+watch(
+  () => page.component,
+  () => {
+    enters.value = !fromHistory
+    fromHistory = false
+  },
+  { flush: 'sync' },
+)
 const can = (key: string) => page.props.auth.user?.permissions.includes(key) ?? false
 const items = computed(() => NAV.filter((n) => can(n.permission)))
 const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
@@ -26,7 +45,7 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
   <div class="page">
     <a class="visually-hidden-focusable position-absolute m-2 btn" href="#main">{{ t('app.skip') }}</a>
     <aside class="navbar navbar-vertical navbar-expand-lg" data-bs-theme="dark">
-      <div class="container-fluid">
+      <div ref="menuRoot" class="container-fluid">
         <button
           class="navbar-toggler btn btn-icon border"
           type="button"
@@ -77,7 +96,7 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
         </div>
       </div>
     </header>
-    <div id="main" :key="page.component" class="page-wrapper tb-page-enter" tabindex="-1">
+    <div id="main" :key="page.component" class="page-wrapper" :class="{ 'tb-page-enter': enters }" tabindex="-1">
       <slot />
     </div>
   </div>

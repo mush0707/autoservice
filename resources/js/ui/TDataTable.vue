@@ -4,11 +4,13 @@
  * loading (skeleton) / error (retry) / empty / empty under a filter. G-UX-14: with no rows and nothing filtered,
  * no toolbar — only the empty state and its action (B-STATE-2). A row press tints the row and opens it after 150 ms
  * (`row-click`, G-UX-13, B-ROW-2); its menu sits apart (G-UX-08, B-ROW-4). Motion (B-ROW-7…9, B-TABLE-11): the
- * content fades in after the skeleton; a row the person created fades in and one removed fades out, but a search,
- * a filter, a sort or a page change replaces the rows at once; `flash` (row keys) lights the rows the person just
- * changed for 2 s (B-FEEDBACK-1, -2). The search is debounced 300 ms (B-SEARCH-4).
+ * content fades in after its first skeleton; a refresh (`loading` with rows) keeps the rows and shows a local sign
+ * (B-TABLE-9, B-STATE-6). Only the rows the page names in `motionKeys` (the ones the person just created or removed)
+ * fade in / out; any other change of the rows — a search, a filter, a sort, a page, a server answer — swaps them at
+ * once (B-ROW-7…9). `flash` (row keys) lights the rows the person just changed for 2 s (B-FEEDBACK-1, -2). The search is
+ * debounced 300 ms (B-SEARCH-4).
  */
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconArrowDown, IconArrowUp, IconSearch, IconSelector } from '@tabler/icons-vue'
 import {
@@ -32,7 +34,7 @@ import TEmptyState from './TEmptyState.vue'
 import TErrorState from './TErrorState.vue'
 import TButton from './TButton.vue'
 import { vPress } from './press'
-import { afterPress } from './motion'
+import { SEARCH_DEBOUNCE, afterPress, fade, holdChosen } from './motion'
 import { useFlash } from './useFlash'
 
 const props = withDefaults(
@@ -53,6 +55,8 @@ const props = withDefaults(
     initialSort?: SortState | null
     /** Keys of rows the person just changed: they light up for 2 s (B-FEEDBACK-1). */
     flash?: (string | number)[]
+    /** Keys of rows the person just created or removed: only they fade in / out (B-ROW-7, -8). */
+    motionKeys?: (string | number)[]
   }>(),
   { filters: () => [], searchable: true, pageSize: 20, initialSort: null },
 )
@@ -65,7 +69,7 @@ const typed = ref('')
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 watch(typed, (v) => {
   if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => (query.value = v), 300)
+  searchTimer = setTimeout(() => (query.value = v), SEARCH_DEBOUNCE)
 })
 function searchNow() {
   if (searchTimer) clearTimeout(searchTimer)
@@ -86,18 +90,16 @@ const hasActions = computed(() => !!props.actions)
 
 watch([query, values], () => (page.value = 1), { deep: true })
 
-/* B-ROW-7…9: rows come and go with a fade only when the rows themselves changed (a create, a delete);
- * a search / filter / sort / page change swaps them at once. */
-const quiet = ref(false)
-watch(
-  [query, values, sort, page],
-  () => {
-    quiet.value = true
-    void nextTick(() => nextTick(() => (quiet.value = false)))
-  },
-  { deep: true, flush: 'sync' },
-)
-const rowTransition = computed(() => (quiet.value ? 'tb-none' : 'tb-row'))
+/* B-ROW-7…9: a row fades only when the page names it (a create, a delete); everything else is swapped at once. */
+const moving = (el: Element) => (props.motionKeys ?? []).map(String).includes((el as HTMLElement).dataset.key ?? '')
+function onEnter(el: Element, done: () => void) {
+  if (moving(el)) fade(el, 'in', done)
+  else done()
+}
+function onLeave(el: Element, done: () => void) {
+  if (moving(el)) fade(el, 'out', done)
+  else done()
+}
 
 const flasher = useFlash()
 watch(
@@ -107,8 +109,9 @@ watch(
 )
 
 let cancelPress: (() => void) | null = null
-function open(row: R) {
+function open(row: R, el?: EventTarget | null) {
   cancelPress?.()
+  holdChosen(el as Element | null)
   cancelPress = afterPress(() => emit('row-click', row))
 }
 onBeforeUnmount(() => cancelPress?.())
@@ -135,7 +138,7 @@ function onRowKey(e: KeyboardEvent, row: R) {
   if (!props.clickable || e.target !== e.currentTarget) return
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
-    open(row)
+    open(row, e.currentTarget)
   }
 }
 const alignCls = (c: Column<R>) => (c.numeric || c.align === 'end' ? 'text-end' : c.align === 'center' ? 'text-center' : '')
@@ -148,7 +151,7 @@ defineExpose({ query, typed, values, sort, page, view, flash: flasher.flash })
       <div class="d-flex flex-wrap gap-2 align-items-center">
         <div v-if="searchable" class="input-icon flex-fill" style="min-width: 12rem; max-width: 22rem">
           <span class="input-icon-addon"><IconSearch :size="18" stroke-width="1.75" /></span>
-          <input v-model="typed" type="search" class="form-control" :placeholder="t('ui.search')" :aria-label="t('ui.search')" @keydown.enter.prevent="searchNow" />
+          <input v-model="typed" type="search" class="form-control" :placeholder="t('ui.search')" :aria-label="t('ui.search')" @keydown.enter.prevent="searchNow" @keydown.esc.prevent />
         </div>
         <TFilterDropdown
           v-for="f in filters"
@@ -164,8 +167,8 @@ defineExpose({ query, typed, values, sort, page, view, flash: flasher.flash })
     </div>
 
     <Transition name="tb-swap" mode="out-in">
-      <div v-if="loading" key="loading" class="card-body"><TSkeleton variant="table" :lines="5" :cols="Math.min(columns.length, 5)" /></div>
-      <TErrorState v-else-if="error" key="error" @retry="emit('retry')" />
+      <div v-if="loading && !rows.length" key="loading" class="card-body"><TSkeleton variant="table" :lines="5" :cols="Math.min(columns.length, 5)" /></div>
+      <TErrorState v-else-if="error && !rows.length" key="error" @retry="emit('retry')" />
       <TEmptyState v-else-if="!rows.length" key="empty" :title="emptyTitle ?? t('ui.empty')" :text="emptyText">
         <slot name="empty-action" />
       </TEmptyState>
@@ -188,14 +191,15 @@ defineExpose({ query, typed, values, sort, page, view, flash: flasher.flash })
               <th v-if="hasActions" class="w-1"><span class="visually-hidden">{{ t('ui.actions') }}</span></th>
             </tr>
           </thead>
-          <TransitionGroup :name="rowTransition" tag="tbody">
+          <TransitionGroup tag="tbody" :css="false" @enter="onEnter" @leave="onLeave">
             <tr
               v-for="row in view.rows"
               :key="String(row[rowKey])"
               v-press.tint="!!clickable"
+              :data-key="String(row[rowKey])"
               :class="[{ 'is-clickable': clickable }, flasher.cls(String(row[rowKey]))]"
               :tabindex="clickable ? 0 : undefined"
-              @click="clickable && open(row)"
+              @click="clickable && open(row, $event.currentTarget)"
               @keydown="onRowKey($event, row)"
             >
               <td v-for="c in columns" :key="c.key" :class="[alignCls(c), { 'tb-num': c.numeric }]">
@@ -210,7 +214,14 @@ defineExpose({ query, typed, values, sort, page, view, flash: flasher.flash })
       </div>
     </Transition>
 
-    <div v-if="!loading && !error && filtered.length" class="card-footer">
+    <div v-if="rows.length && (loading || error)" class="tb-table-note" :role="error ? 'alert' : 'status'">
+      <template v-if="error">
+        {{ t('ui.loadError') }}
+        <TButton size="sm" @click="emit('retry')">{{ t('ui.retry') }}</TButton>
+      </template>
+      <template v-else><span class="spinner-border spinner-border-sm" aria-hidden="true" /> {{ t('ui.loading') }}</template>
+    </div>
+    <div v-if="!(loading && !rows.length) && !(error && !rows.length) && filtered.length" class="card-footer">
       <TPagination v-model:page="page" :pages="view.pages" :total="view.total" :from="view.from" :to="view.to" />
     </div>
   </div>

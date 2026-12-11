@@ -7,6 +7,7 @@ import { IconSearch, IconX } from '@tabler/icons-vue'
 import { useAutocomplete, type AcItem, type AcSource } from './logic/autocomplete'
 import { useOutside } from './useOutside'
 import TField from './TField.vue'
+import { AUTOCOMPLETE_DEBOUNCE } from './motion'
 
 const props = withDefaults(
   defineProps<{
@@ -22,7 +23,7 @@ const props = withDefaults(
     minChars?: number
     id?: string
   }>(),
-  { canCreate: false, debounceMs: 250, minChars: 0 },
+  { canCreate: false, debounceMs: AUTOCOMPLETE_DEBOUNCE, minChars: 0 },
 )
 const model = defineModel<AcItem | null>({ default: null })
 const emit = defineEmits<{ create: [label: string] }>()

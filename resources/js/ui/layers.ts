@@ -39,7 +39,11 @@ const FOCUSABLE =
 
 /** The focusable elements inside `root`, in document order, visible ones only when layout is known. */
 export function focusables(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.closest('[inert]') && el.getAttribute('aria-hidden') !== 'true')
+  // a hidden control (`d-none` on a phone) is no end of the trap; without a layout (tests) every control counts
+  const layout = root.getClientRects().length > 0
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (el) => !el.closest('[inert]') && el.getAttribute('aria-hidden') !== 'true' && (!layout || el.getClientRects().length > 0),
+  )
 }
 
 let seq = 0
@@ -60,8 +64,11 @@ function onKey(e: KeyboardEvent) {
     layer.dismiss()
     return
   }
-  if (e.key !== 'Tab' || layer.kind === 'popover') return
-  const panel = layer.panel()
+  if (e.key !== 'Tab') return
+  // Tab stays in the uppermost window, also while a popover is open inside it (B-LAYER-2)
+  const win = [...stack].reverse().find((l) => l.kind !== 'popover')
+  if (!win) return
+  const panel = win.panel()
   if (!panel) return
   const items = focusables(panel)
   if (!items.length) {
@@ -117,8 +124,11 @@ export function popLayer(id: number, opts: { restoreFocus?: boolean; fallback?: 
   const [layer] = stack.splice(i, 1)
   sync()
   if (opts.restoreFocus === false || !layer) return
+  const under = [...stack].reverse().find((l) => l.kind !== 'popover')?.panel() ?? null
   const target =
-    layer.opener && layer.opener.isConnected ? layer.opener : (opts.fallback ?? document.querySelector<HTMLElement>('main h1, .page-title, main'))
+    layer.opener && layer.opener.isConnected
+      ? layer.opener
+      : (opts.fallback ?? under ?? document.querySelector<HTMLElement>('main h1, .page-title, main'))
   if (target && typeof target.focus === 'function') {
     if (!target.hasAttribute('tabindex') && !target.matches('a,button,input,select,textarea')) target.setAttribute('tabindex', '-1')
     target.focus({ preventScroll: true })
@@ -130,7 +140,7 @@ export function isTopLayer(id: number): boolean {
   return top()?.id === id
 }
 
-/** The kinds open now, bottom first — for tests and the /ui page. */
+/** The kinds open now, bottom first (tests). */
 export function openLayers(): LayerKind[] {
   return stack.map((l) => l.kind)
 }

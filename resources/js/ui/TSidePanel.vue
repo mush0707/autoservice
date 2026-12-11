@@ -27,9 +27,14 @@ async function requestClose() {
   open.value = false
 }
 function onOutside() {
-  if (!props.dirty) void requestClose()
+  if (!props.dirty && topAtDown) void requestClose()
 }
-useLayer(open, panel, () => void requestClose(), () => true, 'panel')
+const win = useLayer(open, panel, () => void requestClose(), () => true, 'panel')
+/** B-LAYER-3: a press on the backdrop closes the panel only when nothing was open above it at that moment. */
+let topAtDown = false
+function markDown() {
+  topAtDown = win.isTop()
+}
 defineExpose({ requestClose })
 </script>
 
@@ -55,7 +60,7 @@ defineExpose({ requestClose })
           <div class="offcanvas-body"><slot /></div>
           <div v-if="$slots.footer" class="border-top p-3 d-flex gap-2 justify-content-end"><slot name="footer" :close="requestClose" /></div>
         </div>
-        <div class="offcanvas-backdrop show" @click="onOutside" />
+        <div class="offcanvas-backdrop show" @pointerdown="markDown" @click="onOutside" />
       </div>
     </Transition>
   </Teleport>

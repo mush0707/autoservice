@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/vue3'
-import { afterPress } from './motion'
+import { afterPress, holdChosen } from './motion'
 
 /** A click the browser must keep for itself: a new tab / window, a download, a non-main button (B-PRESS-10). */
 export function isModifiedClick(e: MouseEvent): boolean {
@@ -14,5 +14,6 @@ export function isModifiedClick(e: MouseEvent): boolean {
 export function pressNavigate(e: MouseEvent, href: string): void {
   if (isModifiedClick(e)) return
   e.preventDefault()
+  holdChosen(e.currentTarget as Element | null)
   afterPress(() => router.visit(href))
 }

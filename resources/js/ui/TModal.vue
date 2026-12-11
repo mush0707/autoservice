@@ -44,9 +44,14 @@ async function requestClose() {
   open.value = false
 }
 function onOutside() {
-  if (props.closeOnOutside && !props.dirty) void requestClose()
+  if (props.closeOnOutside && !props.dirty && topAtDown) void requestClose()
 }
-useLayer(open, panel, () => void requestClose(), () => !props.persistent, props.layer)
+const win = useLayer(open, panel, () => void requestClose(), () => !props.persistent, props.layer)
+/** B-LAYER-3: a press on the backdrop closes the window only when nothing was open above it at that moment. */
+let topAtDown = false
+function markDown() {
+  topAtDown = win.isTop()
+}
 defineExpose({ requestClose })
 </script>
 
@@ -54,7 +59,10 @@ defineExpose({ requestClose })
   <Teleport to="body">
     <Transition name="tb-modal" :duration="duration">
       <div v-if="open" class="tb-layer" :class="{ 'tb-layer-confirm': layer === 'confirm' }">
-        <div class="modal modal-blur show d-block" role="presentation" tabindex="-1" @mousedown.self="onOutside">
+        <div class="modal modal-blur show d-block" role="presentation" tabindex="-1"
+          @pointerdown.self="markDown"
+          @mousedown.self="onOutside"
+        >
           <div
             ref="panel"
             class="modal-dialog modal-dialog-centered modal-dialog-scrollable"

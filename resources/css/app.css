@@ -46,15 +46,17 @@
 .btn-close-bordered {
   border: 1px solid var(--tblr-border-color);
 }
-@media (max-width: 599.98px) {
-  /* G-UX-01: 44 px targets on a phone. */
+@media (pointer: coarse) {
+  /* G-UX-01, B-BASE-2, B-MOTION-18: 46 px targets on touch, so a press (0.97) never draws one under 44 px. */
   .btn:not(.btn-sm),
   .btn-icon:not(.btn-sm) {
-    min-height: 44px;
+    min-height: 46px;
   }
   .btn-icon:not(.btn-sm) {
-    min-width: 44px;
+    min-width: 46px;
   }
+}
+@media (max-width: 599.98px) {
   /* G-UX-09: 16 px in every text field on a phone. */
   .form-control,
   .form-select,
@@ -296,7 +298,7 @@
   }
 }
 
-/* ── G-UX-01: a control drawn small keeps a 44 px hit area on touch (an invisible extension) ─────── */
+/* ── G-UX-01: a control drawn small keeps a 46 px hit area on touch (44 px even while pressed — B-MOTION-18) ── */
 @media (pointer: coarse) {
   .tb-hit {
     position: relative;
@@ -306,8 +308,8 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: max(100%, 44px);
-    height: max(100%, 44px);
+    width: max(100%, 46px);
+    height: max(100%, 46px);
     transform: translate(-50%, -50%);
   }
 }
@@ -529,4 +531,15 @@
   color: inherit;
   text-align: left;
   font-weight: 500;
+}
+
+/* A list refreshing or failing to refresh keeps its rows; the sign stands under them (B-TABLE-9, B-STATE-6, -7) */
+.tb-table-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--tblr-border-color);
+  color: var(--tblr-secondary);
+  font-size: 0.8125rem;
 }

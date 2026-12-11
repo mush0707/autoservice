@@ -19,6 +19,7 @@ import {
   TSidePanel,
   TSkeleton,
   afterPress,
+  holdChosen,
   prefersReducedMotion,
   useListQuery,
   useToasts,
@@ -124,8 +125,9 @@ const played = ref(false)
 
 /* ── press ── */
 let cancelTile: (() => void) | null = null
-function openTile() {
+function openTile(e: MouseEvent) {
   cancelTile?.()
+  holdChosen(e.currentTarget as Element)
   cancelTile = afterPress(() => toasts.show('info', x('opened'), x('tile')))
 }
 onBeforeUnmount(() => cancelTile?.())
@@ -175,6 +177,7 @@ const shownUrl = computed(() => listUrl('/ui', defs.value, list.state.value))
 /* ── rows in / out / lit ── */
 const rows = ref<Part[]>(PARTS.slice(0, 4).map((p) => ({ ...p })))
 const flash = ref<string[]>([])
+const motionKeys = ref<string[]>([])
 let added = 0
 const rowColumns = computed<Column<Part>[]>(() => [
   { key: 'oem', label: 'OEM' },
@@ -184,10 +187,13 @@ const rowColumns = computed<Column<Part>[]>(() => [
 function addRow() {
   const src = PARTS[(4 + added++) % PARTS.length]!
   const row = { ...src, id: `new${added}` }
+  motionKeys.value = [row.id]
   rows.value = [...rows.value, row]
   flash.value = [row.id]
 }
 function removeRow() {
+  const last = rows.value[rows.value.length - 1]
+  motionKeys.value = last ? [last.id] : []
   rows.value = rows.value.slice(0, -1)
 }
 function changeRow() {
@@ -323,7 +329,7 @@ onBeforeUnmount(() => loadTimer && clearTimeout(loadTimer))
           <TButton size="sm" @click="changeRow">{{ x('changeRow') }}</TButton>
           <TButton size="sm" variant="danger" @click="removeRow">{{ x('removeRow') }}</TButton>
         </div>
-        <TDataTable :columns="rowColumns" :rows="rows" row-key="id" :label="x('rows')" :searchable="false" :page-size="8" :flash="flash" />
+        <TDataTable :columns="rowColumns" :rows="rows" row-key="id" :label="x('rows')" :searchable="false" :page-size="8" :flash="flash" :motion-keys="motionKeys" />
       </div>
 
       <!-- windows and the guard -->

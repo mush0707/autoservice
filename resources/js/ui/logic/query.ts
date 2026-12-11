@@ -80,11 +80,6 @@ export function normalizeValues(defs: readonly FilterDef[], values: FilterValues
   return out
 }
 
-/** Two value sets mean the same query. */
-export function sameValues(defs: readonly FilterDef[], a: FilterValues, b: FilterValues): boolean {
-  return defs.every((d) => valuesOf(d, a).join('\u0000') === valuesOf(d, b).join('\u0000'))
-}
-
 /** How many filters (not values) are away from their default — the phone's «Զտիչներ» button reads it. */
 export function activeCount(defs: readonly FilterDef[], values: FilterValues): number {
   return defs.filter((d) => isActive(d, values)).length
@@ -104,6 +99,11 @@ export function buildQuery(defs: readonly FilterDef[], state: Partial<ListState>
   if (state.sort) p.append('sort', state.sort)
   if (state.page && state.page > 1) p.append('page', String(state.page))
   return p.toString()
+}
+
+/** The query keys a list owns (`q`, `sort`, `page`, each filter's `key` and `key[]`); the page's others are kept. */
+export function ownedKeys(defs: readonly FilterDef[]): Set<string> {
+  return new Set(['q', 'sort', 'page', ...defs.flatMap((d) => [d.key, `${d.key}[]`])])
 }
 
 /** The state a query string holds (the inverse of buildQuery; Back / Forward rebuild the controls from it — B-FILTER-32). */

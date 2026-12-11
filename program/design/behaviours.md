@@ -721,7 +721,7 @@ The `/ui` page shows each of these live with its rule ids beside it; no page lin
 ## 18. Layout — B-LAYOUT *(added AS-012)*
 
 Where a block stands and how far apart: the layout audit of 2026-12-12 (`program/design/audits/layout-2026-12-12.md`,
-L1–L11, laws 1–11; D-AS-19) made law. Design rule G-UX-25 (`trennity/design/rules.md`) is its one-line form. The values are
+L1–L11, laws 1–11; D-AS-19) made law. Design rule G-UX-26 (`trennity/design/rules.md`) is its one-line form. The values are
 § 0's spacing tokens only.
 
 | Id | Rule | Numbers | Web · tablet · phone | Why | Limit |

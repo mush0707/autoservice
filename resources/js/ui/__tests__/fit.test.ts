@@ -29,10 +29,11 @@ describe('backCrumb (B-LAYOUT-11)', () => {
 })
 
 describe('crumbsFit (B-LAYOUT-11)', () => {
-  it('fits within the row, a pixel of rounding kept', () => {
-    expect(crumbsFit(181, 358)).toBe(true)
-    expect(crumbsFit(359, 358)).toBe(true)
-    expect(crumbsFit(420, 358)).toBe(false)
+  it('fits within the room, to the pixel', () => {
+    expect(crumbsFit(181, 350)).toBe(true)
+    expect(crumbsFit(350, 350)).toBe(true)
+    expect(crumbsFit(351, 350)).toBe(false)
+    expect(crumbsFit(420, 350)).toBe(false)
   })
   it('fits while the row is not laid out yet (no width)', () => {
     expect(crumbsFit(420, 0)).toBe(true)

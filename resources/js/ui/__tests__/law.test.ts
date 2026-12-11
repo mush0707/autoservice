@@ -35,6 +35,27 @@ const sources = {
 // every .vue of the application, for the inline spacing check (B-LAYOUT-9)
 const allVue = import.meta.glob<string>(['../../**/*.vue'], { query: '?raw', import: 'default', eager: true })
 
+const SCALE = new Set([4, 8, 12, 16, 20, 24, 32, 40])
+/** Removes each balanced `calc(…)` group that names a token or a Tabler variable, and nothing around it. */
+function stripTokenCalcs(value: string): string {
+  let out = ''
+  let i = 0
+  while (i < value.length) {
+    const at = value.indexOf('calc(', i)
+    if (at < 0) return out + value.slice(i)
+    let depth = 0
+    let end = at + 4
+    for (; end < value.length; end++) {
+      if (value[end] === '(') depth++
+      else if (value[end] === ')' && --depth === 0) break
+    }
+    const group = value.slice(at, end + 1)
+    out += value.slice(i, at) + (/var\(--(?:space|tblr|page)/.test(group) ? '' : group)
+    i = end + 1
+  }
+  return out
+}
+
 const ROW_ID = /^\| (B-[A-Z]+(?:-[A-Z]+)?-\d+) \|/gm
 const lawIds = [...law.matchAll(ROW_ID)].map((m) => m[1]!)
 
@@ -108,9 +129,13 @@ describe('the behaviours law', () => {
     const decl = /(?:^|[;{\s])((?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left)(?:-[a-z]+)*)\s*:\s*([^;}]*)/g
     for (const [file, text] of [['app.css', appCss], ['motion.css', motionCss]] as const) {
       for (const m of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(decl)) {
-        // a calc() of tokens or of Tabler's variables may name an element's size (B-LAYOUT-12)
-        const value = m[2]!.replace(/calc\([^;]*var\(--(?:space|tblr|page)[^;]*\)/g, '')
-        for (const px of value.matchAll(/-?(\d+(?:\.\d+)?)px/g)) if (Number(px[1]) > 2) offenders.push(`${file}: ${m[1]}: ${m[2]}`)
+        // a calc() of tokens or of Tabler's variables may name an element's size (B-LAYOUT-12): only that group is exempt
+        const value = stripTokenCalcs(m[2]!)
+        for (const v of value.matchAll(/-?(\d*\.?\d+)(px|rem|em)\b/g)) {
+          const px = Number(v[1]) * (v[2] === 'px' ? 1 : 16)
+          if (px > 2 && !SCALE.has(px)) offenders.push(`${file}: ${m[1]}: ${m[2]}`)
+          else if (v[2] === 'px' && px > 2) offenders.push(`${file}: ${m[1]}: ${m[2]} (a literal on the scale — write its token)`)
+        }
       }
     }
     expect(offenders).toEqual([])

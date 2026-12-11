@@ -910,7 +910,7 @@
 }
 /* A button beside a labelled field lines up with the field, not with its label. */
 .tb-label-offset {
-  margin-top: 1.75rem;
+  margin-top: calc(1.25rem + var(--space-2)); /* B-LAYOUT-12: the label's line (1.25rem) and its gap */
 }
 /* B-NEVER-1: a small text button is still a 44 px target on touch (an icon one keeps its invisible `tb-hit` area). */
 @media (pointer: coarse) {
@@ -1098,7 +1098,7 @@
     box-shadow: none;
   }
   .card.tb-bar-panel > .card-body {
-    padding: 0;
+    padding: 0 !important; /* over the body's own py-3 utility */
   }
 }
 /* B-LAYOUT-12: a line under an avatar's row starts under its text — the avatar's size plus the row's gap */

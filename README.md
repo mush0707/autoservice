@@ -77,7 +77,7 @@ resources/js/ui/             the UI kit (thin components over Tabler's markup, l
 resources/js/orders/          the orders' windows and logic (AS-009): ImportModal, Activate / Cancel, Remaining(All)Modal,
                              SuppliersModal, StatusBadge, RemainingButton; logic.ts (status → actions, steps, money, sums)
 resources/js/i18n/           HY and EN
-resources/css/app.css        our rules over Tabler (PX-20, -22, -23, -24, G-UX-01, -09, -16, -19, -25); the spacing scale
+resources/css/app.css        our rules over Tabler (PX-20, -22, -23, -24, G-UX-01, -09, -16, -19, -26); the spacing scale
                              --space-1…8 and --page-gutter (§ 0, B-LAYOUT-9: no other padding, margin or gap)
 resources/css/motion.css     the motion tokens and every transition class (program/design/behaviours.md § 0)
 program/                     the program's hub: tasks, backlog, review, versions, design/behaviours.md (program/README.md)

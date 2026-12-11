@@ -28,7 +28,7 @@ export function backCrumb(crumbs: readonly Crumb[] | undefined): Required<Crumb>
   return null
 }
 
-/** B-LAYOUT-11: the whole breadcrumb fits when its one-line width is within the row's width (a pixel of rounding kept). */
+/** B-LAYOUT-11: the whole breadcrumb fits when its one-line width is within the room the title column can have. */
 export function crumbsFit(full: number, room: number): boolean {
-  return room <= 0 || full <= room + 1
+  return room <= 0 || full <= room
 }

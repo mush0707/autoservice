@@ -14,12 +14,18 @@ const props = defineProps<{ title: string; crumbs?: Crumb[]; sub?: string; mono?
 const { t } = useI18n()
 
 const row = ref<HTMLElement | null>(null)
+const main = ref<HTMLElement | null>(null)
 const measure = ref<HTMLElement | null>(null)
 const fits = ref(true)
 const back = computed(() => backCrumb(props.crumbs))
 const compact = computed(() => !fits.value && !!back.value)
+/** The room is the row's whole width less the title column's own padding: the width the crumbs get when the actions
+ *  have wrapped under the title. */
 function check() {
-  if (row.value && measure.value) fits.value = crumbsFit(measure.value.scrollWidth, row.value.clientWidth)
+  if (!row.value || !main.value || !measure.value) return
+  const cs = getComputedStyle(main.value)
+  const room = row.value.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
+  fits.value = crumbsFit(measure.value.scrollWidth, room)
 }
 let ro: ResizeObserver | null = null
 onMounted(() => {
@@ -27,6 +33,8 @@ onMounted(() => {
   if (typeof ResizeObserver !== 'undefined' && row.value) {
     ro = new ResizeObserver(check)
     ro.observe(row.value)
+    // the path's own width changes too (a late web font, a text size): the measured copy is max-content
+    if (measure.value) ro.observe(measure.value)
   }
 })
 onBeforeUnmount(() => ro?.disconnect())
@@ -37,7 +45,7 @@ watch(() => props.crumbs, () => requestAnimationFrame(check), { deep: true })
   <div class="page-header d-print-none">
     <div class="container-xl">
       <div ref="row" class="row g-2 align-items-center tb-header-row">
-        <div class="col tb-header-main">
+        <div ref="main" class="col tb-header-main">
           <template v-if="crumbs?.length">
             <!-- the whole path, measured unseen on one line (B-LAYOUT-11) -->
             <div class="tb-crumbs-probe" aria-hidden="true">

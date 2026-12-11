@@ -1,0 +1,9 @@
+{
+  "id": "AS-012", "title": "The interface's alignment and spacing, fixed by a layout law", "kind": "ticket", "zb": "D-AS-19", "repo": "autoservice", "type": "refactoring",
+  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
+  "state_note": "written by the planner on D-AS-19, -21 with the layout audit; not started", "apps": ["app"], "screens": ["shell", "home", "warehouse", "orders"], "complexity": 5,
+  "report": null, "source": "program/design/audits/layout-2026-12-12.md", "needs": [], "decisions": ["D-AS-19", "D-AS-21"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["«Ելք» always visible in the account menu", "the menu, header and page on one edge line", "no double insets", "the breadcrumb on one line"]},
+  "engineering": {"done": [], "planned": ["spacing and gutter tokens", "behaviours.md § Layout, B-LAYOUT-1…11", "G-UX-24", "law.test.ts scale check"]},
+  "updated_at": "2026-12-12 03:03 +04:00"
+}

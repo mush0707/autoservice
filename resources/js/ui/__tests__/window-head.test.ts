@@ -57,7 +57,7 @@ describe('a window head (B-MODAL-15, G-UX-24)', () => {
   })
 
   it('TModal: a long title whole, then the ✕ at the end', async () => {
-    const long = 'Մուտքագրել «Առջևի արգելակման կոճղակներ BYD Song Plus DM-i 2023» պահեստամասը'
+    const long = 'Մուտքագրել «Առջևի արգելակման կոճղակներ Deepal S07 EREV 2024» պահեստամասը'
     const w = mountKit({ render: () => h(TModal, { title: long, open: true }, () => 'body') })
     await nextTick()
     const head = document.body.querySelector('.modal-header')
@@ -81,7 +81,7 @@ describe('a window head (B-MODAL-15, G-UX-24)', () => {
 
   it('the phone filter sheet: the same head', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 599.98px'), media: q, addEventListener: () => {}, removeEventListener: () => {} }))
-    const w = mountKit(TFilterBar, { props: { filters: [{ key: 'model', label: 'Մոդել', options: [{ value: '1', label: 'BYD Seal' }] }], label: 'x', values: {} } })
+    const w = mountKit(TFilterBar, { props: { filters: [{ key: 'model', label: 'Մոդել', options: [{ value: '1', label: 'Changan Eado' }] }], label: 'x', values: {} } })
     await w.get('.tb-filter').trigger('click')
     expectHead(document.body.querySelector('.tb-sheet-head'), 'Ֆիլտրեր')
     w.unmount()

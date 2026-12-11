@@ -1,0 +1,180 @@
+<?php
+
+namespace Tests\Feature\Warehouse;
+
+use App\Models\InvoiceLine;
+use App\Models\Order;
+use App\Models\Part;
+use App\Models\Stock;
+use App\Models\VehicleMake;
+use App\Models\VehicleModel;
+use App\Warehouse\Code\CodeService;
+use App\Warehouse\Price\PriceService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Tests\Orders\Builds as OrderBuilds;
+use Tests\TestCase;
+use Tests\Warehouse\Builds;
+
+/** D-AS-28, B-PARTS-13: `as:forget-make` — the dry run writes nothing, the refusals delete nothing, the apply leaves no orphan. */
+final class ForgetMakeTest extends TestCase
+{
+    use Builds, OrderBuilds, RefreshDatabase;
+
+    /** The tables a forgotten make's rows live in, with their row counts. */
+    private function counts(): array
+    {
+        return collect(['vehicle_makes', 'vehicle_models', 'parts', 'part_codes', 'part_code_changes', 'part_price_changes',
+            'part_vehicle_model', 'stock', 'order_lines', 'invoice_lines', 'damaged_items'])
+            ->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()])->all();
+    }
+
+    /**
+     * «Gone» (the make to forget, two models) beside Changan: a brand part with codes, history, stock in a cell and with
+     * no place; a part of no brand that fits only Gone's models; Changan's part; another brand's part that names Gone.
+     *
+     * @return array{gone: Part, fitsOnly: Part, changan: Part, named: Part}
+     */
+    private function world(): array
+    {
+        $sealish = $this->model('Gone', 'Seal');
+        $hanish = $this->model('Gone', 'Han');
+        $eado = $this->model('Changan', 'Eado');
+        $by = $this->someone();
+
+        $gone = $this->part(['name_hy' => 'Կոճղակ Gone', 'brand' => 'GONE', 'oem_code' => 'G-1'], ['G-1', 'G-1B']);
+        $gone->models()->attach([$sealish->id, $hanish->id]);
+        app(PriceService::class)->change($gone, 12000, $by);
+        app(CodeService::class)->change($gone, 'G-2', $by);
+        $cell = $this->aCell('A', '01', '01');
+        $this->lay($gone, $cell, '3');
+        Stock::query()->create(['part_id' => $gone->id, 'quantity' => '1']);
+
+        $fitsOnly = $this->part(['name_hy' => 'Բամպեր', 'brand' => null, 'oem_code' => 'F-1'], ['F-1']);
+        $fitsOnly->models()->attach($hanish->id);
+
+        $changan = $this->part(['name_hy' => 'Կոճղակ Changan', 'brand' => 'Changan', 'oem_code' => 'C-1'], ['C-1']);
+        $changan->models()->attach($eado->id);
+        $this->lay($changan, $cell, '2');
+        app(PriceService::class)->change($changan, 9000, $by);
+
+        $named = $this->part(['name_hy' => 'Gone-ի համար ադապտեր', 'brand' => 'Deepal', 'oem_code' => 'D-1'], ['D-1']);
+
+        return compact('gone', 'fitsOnly', 'changan', 'named');
+    }
+
+    public function test_the_dry_run_lists_everything_and_writes_nothing(): void
+    {
+        $this->world();
+        $before = $this->counts();
+
+        $this->artisan('as:forget-make', ['make' => 'gone'])
+            ->expectsOutputToContain('Dry run — would forget «Gone»')
+            ->expectsOutputToContain('Models: Han, Seal')
+            ->expectsOutputToContain('GONE 1')
+            ->expectsOutputToContain('— 1')
+            ->expectsOutputToContain('A-01-01')
+            ->expectsOutputToContain('2 -> 1')
+            ->expectsOutputToContain('Gone-ի համար ադապտեր')
+            ->expectsOutputToContain('Dry run — nothing deleted.')
+            ->assertSuccessful();
+
+        $this->assertSame($before, $this->counts());
+    }
+
+    public function test_the_apply_deletes_the_make_its_models_parts_and_every_row_on_them_and_keeps_changan(): void
+    {
+        ['gone' => $gone, 'fitsOnly' => $fitsOnly, 'changan' => $changan, 'named' => $named] = $this->world();
+
+        $this->artisan('as:forget-make', ['make' => 'GONE', '--apply' => true])
+            ->expectsOutputToContain('Applied: «Gone» forgotten.')
+            ->assertSuccessful();
+
+        $this->assertNull(VehicleMake::query()->where('name', 'Gone')->first());
+        $this->assertSame(['Eado'], VehicleModel::query()->pluck('name')->all());
+        $this->assertSame([$changan->id, $named->id], Part::query()->orderBy('id')->pluck('id')->all());
+        foreach ([$gone->id, $fitsOnly->id] as $id) {
+            foreach (['part_codes', 'part_code_changes', 'part_price_changes', 'part_vehicle_model', 'stock'] as $table) {
+                $this->assertSame(0, DB::table($table)->where('part_id', $id)->count(), "{$table} keeps part {$id}");
+            }
+        }
+        // no row points at a deleted one, Changan's rows untouched
+        $this->assertSame(0, DB::table('part_vehicle_model')->whereNotIn('vehicle_model_id', VehicleModel::query()->pluck('id'))->count());
+        $this->assertSame(['2.000'], Stock::query()->pluck('quantity')->all());
+        $this->assertSame(1, DB::table('part_price_changes')->where('part_id', $changan->id)->count());
+        $this->assertSame(['C-1'], $changan->codes()->pluck('code')->all());
+        $this->assertSame(1, $changan->models()->count());
+
+        // a second run finds nothing more to forget
+        $this->artisan('as:forget-make', ['make' => 'Gone', '--apply' => true])->assertSuccessful();
+        $this->assertSame(2, Part::query()->count());
+    }
+
+    public function test_a_part_on_an_order_refuses_and_deletes_nothing(): void
+    {
+        $this->world();
+        $this->order(['G-2' => '2']); // G-2: the part's main code now
+        $before = $this->counts();
+
+        $this->artisan('as:forget-make', ['make' => 'Gone', '--apply' => true])
+            ->expectsOutputToContain('Refused — nothing deleted: Parts on orders / invoices (B-PARTS-12): P-')
+            ->assertFailed();
+
+        $this->assertSame($before, $this->counts());
+    }
+
+    public function test_a_part_on_an_invoices_row_alone_refuses(): void
+    {
+        Storage::fake('local');
+        ['gone' => $gone] = $this->world();
+        $this->order(['OTHER-1' => '2'], $this->supplier(), Order::ACTIVE, 'SUP-9');
+        $invoice = $this->invoice([['OTHER-1', '2', 'SUP-9']], 'INV-77');
+        // a row kept ignored that names the part (on no order line of it)
+        InvoiceLine::query()->create(['invoice_id' => $invoice->id, 'row_no' => 2, 'part_id' => $gone->id, 'is_ignored' => true,
+            'code' => 'G-2', 'quantity' => '1', 'unit_price' => 10, 'amount' => 10]);
+        $before = $this->counts();
+
+        $this->artisan('as:forget-make', ['make' => 'Gone', '--apply' => true])
+            ->expectsOutputToContain('invoice INV-77')
+            ->assertFailed();
+
+        $this->assertSame($before, $this->counts());
+    }
+
+    public function test_a_part_that_fits_another_makes_model_too_refuses(): void
+    {
+        ['gone' => $gone] = $this->world();
+        $gone->models()->attach($this->model('Changan', 'Hunter')->id);
+        $before = $this->counts();
+
+        $this->artisan('as:forget-make', ['make' => 'Gone', '--apply' => true])
+            ->expectsOutputToContain("Parts fitting another make's model too: #{$gone->id} Կոճղակ Gone (GONE)")
+            ->assertFailed();
+
+        $this->assertSame($before, $this->counts());
+    }
+
+    public function test_another_brands_part_that_fits_the_makes_model_and_another_refuses(): void
+    {
+        ['changan' => $changan] = $this->world();
+        $changan->models()->attach($this->model('Gone', 'Seal')->id);
+
+        $this->artisan('as:forget-make', ['make' => 'Gone'])
+            ->expectsOutputToContain("#{$changan->id} Կոճղակ Changan (Changan)")
+            ->assertFailed();
+    }
+
+    public function test_an_unknown_make_with_no_parts_forgets_nothing(): void
+    {
+        $this->world();
+        $before = $this->counts();
+
+        $this->artisan('as:forget-make', ['make' => 'Nothing', '--apply' => true])
+            ->expectsOutputToContain('(no such make; its brand\'s parts only)')
+            ->expectsOutputToContain('Parts by brand: none')
+            ->assertSuccessful();
+
+        $this->assertSame($before, $this->counts());
+    }
+}

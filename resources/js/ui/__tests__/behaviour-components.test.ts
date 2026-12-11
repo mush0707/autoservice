@@ -11,7 +11,7 @@ import { makeI18n, mountKit, TransitionGroupStub } from '@/test/helpers'
 import type { FilterDef } from '../logic/query'
 
 const defs: FilterDef[] = [
-  { key: 'model', label: 'Մոդել', options: [{ value: '12', label: 'BYD Song Plus' }, { value: '14', label: 'BYD Seal' }] },
+  { key: 'model', label: 'Մոդել', options: [{ value: '12', label: 'Deepal S07' }, { value: '14', label: 'Nevo Q05' }] },
   { key: 'section', label: 'Բաժին', options: [{ value: '4', label: 'Արգելակներ' }] },
   { key: 'place', label: 'Տեղ', multiple: true, options: [{ value: '31', label: 'A-03' }, { value: '32', label: 'A-04' }] },
   { key: 'archive', label: 'Արխիվ', default: ['active'], options: [{ value: 'active', label: 'Ակտիվ' }, { value: 'archived', label: 'Արխիվացված' }] },
@@ -62,7 +62,7 @@ describe('TFilterBar on the web (B-FILTER-1…9)', () => {
     const w = mountKit(TFilterBar, { props: { filters: defs, label: 'Պահեստամասեր', values: { model: ['12'], place: ['31', '32'] }, search: 'կոճղակ' } })
     expect(w.findAll('.tb-filter')).toHaveLength(4) // 3 inline + «Այլ ֆիլտրեր»
     expect(w.text()).toContain('Այլ ֆիլտրեր')
-    expect(w.findAll('.tb-chip').map((c) => c.text())).toEqual(['Մոդել:BYD Song Plus', 'Տեղ:A-03', 'Տեղ:A-04'])
+    expect(w.findAll('.tb-chip').map((c) => c.text())).toEqual(['Մոդել:Deepal S07', 'Տեղ:A-03', 'Տեղ:A-04'])
     await w.findAll('.tb-chip-x')[1]!.trigger('click')
     expect(w.emitted('update:values')!.at(-1)![0]).toEqual({ model: ['12'], section: [], place: ['32'], archive: ['active'] })
     await w.setProps({ values: { model: ['12'] } })
@@ -112,7 +112,7 @@ describe('TFilterBar on a phone (B-FILTER-17…28)', () => {
     const sheet = () => document.body.querySelector<HTMLElement>('.tb-sheet')!
     expect(sheet()).not.toBeNull()
     const option = (label: string) => [...sheet().querySelectorAll<HTMLElement>('.tb-sheet-option')].find((b) => b.textContent!.includes(label))!
-    option('BYD Seal').click()
+    option('Nevo Q05').click()
     await nextTick()
     expect(w.emitted('update:values')).toBeUndefined() // a draft: nothing applied yet
     vi.advanceTimersByTime(250)

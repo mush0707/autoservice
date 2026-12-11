@@ -76,7 +76,7 @@ final class LibraryRoutesTest extends TestCase
     {
         return $over + [
             'kind_id' => $this->kind()->id, 'name_hy' => 'Առջևի կոճղակներ', 'name_en' => 'Front pads', 'oem_code' => 'SA2E-3501080',
-            'brand' => 'BYD', 'unit' => 'հավաքածու', 'image_url' => 'https://example.com/p.jpg', 'sale_price' => 25000, 'min_stock' => '2',
+            'brand' => 'Deepal', 'unit' => 'հավաքածու', 'image_url' => 'https://example.com/p.jpg', 'sale_price' => 25000, 'min_stock' => '2',
             'codes' => [['code' => 'TRW GDB 1', 'type' => 'aftermarket']], 'model_ids' => [$this->model()->id],
         ];
     }
@@ -140,7 +140,7 @@ final class LibraryRoutesTest extends TestCase
     {
         $this->post('/warehouse/parts', $this->partForm());
         $this->post('/warehouse/parts', $this->partForm(['name_hy' => 'Այլ', 'oem_code' => 'sa2e 3501080', 'codes' => []]))
-            ->assertSessionHasErrors(['oem_code' => '«sa2e 3501080» կոդն արդեն պատկանում է «Առջևի կոճղակներ» պահեստամասին (BYD)։ Ստուգեք կոդը կամ բացեք այդ պահեստամասը։']);
+            ->assertSessionHasErrors(['oem_code' => '«sa2e 3501080» կոդն արդեն պատկանում է «Առջևի կոճղակներ» պահեստամասին (Deepal)։ Ստուգեք կոդը կամ բացեք այդ պահեստամասը։']);
         $this->assertSame(1, Part::query()->count());
     }
 

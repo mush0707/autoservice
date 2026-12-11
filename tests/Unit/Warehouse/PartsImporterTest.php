@@ -67,8 +67,8 @@ final class PartsImporterTest extends TestCase
         $this->import(true);
         $pads = Part::query()->where('oem_code', 'SA2E-3501080')->sole();
 
-        $this->assertSame('BYD', $pads->brand);
-        $this->assertSame(['Han', 'Seal'], $pads->models()->orderBy('name')->pluck('name')->all());
+        $this->assertSame('Deepal', $pads->brand);
+        $this->assertSame(['L07', 'S07'], $pads->models()->orderBy('name')->pluck('name')->all());
         $this->assertSame(['SA2E3501080', 'JML1'], $pads->codes()->pluck('code_norm')->all());
         $this->assertSame('https://example.com/pads.jpg', $pads->image_url);
         $this->assertSame('Brake pads', $pads->kind->name_en);
@@ -82,7 +82,7 @@ final class PartsImporterTest extends TestCase
         $error = collect($report['errors'])->firstWhere('line', 5);
         $this->assertSame('parts.csv', $error['file']);
         $this->assertSame(__('app.warehouse.import_no_code'), $error['reason']);
-        $this->assertSame(['Yuan Plus'], Part::query()->where('name_en', 'Front bumper')->get()
+        $this->assertSame(['S05'], Part::query()->where('name_en', 'Front bumper')->get()
             ->map(fn (Part $p) => $p->models()->value('name'))->all());
         $oil = Part::query()->where('name_en', 'Reducer oil')->sole();
         $this->assertSame(['Eado'], $oil->models()->pluck('name')->all());
@@ -93,9 +93,9 @@ final class PartsImporterTest extends TestCase
     {
         // a part of the first import (TR-693) without a code: the row is the same part and is taken as before (Q1 (a))
         $kind = PartKind::query()->where('name_en', 'Bumpers')->firstOrFail();
-        $seal = VehicleModel::query()->where('name', 'Seal')->firstOrFail();
-        $part = Part::query()->create(['kind_id' => $kind->id, 'name_hy' => 'Առջևի բամպեր', 'name_en' => 'Front bumper', 'brand' => 'BYD']);
-        $part->models()->attach($seal->id);
+        $s07 = VehicleModel::query()->where('name', 'S07')->firstOrFail();
+        $part = Part::query()->create(['kind_id' => $kind->id, 'name_hy' => 'Առջևի բամպեր', 'name_en' => 'Front bumper', 'brand' => 'Deepal']);
+        $part->models()->attach($s07->id);
 
         $report = $this->import(true);
 
@@ -153,8 +153,8 @@ final class PartsImporterTest extends TestCase
         mkdir($dir);
         $head = "model,years,section,kind,name_en,name_hy,oem_code,other_codes,image_url,source_url,checked\n";
         file_put_contents("{$dir}/parts.csv", $head
-            .'BYD Seal,unknown,body,roof panel,Roof,Տանիք,'.str_repeat('9', 65).",unknown,unknown,x,\n"
-            ."BYD Seal,unknown,body,roof panel,Roof,Տանիք,R-1,unknown,unknown,x,\n");
+            .'Deepal S07,unknown,body,roof panel,Roof,Տանիք,'.str_repeat('9', 65).",unknown,unknown,x,\n"
+            ."Deepal S07,unknown,body,roof panel,Roof,Տանիք,R-1,unknown,unknown,x,\n");
         file_put_contents("{$dir}/materials.csv", "model,years,section,kind,name_en,name_hy,oem_code,other_codes,image_url,source_url,specification,volume_per_car,change_interval,checked\n");
         file_put_contents("{$dir}/accessories.csv", $head);
 

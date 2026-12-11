@@ -96,8 +96,8 @@ final class CodeServiceTest extends TestCase
 
     public function test_a_code_another_part_of_the_brand_holds_is_refused_with_its_name_and_another_brand_is_free(): void
     {
-        $part = $this->part(['oem_code' => 'A-1', 'brand' => 'BYD'], ['A-1']);
-        $this->part(['name_hy' => 'Կրողը', 'oem_code' => 'B-1', 'brand' => 'byd'], ['B-1']);
+        $part = $this->part(['oem_code' => 'A-1', 'brand' => 'Changan'], ['A-1']);
+        $this->part(['name_hy' => 'Կրողը', 'oem_code' => 'B-1', 'brand' => 'changan'], ['B-1']);
         $this->part(['name_hy' => 'Ուրիշ', 'oem_code' => 'C-1', 'brand' => 'Deepal'], ['C-1']);
         $by = User::factory()->create();
 
@@ -110,12 +110,12 @@ final class CodeServiceTest extends TestCase
 
     public function test_an_old_code_is_free_for_another_part_and_still_finds_its_own(): void
     {
-        $part = $this->part(['name_hy' => 'Կոճղակ', 'oem_code' => 'OLD-77', 'brand' => 'BYD'], ['OLD-77']);
+        $part = $this->part(['name_hy' => 'Կոճղակ', 'oem_code' => 'OLD-77', 'brand' => 'Changan'], ['OLD-77']);
         $by = User::factory()->create();
         $this->codes()->change($part, 'NEW-88', $by);
 
         // C4 holds against current codes only: another part of the brand may take the old one
-        $other = app(PartService::class)->create(['kind_id' => $this->kind()->id, 'name_hy' => 'Այլ', 'oem_code' => 'old 77', 'brand' => 'BYD']);
+        $other = app(PartService::class)->create(['kind_id' => $this->kind()->id, 'name_hy' => 'Այլ', 'oem_code' => 'old 77', 'brand' => 'Changan']);
 
         $search = app(PartSearch::class);
         $found = $search->query(['q' => 'old77'])->pluck('id')->all();

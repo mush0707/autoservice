@@ -16,7 +16,7 @@ Car service — «Պատվերներ» (orders to suppliers): design this page a
 **What this is.** The car service's own management system (Tabler admin: the sidebar Գլխավոր · Պահեստ · Պատվերներ ·
 Տեխսպասարկում · Հաճախորդներ). **Design only «Պատվերներ»**, completely, plus the one change it makes in «Պահեստ». The orders
 are **purchases of parts from suppliers** — today one kind, the scenario «Պատվեր դեպի Չինաստան» (the supplier is a Chinese
-company, e.g. «MOBITECH CO., LTD»; the cars are Changan, Deepal, Nevo, BYD). The parts are the warehouse's library (each with
+company, e.g. «MOBITECH CO., LTD»; the cars are Changan, Deepal, Nevo). The parts are the warehouse's library (each with
 its manufacturer's code, e.g. `C673F280104-3803`, `C385F280703-0305`). The people: the owner / administrator at a desktop,
 the storekeeper at a tablet (he receives the goods).
 

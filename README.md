@@ -28,6 +28,7 @@ php artisan migrate --seed         # the access tables, the account sos.harutyun
                                    # places (rows A, B; racks 01–03; cells 01–06) and the parts library's sections, kinds, cars
 php artisan as:import-parts        # TR-693's parts / materials / accessories: a dry run with its report…
 php artisan as:import-parts --apply   # …then the import (idempotent; the folder: WAREHOUSE_IMPORT_DIR or config/warehouse.php)
+php artisan as:forget-make <make>  # a make forgotten (D-AS-28): a dry run listing what goes; --apply deletes it in one transaction
 php artisan as:check-whole         # reads only: no quantity in «հատ» / «հավաքածու» holds a fraction (D-AS-16); fails if one does
 npm install && npm run build       # or `npm run dev` beside the server for hot reload
 php artisan serve                  # http://127.0.0.1:8000 → the login → the shell; the kit at /ui, by its address only (D-AS-2)
@@ -59,7 +60,7 @@ app/Orders/                  the orders' rules (AS-008): OrderService (the order
                              RemainingService (O9, O10), Invoice/ (InvoiceReader — the DPL's shape by PhpSpreadsheet,
                              InvoiceMatcher, InvoiceService — preview, save, customs, received); Refusal
 app/Http/Controllers/Orders/ the orders' pages and actions (back with `flash`); Requests/Orders their forms
-app/Console/Commands/        as:import-parts, as:check-whole
+app/Console/Commands/        as:import-parts, as:check-whole, as:forget-make
 config/permissions.php       every permission key a route names
 routes/web.php               every page; the login is the only route without a permission
 config/warehouse.php         the import's folder (WAREHOUSE_IMPORT_DIR)

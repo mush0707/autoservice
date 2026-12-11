@@ -18,7 +18,7 @@ import { afterPress, motionMs, MOTION_CEILING } from '../motion'
 import { holdLeft } from '../press'
 
 const defs: FilterDef[] = [
-  { key: 'model', label: 'Մոդել', options: [{ value: '12', label: 'BYD Song Plus' }, { value: '14', label: 'BYD Seal' }] },
+  { key: 'model', label: 'Մոդել', options: [{ value: '12', label: 'Deepal S07' }, { value: '14', label: 'Nevo Q05' }] },
   { key: 'places', label: 'Տեղ', multiple: true, options: ['31', '32', '33'].map((v) => ({ value: v, label: `A-0${v}` })) },
   { key: 'archive', label: 'Արխիվ', default: ['active'], options: [{ value: 'active', label: 'Ակտիվ' }, { value: 'archived', label: 'Արխիվացված' }, { value: 'all', label: 'Բոլորը' }] },
 ]
@@ -48,7 +48,7 @@ describe('the list query in the URL (B-FILTER-29…32)', () => {
 describe('chips and «Մաքրել ֆիլտրերը» (B-FILTER-6…10)', () => {
   const v = { model: ['12'], places: ['31', '33'], archive: ['active'] }
   it('one chip per chosen value; a default makes none', () => {
-    expect(chipsOf(defs, v).map((c) => `${c.filter}: ${c.label}`)).toEqual(['Մոդել: BYD Song Plus', 'Տեղ: A-031', 'Տեղ: A-033'])
+    expect(chipsOf(defs, v).map((c) => `${c.filter}: ${c.label}`)).toEqual(['Մոդել: Deepal S07', 'Տեղ: A-031', 'Տեղ: A-033'])
     expect(chipsOf(defs, { archive: ['active'] })).toEqual([])
     expect(chipsOf(defs, { archive: ['archived'] }).map((c) => c.label)).toEqual(['Արխիվացված'])
   })

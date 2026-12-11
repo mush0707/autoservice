@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** A car make of abcmotors' catalogue (Changan, Deepal, Nevo, BYD). */
+/** A car make of abcmotors' catalogue (Changan, Deepal, Nevo). */
 #[Fillable(['name'])]
 class VehicleMake extends Model
 {

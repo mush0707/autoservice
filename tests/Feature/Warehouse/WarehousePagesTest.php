@@ -23,7 +23,7 @@ final class WarehousePagesTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $part = $this->part(['name_hy' => 'Կոճղակ', 'min_stock' => '3'], ['SA2E-1']);
-        $part->models()->attach($this->model('BYD', 'Seal'));
+        $part->models()->attach($this->model('Deepal', 'S07'));
         $this->lay($part, $this->aCell('C', '09', '01'), '2');
         $this->part(['name_hy' => 'Արխիվ', 'is_archived' => true]);
 
@@ -35,11 +35,11 @@ final class WarehousePagesTest extends TestCase
             ->where('parts.data.0.total', '2')
             ->where('parts.data.0.low', true)
             ->where('parts.data.0.all_codes', ['SA2E-1'])
-            ->where('parts.data.0.models.0.name', 'BYD Seal')
+            ->where('parts.data.0.models.0.name', 'Deepal S07')
             ->where('parts.total', 1)
             ->has('sections', 12)
             ->where('sections.1.name_hy', 'Շարժիչ և ռեդուկտոր')
-            ->has('makes', 4)
+            ->has('makes', 3)
             ->where('units', ['հատ', 'լ', 'կգ', 'մ', 'հավաքածու'])
             ->where('lowStockCount', 1));
     }

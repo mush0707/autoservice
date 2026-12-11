@@ -6,3 +6,4 @@ The warehouse's first analysis is trennity's `analysis/autoservice-warehouse/`.
 
 - [warehouse/entry-and-price.md](warehouse/entry-and-price.md): entering a part (four fields) and the sale price's window with its history (D-AS-3) — for approval.
 - [orders/README.md](orders/README.md): Պատվերներ (D-AS-4) — the phases' state, the planner's readings, the open questions.
+- [orders/gallery/index.html](orders/gallery/index.html): Պատվերներ' phase 2 — 12 real screens found, the recommended two, ChatGPT's advice (AS-005; the artifact https://claude.ai/artifact/GYzuaFb6VNiL2VMWCy9CXj).

@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Պատվերների դիզայնի օրինակներ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap">
+<!-- AS-005 (D-AS-4, -5, -6; pages-process.md phase 2): the page Պատվերներ (orders to suppliers) — real screens of this
+     kind found on the internet, to choose from, and ChatGPT's advice asked on the owner's answers. Nothing here is drawn
+     by us; the pictures are shown by their own addresses. Built by build.py from src/ (the skeleton is TR-692's). -->
+<style>
+/* AS-005 — the gallery in trennity's neutral look (TR-692's page; trennity design/tokens.md §1, §2).
+   Layout: one reading column on top (the flow, the recommended, ChatGPT's advice), under it the examples in two columns. */
+:root {
+  --page: #F4F5F8; --surface: #FFFFFF; --hover: #EEF0F5; --line: #E2E4EA; --line-strong: #8D94A6;
+  --text: #14161C; --text2: #555C6E; --accent: #4353E6; --accent-text: #4353E6;
+  --soft: #ECEEFF; --soft-ink: #3A49D4; --soft-line: #C5CBFA;
+  --ok: #1B7B50; --ok-tint: #E7F5EE; --ok-line: #A9DCC4;
+  --warn: #8A5200; --warn-tint: #FFF4DF; --warn-line: #E3B65E;
+  --idle: #5F6576; --idle-tint: #EEF0F4; --idle-line: #D5D8E0;
+  --cta: #14161C; --on-cta: #FFFFFF;
+  --f-ui: 'Inter', 'Noto Sans Armenian', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+/* the dark values; build.py lays this file twice — for the system's setting and for the page's own theme (:root:not([data-theme="light"])) */
+:root:not([data-theme="light"]) {
+  --page: #0D0F14; --surface: #151821; --hover: #222633; --line: #272B37; --line-strong: #646C81;
+  --text: #ECEEF4; --text2: #A2A8B7; --accent: #7D8AFF; --accent-text: #7D8AFF;
+  --soft: #1D2242; --soft-ink: #B4BCFF; --soft-line: #353D78;
+  --ok: #5CD39B; --ok-tint: #12291F; --ok-line: #25573F;
+  --warn: #F3BA5E; --warn-tint: #2C2312; --warn-line: #7A5A22;
+  --idle: #A2A8B7; --idle-tint: #222633; --idle-line: #3A3F4D;
+  --cta: #FFFFFF; --on-cta: #0D0F14;
+  color-scheme: dark;
+}
+}
+/* the dark values; build.py lays this file twice — for the system's setting and for the page's own theme (:root[data-theme="dark"]) */
+:root[data-theme="dark"] {
+  --page: #0D0F14; --surface: #151821; --hover: #222633; --line: #272B37; --line-strong: #646C81;
+  --text: #ECEEF4; --text2: #A2A8B7; --accent: #7D8AFF; --accent-text: #7D8AFF;
+  --soft: #1D2242; --soft-ink: #B4BCFF; --soft-line: #353D78;
+  --ok: #5CD39B; --ok-tint: #12291F; --ok-line: #25573F;
+  --warn: #F3BA5E; --warn-tint: #2C2312; --warn-line: #7A5A22;
+  --idle: #A2A8B7; --idle-tint: #222633; --idle-line: #3A3F4D;
+  --cta: #FFFFFF; --on-cta: #0D0F14;
+  color-scheme: dark;
+}
+
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 14px/1.5 var(--f-ui); }
+.pg { max-width: 1240px; margin: 0 auto; padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 24px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; text-wrap: balance; }
+h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.25; font-weight: 700; }
+.lead { margin: 8px 0 0; color: var(--text2); max-width: 72ch; }
+.now { margin: 12px 0 0; padding: 10px 14px; border: 1px solid var(--soft-line); background: var(--soft); color: var(--soft-ink);
+  border-radius: 8px; max-width: 72ch; }
+.blk { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.blk ol, .blk ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.recs li { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start; }
+.pts li, .recs span, .diff { max-width: 80ch; overflow-wrap: anywhere; }
+.pts li { padding-left: 14px; border-left: 2px solid var(--line); }
+.flow { counter-reset: st; }
+.flow li { counter-increment: st; display: grid; grid-template-columns: 28px 170px minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }
+.flow li::before { content: counter(st); display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--soft); color: var(--soft-ink); border: 1px solid var(--soft-line); font-size: 12px; font-weight: 700; }
+.flow span { overflow-wrap: anywhere; }
+.note { margin: 16px 0 0; color: var(--text2); max-width: 80ch; overflow-wrap: anywhere; }
+.diff { margin: 16px 0 0; padding: 10px 14px; border: 1px solid var(--warn-line); background: var(--warn-tint); color: var(--text); border-radius: 8px; }
+.diff b { color: var(--warn); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 4px 14px;
+  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--text);
+  font: 600 14px/1.3 var(--f-ui); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+.btn:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.gal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.ex { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0;
+  display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 16px; }
+.ex.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ex h3 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+.ex .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; color: var(--text2); font-size: 13px; }
+.chip { display: inline-flex; align-items: center; padding: 1px 8px; border: 1px solid; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip.gpt { color: var(--idle); background: var(--idle-tint); border-color: var(--idle-line); }
+.chip.rec { color: var(--soft-ink); background: var(--soft); border-color: var(--soft-line); }
+.pics { display: flex; flex-direction: column; gap: 10px; }
+.pic { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.pic a.im { display: block; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--hover); }
+.pic img { display: block; width: 100%; max-width: 100%; height: auto; max-height: 420px; object-fit: contain; }
+.pic.off a.im { display: none; }
+.pic figcaption { font-size: 13px; color: var(--text2); overflow-wrap: anywhere; }
+.pic figcaption a, .srcs a { color: var(--accent-text); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.pic .miss { display: none; }
+.pic.off .miss { display: inline; }
+.none { margin: 0; padding: 12px; border: 1px dashed var(--line-strong); border-radius: 8px; color: var(--text2); font-size: 13px; }
+.lines { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; }
+.lines dt { font-weight: 700; white-space: nowrap; }
+.lines dt.g { color: var(--ok); }
+.lines dt.b { color: var(--warn); }
+.lines dd { margin: 0; overflow-wrap: anywhere; }
+.srcs { font-size: 13px; color: var(--text2); display: flex; flex-direction: column; gap: 2px; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+.acts label { position: relative; flex: 1 1 140px; }
+.acts input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.acts label span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 12px;
+  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font-weight: 600; text-align: center; }
+.acts label span::before { content: ""; flex: none; width: 14px; height: 14px; border: 2px solid var(--line-strong); border-radius: 50%; }
+.acts label.like span::before { border-radius: 3px; }
+.acts label:hover span { background: var(--hover); }
+.acts input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.acts input:checked + span { background: var(--soft); color: var(--soft-ink); border-color: var(--soft-line); }
+.acts input:checked + span::before { border-color: var(--soft-ink); background: var(--soft-ink); box-shadow: inset 0 0 0 2px var(--soft); }
+.acts label.pick input:checked + span { background: var(--cta); color: var(--on-cta); border-color: var(--cta); }
+.acts label.pick input:checked + span::before { border-color: var(--on-cta); background: var(--on-cta); box-shadow: inset 0 0 0 2px var(--cta); }
+.foot { margin: 0; color: var(--text2); font-size: 13px; max-width: 80ch; }
+
+@media (max-width: 860px) {
+  .gal { grid-template-columns: minmax(0, 1fr); }
+  .recs li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .flow li { grid-template-columns: 28px minmax(0, 1fr); }
+  .flow li span { grid-column: 2; }
+  .recs .btn { justify-self: start; min-height: 44px; }
+  h1 { font-size: 22px; }
+  .blk { padding: 16px; }
+}
+
+</style>
+</head>
+<body>
+<div class="pg">
+  <header class="hd">
+    <h1>Պատվերներ — դիզայնի օրինակներ</h1>
+    <p class="lead">Մատակարարներին պատվերների իրական էկրաններ՝ գտնված ինտերնետում․ պատվերների ցանկ, պատվերը իր քայլերով, ինվոյսը, ընդունումը և պակասող («մնացած») տողերը։ Յուրաքանչյուրի մոտ՝ աղբյուրի հղումը, նկարները և երկու տող՝ ինչն է սազում մեր սցենարին և ինչը՝ ոչ։ Նշիր մեկը «Ընտրել»-ով, մի քանիսը՝ «Դուր է գալիս»-ով․ ընտրությունը պահվում է հղման մեջ։</p>
+    <p class="now" id="now" aria-live="polite"></p>
+  </header>
+
+  <section class="blk" aria-labelledby="h-flow">
+    <h2 id="h-flow">Սցենար 1՝ «Պատվեր դեպի Չինաստան» (D-AS-4, D-AS-6)</h2>
+    <ol class="flow">
+      <li><b>Սևագիր → Սպասման մեջ</b><span>Մասերը գրադարանից, քանակով․ գին չկա։</span></li>
+      <li><b>Ակտիվ</b><span>Մատակարարի պատվերի համարը․ այստեղից պատվերը փակ է փոփոխության համար։</span></li>
+      <li><b>Pickup</b><span>Ինվոյսը բեռնվում է (մեկ պատվեր — մեկ ինվոյս)․ համակարգը կարդում է մասերը, հաստատված քանակը և գինը։</span></li>
+      <li><b>Մաքսատանը</b><span>Վիճակի փոփոխություն։</span></li>
+      <li><b>Ստացված</b><span>Ինվոյսի ցանկը, «Վնասված»-ը ըստ տողի՝ գրանցվում է առանձին․ լավ քանակը մտնում է պահեստ առանց տեղի («Չդասավորված» ֆիլտր)։</span></li>
+    </ol>
+    <p class="note">Չեղարկում՝ պատճառով, մինչև «Ստացված»։ Ամեն տող պահում է պատվիրված և հաստատված քանակը և «լրացված է» նշանը․ քանի դեռ լրացված չէ, տարբերությունը «մնացած»-ն է։ Ցանկի ամեն տողում գունավոր «Մնացած» կոճակ (ինվոյսում եղած քանակը՝ կանաչով), էջում՝ ընդհանուր «Մնացած», որտեղ միայն տողերը հավաքվում են նոր պատվերի մեջ։ Որոնում՝ մեր և մատակարարի պատվերի համարով և ինվոյսի համարով։</p>
+  </section>
+
+  <section class="blk" aria-labelledby="h-rec">
+    <h2 id="h-rec">Խորհուրդ տրվողները</h2>
+    <ol class="recs">
+      <li><a class="btn" href="#ex-1">1 · Cin7 Core</a><span><b>Պատվերի և «Մնացած»-ի համար։</b> Պատվերը, ինվոյսը և ընդունումը մեկ պատվերի ներսում են՝ առանձին բաժիններով, ինվոյսի տողերը գալիս են ֆայլից։ «Reorder backorders»-ը մեր ընդհանուր «Մնացած»-ն է՝ տողերը նշում ես և ստանում նոր պատվեր։ ChatGPT-ն էլ է այն դնում առաջինը։</span></li>
+      <li><a class="btn" href="#ex-2">2 · Zoho Inventory</a><span><b>Ցանկի և ընդունման համար։</b> Կոմպակտ աղյուսակ և պարզ ընդունման էկրան՝ ամենամոտը Tabler-ին․ նրան ավելացնում ենք մերը՝ տողի գունավոր «Մնացած» կոճակը և «Վնասված» սյունակը։ ChatGPT-ն էլ է այն նշում ցանկի համար։</span></li>
+    </ol>
+    <p class="note">Քայլերի ցուցադրման համար՝ Odoo-ի կարգավիճակների շարքը պատվերի գլխամասում (№ 3), վնասվածի համար՝ ERPNext-ի «ընդունված / մերժված» առանձին քանակները (№ 11)։</p>
+  </section>
+
+  <section class="blk" aria-labelledby="h-gpt">
+    <h2 id="h-gpt">ChatGPT-ի խորհուրդը</h2>
+    <ul class="pts">
+      <li><b>Ում հետևել։</b> Cin7 Core՝ առաջինը (պատվեր, ինվոյս, ընդունում առանձին, «Reorder backorders», ընդունում առանց դարակի տեղի), Zoho Inventory (կոմպակտ ցանկ և ընդունում), Odoo (վնասվածը առանձին տեղում), Flexport (ճանապարհի քայլերը), Dynamics 365 Invoice capture (ինվոյսի ստուգումը), PartsTech (ավտոմասերի լեզուն)։ Բոլորը պատկերասրահում են՝ «ChatGPT» նշանով։</li>
+      <li><b>Ցանկը։</b> Աշխատասեղանին կոմպակտ աղյուսակ, հեռախոսում՝ քարտեր։ «Մնացած»-ը գլխամասում՝ «Նոր պատվեր»-ի կողքին։ Տողում միայն ընթացիկ վիճակը և դրա ամսաթիվը, ոչ թե վեց քայլի շարք ամեն տողում։</li>
+      <li><b>Տողի «Մնացած» կոճակը։</b> Սաթագույն, ոչ կարմիր (պակասորդը սխալ չէ)․ հաշվում է տողերը, ոչ հատերը․ մինչև ինվոյսը՝ գծիկ, ոչ թե «0»։ Բացվում է աջ կողային պանելում (520–600 px, հեռախոսում ամբողջ էկրան), միայն կարդալու համար՝ պատվիրված / հաստատված (կանաչ) / մնացած։</li>
+      <li><b>Ընդհանուր «Մնացած»-ը։</b> Առանձին էջ, ոչ թե պատուհան․ որոնում ըստ մասի, պատվերի, մատակարարի, սցենարի․ ամեն տող պահում է իր պատվերը․ նույն մասը նոր պատվերում կարելի է միավորել՝ կապը պահելով, իսկ հին տողը ցույց է տալիս «վերապատվիրված է №…-ում»։</li>
+      <li><b>Քայլերն ու կարգավիճակները։</b> Գույներ՝ սևագիր մոխրագույն, սպասման մեջ սաթագույն, ակտիվ կապույտ, pickup երկնագույն, մաքսատուն մանուշակագույն, ստացված կանաչ, չեղարկված կարմիր։ Ազատ ընտրովի վիճակ չլինի՝ ամեն քայլում մեկ հիմնական գործողություն («Մուտքագրել մատակարարի համարը», «Բեռնել ինվոյսը», «Մաքսատանը է», «Ընդունել»)։ Պատվերում՝ քայլերի շարք (հեռախոսում՝ ընթացիկը և բացվող պատմություն), «Ակտիվ»-ից հետո տողերը պարզ տեքստ են և մեկ «փակ է» նշում, պատմությունը՝ ամսաթվով, ժամով և անձով։</li>
+      <li><b>Չեղարկումը։</b> Երկրորդական մենյուում, պատճառը պարտադիր՝ հաստատման պատուհանում, պատվերը և նրա պատմությունը չեն ջնջվում։</li>
+      <li><b>Ինվոյսը։</b> Բեռնել → ստուգել → հաստատել․ ցույց տալ համընկած տողերը, պակասորդները և չպատվիրված տողերը, գինը և արժույթը․ «Pickup» միայն հաստատելուց հետո։ Ֆայլը ստանդարտ է՝ սյունակների համապատասխանեցման պատուհան պետք չէ։</li>
+      <li><b>Ընդունումը։</b> Ամբողջ էկրան․ խմբագրվում է միայն «Վնասված»-ը (լռելյայն 0), «Լավ»-ը հաշվվում է․ ներքևում ամփոփում՝ «20 → Չդասավորված, 3 → Վնասված» և «Հաստատել»․ հեռախոսում ամեն մաս քարտ է խոշոր դաշտով․ ոչինչ չի պահվում մինչև վերջնական հաստատումը, հետո՝ հղումներ «Չդասավորված»-ին և «Վնասված»-ին։</li>
+      <li><b>Հաճախ արվող սխալներ։</b> «Մնացած»-ը և «Վնասված»-ը խառնելը (10 պատվիրված, 6 հաստատված, 2 վնասված → մնացած 4, վնասված 2, լավ 4)․ «մնացած» հաշվելը մինչև ինվոյսը․ «լրացված»-ը ինտերֆեյսում «վերապատվիրված» չանվանելը․ նոր պատվերը չեղարկելիս մնացածը չվերադարձնելը․ ինվոյսի բացառությունները լուռ ընդունելը․ կրկնակի սեղմումով երկու անգամ ընդունելը․ Kanban և խոշոր քարտեր որպես հիմնական տեսք։</li>
+      <li><b>Բաց է թողել՝ տիրոջ որոշման համար։</b> Չեղարկված պատվերի պակասորդը մտնո՞ւմ է «Մնացած»-ի մեջ․ նոր պատվերում կարելի՞ է քանակը փոքրացնել․ ի՞նչ անել, երբ եկածը ինվոյսից քիչ է (ճանապարհին կորած)։</li>
+    </ul>
+    <p class="diff"><b>Որտեղ ենք տարբերվում։</b> Cin7 Core-ի և Zoho-ի հարցում համաձայն ենք։ Քայլերի համար ChatGPT-ն Flexport-ն է նշում, ես՝ Odoo-ի կարգավիճակների շարքը գլխամասում․ Flexport-ը բեռի էջ է քարտեզով, նրանից վերցնում ենք միայն «ընթացիկ վիճակ + ամսաթվերով պատմություն»-ը։ Ինվոյսի համար ChatGPT-ն Dynamics 365-ն է նշում, ես՝ Cin7-ի ինվոյսի բաժինը պատվերի ներսում․ մեր ֆայլը ստանդարտ է, ճանաչման էկրան պետք չէ (ChatGPT-ն ինքն էլ է դա ասում)։ Վնասվածի համար ChatGPT-ն Odoo-ն է նշում, ես ցույց եմ տալիս ERPNext-ը՝ նույն միտքը (առանձին քանակ, առանձին տեղ), ավելի պարզ նկարով։ ChatGPT-ն «լրացված»-ը կարդում է որպես «վերապատվիրված», բայց D-AS-6-ով այն լրացված է նաև երբ հաստատվածը ծածկում է պատվիրվածը․ բառը կորոշվի դիզայնի փուլում։</p>
+  </section>
+
+  <section aria-labelledby="h-gal">
+    <h2 id="h-gal">Օրինակները</h2>
+    <div class="gal" id="gal"></div>
+  </section>
+
+  <p class="foot">Նկարները ցուցադրվում են իրենց աղբյուրի հասցեներից, ոչինչ պատճենված չէ։ Եթե նկարը չի բացվում (օրինակ՝ claude.ai-ի էջում արտաքին նկարներն արգելված են), նրա տեղում հղումն է՝ բացիր այն կամ այս էջը բացիր ֆայլից։ Նկարների մակագրությունները աղբյուրի էջերի խոսքերն են։ Աղբյուրները կարդացվել են 2026-12-11-ին։</p>
+</div>
+<script>
+/* AS-005 (D-AS-4, D-AS-6) — the examples found on the internet (read 2026-12-11). The pictures are shown by their own
+   addresses, nothing is copied. gpt: named by ChatGPT (the round asked on D-AS-6). rec: the planner's recommended (1–2).
+   The captions are the source pages' own words about each picture; the pictures themselves were not opened here. */
+window.AS_EXAMPLES = [
+  {id: 1, name: 'Cin7 Core', kind: 'Աշխատող համակարգ · պահեստ և գնումներ', gpt: true, rec: 1,
+    src: 'https://help.core.cin7.com/hc/en-us/articles/9034492644879-Process-a-Purchase',
+    src2: 'https://help.core.cin7.com/hc/en-us/articles/9034480522511-Backorders-and-Split-Orders',
+    pics: [
+      {u: 'https://knowledgebasepublishing.blob.core.windows.net/core-help-center/Images/Purchase/Simple%20purchase/Processing%20a%20Purchase_22.jpg', c: 'Ինվոյսի բաժինը պատվերի ներսում՝ տողերը պատվերից կամ CSV ֆայլից'},
+      {u: 'https://knowledgebasepublishing.blob.core.windows.net/core-help-center/Images/Purchase/Simple%20purchase/Processing%20a%20Purchase_23.jpg', c: 'Ապրանքի ընդունումը (Stock received) նույն պատվերում'},
+      {u: 'https://knowledgebasepublishing.blob.core.windows.net/core-help-center/Images/Purchase/Reorder%20backordered/Backorders%20and%20Split%20Orders_4.jpg', c: 'Reorder backorders՝ պակասողներից նոր պատվեր'}
+    ],
+    good: 'Մեր հոսքին ամենամոտն է․ պատվերը, ինվոյսը և ընդունումը մեկ պատվերի ներսում են՝ առանձին բաժիններով, ինվոյսի տողերը բեռնվում են ֆայլից։ «Reorder backorders» էկրանը մեր ընդհանուր «Մնացած»-ն է՝ նշում ես տողերը և ստանում նոր պատվեր։',
+    bad: 'Նրա պակասորդները ծնվում են վաճառքից, ոչ թե մատակարարի ինվոյսից․ էկրանները խիտ են՝ հաշվապահական դաշտերով (կանխավճար, հարկ, արժույթի փոխարժեք)։ Մաքսատան քայլ չունի։'},
+  {id: 2, name: 'Zoho Inventory', kind: 'Աշխատող համակարգ · պահեստ և գնումներ', gpt: true, rec: 2,
+    src: 'https://www.zoho.com/inventory/help/purchase-orders/purchase-receive.html',
+    pics: [
+      {u: 'https://www.zoho.com/inventory/help/images/purchase-orders/pr-1.png', c: 'Գնման պատվերի էջը՝ «Receive» կոճակով'},
+      {u: 'https://www.zoho.com/inventory/help/images/purchase-orders/pr-2.png', c: 'Ընդունման էկրանը՝ քանակը ըստ տողի'}
+    ],
+    good: 'Կոմպակտ, բաց ադմին-տեսք՝ ամենամոտը Tabler-ին․ պատվերի էջում վերևում վիճակն ու հաջորդ գործողությունն են, ներքևում՝ կապված փաստաթղթերը։ Ընդունումը պարզ աղյուսակ է՝ պատվիրված և ստացված ըստ տողի։',
+    bad: 'Վնասվածի առանձին սյունակ և մաքսատան քայլ չունի․ մասնակի ընդունումները մի քանի առանձին փաստաթուղթ են, իսկ մեզ մոտ մեկ պատվեր — մեկ ինվոյս։'},
+  {id: 3, name: 'Odoo Purchase', kind: 'Աշխատող համակարգ · բաց կոդով ERP', gpt: true,
+    src: 'https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/purchase/manage_deals/rfq.html',
+    src2: 'https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/inventory/shipping_receiving/daily_operations/receipts_delivery_one_step.html',
+    pics: [
+      {u: 'https://www.odoo.com/documentation/18.0/_images/rfq-dashboard.png', c: 'Գնումների ցանկը'},
+      {u: 'https://www.odoo.com/documentation/18.0/_images/receipts-delivery-one-step-new-rfq.png', c: 'Պատվերի ձևը՝ վերևում կարգավիճակների շարքով'},
+      {u: 'https://www.odoo.com/documentation/18.0/_images/receipts-delivery-one-step-done-receipt.png', c: 'Ընդունված ապրանքագիրը՝ «Done» վիճակում'}
+    ],
+    good: 'Կարգավիճակների շարքը պատվերի գլխամասում մեր վեց քայլի ամենապարզ ցուցադրումն է։ Պատվերը, ընդունումը և հաշիվը առանձին փաստաթղթեր են՝ կապված կոճակներով, պատվերի տողում «Ստացված» սյունակ կա։',
+    bad: 'Ծանր ERP է՝ շատ դաշտեր և մենյուներ․ պակասորդը նոր ընդունում է (backorder), ոչ թե գունավոր կոճակ ցանկում։ Մաքսատան քայլ և վնասվածի սյունակ ստանդարտում չկան։'},
+  {id: 4, name: 'Flexport', kind: 'Բեռնափոխադրման և մաքսազերծման հարթակ', gpt: true,
+    src: 'https://www.flexport.com/videos/shipment-details/', src2: 'https://www.flexport.com/products/visibility/',
+    pics: [
+      {u: 'https://cdn.sanity.io/images/ynj1yl20/development/1bab2957162734f28a7d3b723d4eb6a63300ed20-726x396.png', c: 'Բեռի էջի նոր տեսքը (տեսանյութի էջի նկարը)'},
+      {u: 'https://cdn.sanity.io/images/ynj1yl20/development/4589a20c45cb62e98afad66d6e741a6121b856e9-2982x1678.png', c: 'Հարթակի էկրանը (Visibility էջից)'}
+    ],
+    good: 'Ճանապարհի և մաքսատան քայլերի լավագույն օրինակը․ ընթացիկ վիճակը պարզ բառերով, քայլերի պատմությունը իրական ամսաթվերով, խնդիրները առանձին։ Մեր «Pickup → Մաքսատանը → Ստացված»-ի համար։',
+    bad: 'Բեռի էջ է, ոչ թե պահեստամասերի պատվեր․ տողեր, ինվոյսի համեմատում և «մնացած» չունի։ Շատ տվյալ (քարտեզ, նավ, կոնտեյներ), որ մեզ պետք չէ։'},
+  {id: 5, name: 'Dynamics 365 · Invoice capture', kind: 'Microsoft-ի ERP · ինվոյսների ընդունում', gpt: true,
+    src: 'https://learn.microsoft.com/en-us/dynamics365/finance/accounts-payable/invoice-capture-workspace',
+    src2: 'https://learn.microsoft.com/en-us/dynamics365/guidance/techtalks/finance-invoice-capture-ga-features-functionality',
+    pics: [
+      {u: 'https://learn.microsoft.com/en-us/dynamics365/guidance/techtalks/media/finance-invoice-capture-process-invoice.svg', c: 'Ներկայացման սլայդ՝ ինվոյսի մշակման հոսքը (սլայդ է, ոչ էկրան)'},
+      {u: 'https://learn.microsoft.com/en-us/dynamics365/guidance/techtalks/media/finance-invoice-capture-ap-invoice-automation.svg', c: 'Սլայդ՝ Capture → Process → Pay'}
+    ],
+    good: 'Ինվոյսը բեռնելուց հետո բնօրինակ փաստաթուղթը և կարդացված տողերը կողք կողքի են, զգուշացումներով, և ոչինչ չի գրանցվում մինչև հաստատումը։ Լավ գաղափար «Pickup»-ի համար՝ բեռնել → ստուգել → հաստատել։',
+    bad: 'Նախատեսված է ցանկացած ձևի սկանավորված ինվոյսի համար (ճանաչում, դաշտերի համապատասխանեցում), իսկ մեր ինվոյսը ստանդարտ ֆայլ է։ Հանրային էկրանի նկար չգտնվեց՝ միայն սլայդներ։'},
+  {id: 6, name: 'PartsTech', kind: 'Ավտոպահեստամասերի պատվերի հարթակ', gpt: true,
+    src: 'https://partstech.com/',
+    pics: [
+      {u: 'https://partstech.com/images/2026-09-update/home-hero-banner-v2.webp', c: 'Կայքի առաջին նկարը'},
+      {u: 'https://partstech.com/images/2026-09-update/home-step-4-place-order.webp', c: 'Պատվեր մի քանի մատակարարի՝ մեկ սեղմումով'}
+    ],
+    good: 'Ավտոսերվիսի լեզուն՝ մասի անունը և կոդը, բրենդը, մատակարարը, առկայությունը և առաքման վիճակը հենց ցանկում։ Լավ է պատվերի տողի տեսքի համար։',
+    bad: 'Գնումը տեղական խանութներից է՝ նույն օրը առաքմամբ․ ինվոյսի ներմուծում, մաքսատուն և «մնացած» չկան։ Նկարները գովազդային են։'},
+  {id: 7, name: 'inFlow Inventory', kind: 'Աշխատող համակարգ · պահեստ և գնումներ',
+    src: 'https://www.inflowinventory.com/support/cloud/how-do-i-partially-receive-products-on-a-purchase-order-in-inflow-cloud',
+    src2: 'https://www.inflowinventory.com/support/cloud/can-i-split-a-purchase-order-by-items-on-backorder-from-my-vendor',
+    pics: [
+      {u: 'https://www.inflowinventory.com/wp-content/uploads/2014/04/2_purchase-tab.png', c: 'Գնման պատվերը՝ տողի ընդունման նշանով'},
+      {u: 'https://www.inflowinventory.com/wp-content/uploads/2024/02/1-1.png', c: 'Պատվերի բաժանումը ըստ ստացվածի (Split by received)'}
+    ],
+    good: 'Տողի վիճակը փոքր նշանով է՝ դատարկ, կիսով լցված կամ լրիվ շրջան․ դա մեր «լրացված է / լրացված չէ»-ի պարզ ցուցադրումն է։ «Split by received»-ը ստացվածն ու պակասողը բաժանում է՝ մեր «մնացածից նոր պատվեր»-ի նման։',
+    bad: 'Նկարները մասամբ հին են (2014), տեսքը խիտ է․ ինվոյսի ներմուծում, մաքսատուն և վնասվածի սյունակ չկան։'},
+  {id: 8, name: 'Katana', kind: 'Աշխատող համակարգ · արտադրություն և գնումներ',
+    src: 'https://katanamrp.com/features/purchasing/',
+    pics: [
+      {u: 'https://katanamrp.com/wp-content/uploads/2026/11/2026-WEB-Product-Purchasing-4-Supplier_orders-product-UI.webp', c: 'Բաց պատվերները՝ սպասվող ժամանման ամսաթվով և վիճակով'},
+      {u: 'https://katanamrp.com/wp-content/uploads/2026/11/2026-WEB-Product-Purchasing-2-Scan_to_receive-product-UI.webp', c: 'Ընդունում սկանավորելով'}
+    ],
+    good: 'Բաց պատվերների ցանկը մաքուր է՝ մատակարարը, սպասվող ժամանումը և առաքման վիճակը մեկ տողում․ ընդունումը հարմար է պլանշետում և հեռախոսում։',
+    bad: 'Կայքի նկարները մարքեթինգային են՝ նկարված, ոչ իրական էկրան․ արտադրության համակարգ է, ինվոյսի համեմատում և մաքսատուն չունի։'},
+  {id: 9, name: 'Shopmonkey · Purchase orders', kind: 'Ավտոսերվիսի կառավարման համակարգ',
+    src: 'https://help.shopmonkey.io/en/articles/3872299-purchase-orders',
+    pics: [
+      {u: 'https://support.shopmonkey.io/hc/article_attachments/38741692470036', c: 'Նոր գնման պատվերի ձևը'},
+      {u: 'https://support.shopmonkey.io/hc/article_attachments/38741692686100', c: 'Պատվերի կարգավիճակի բաժինը'},
+      {u: 'https://support.shopmonkey.io/hc/article_attachments/38741724262292', c: '«Ordered»-ից հետո՝ ստացված քանակը ըստ տողի'}
+    ],
+    good: 'Ավտոսերվիսի գնման պատվեր է՝ պարզ ձև, կարգավիճակի առանձին բաժին, մատակարարի ինվոյսի համարի դաշտ, իսկ «Ordered»-ից հետո՝ ստացված քանակ ըստ տողի։',
+    bad: 'Կարգավիճակը փոխվում է ազատ ընտրությամբ (ChatGPT-ն դա սխալ է համարում)․ մաքսատան քայլ, ինվոյսի ներմուծում և «մնացած»-ի ընդհանուր ցանկ չկան։'},
+  {id: 10, name: 'Tekmetric · Parts orders', kind: 'Ավտոսերվիսի կառավարման համակարգ',
+    src: 'https://support.tekmetric.com/hc/en-us/articles/1500012315162-How-to-Manage-Your-Purchase-Orders',
+    src2: 'https://support.tekmetric.com/hc/en-us/articles/360053611714-Parts-Reconciliation',
+    pics: [
+      {u: 'https://support.tekmetric.com/hc/article_attachments/1500001681662', c: 'Ստացված մասերի տեսքը (Parts Purchased)'},
+      {u: 'https://support.tekmetric.com/hc/article_attachments/360102743153', c: 'Բոլոր մասերի ֆիլտրը'}
+    ],
+    good: 'Պատվերների որոնում ըստ պատվերի, մատակարարի, PO-ի և մասի համարի, ֆիլտր ըստ վիճակի (պատվիրված / ստացված / մասամբ ստացված)՝ մեր որոնման պահանջն է։ Մասերը համադրվում են մատակարարի ինվոյսի հետ։',
+    bad: 'Պատվերները հիմնականում կապված են մեքենայի նորոգման հետ, ոչ թե պահեստի․ մաքսատուն և ինվոյսի ֆայլ չկան, իսկ էկրանների մեծ մասը միայն օգնության էջերում է։'},
+  {id: 11, name: 'ERPNext · Purchase Receipt', kind: 'Բաց կոդով ERP',
+    src: 'https://docs.frappe.io/erpnext/user/manual/en/purchase-receipt',
+    pics: [
+      {u: 'https://docs.frappe.io/files/docs-20261022-docs-buying-purchase-receipt-quantities.png', c: 'Ընդունման տողերը՝ 195 ընդունված, 5 մերժված'},
+      {u: 'https://docs.frappe.io/files/docs-20261022-docs-buying-purchase-receipt-order-result.png', c: 'Պատվերը ընդունումից հետո՝ ստացվածի տոկոսով'}
+    ],
+    good: 'Ընդունման տողում «ընդունված» և «մերժված» քանակները առանձին են, մերժվածը գնում է առանձին պահեստ՝ ճիշտ D-AS-6-ի «վնասվածը առանձին»-ն է։ Պատվերի վրա երևում է ստացվածի տոկոսը։',
+    bad: 'Լիարժեք ERP՝ շատ դաշտերով (հարկ, հաշիվներ, խմբաքանակ)․ կարգավիճակները ճանապարհի և մաքսատան քայլեր չունեն։'},
+  {id: 12, name: 'Fishbowl', kind: 'Աշխատող համակարգ · պահեստ և գնումներ',
+    src: 'https://www.fishbowlinventory.com/features/receive-goods',
+    pics: [
+      {u: 'https://fishbowlinventory.com/cdn-cgi/imagedelivery/ATvc_uZ95N6rvOZsgbjNxw/purchase-orders-fishbowl-screen.svg/public', c: 'Գնման պատվերների էկրանի նկարազարդում'}
+    ],
+    good: 'Ընդունումը առանձին բաժին է՝ բաց պատվերների ցանկից ընտրում ես և ընդունում, պատվիրվածի և ստացվածի տարբերությունը համադրվում է (reconcile)։',
+    bad: 'Հին համակարգչային ծրագիր է, կայքում միայն նկարազարդում կա, ոչ իրական էկրան․ մաքսատուն և ինվոյսի ներմուծում չկան։'}
+];
+
+</script>
+<script>
+/* AS-005 (TR-692's page) — draws the examples' cards and keeps the choice in the link as a plain name: #pick-7-like-1-2 (one chosen by
+   «Ընտրել», several marked «Դուր է գալիս»), also in the browser. A picture that does not load gives way to its link. */
+(function () {
+  'use strict';
+  var EX = window.AS_EXAMPLES, KEY = 'as005.pick';
+  var S = {pick: 0, like: []};
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
+  function byId(id) { return EX.filter(function (e) { return e.id === id; })[0]; }
+
+  function card(e) {
+    var pics = e.pics.length ? '<div class="pics">' + e.pics.map(function (p) {
+      return '<figure class="pic"><a class="im" href="' + esc(p.u) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(p.u) + '" alt="' + esc(e.name + ' — ' + p.c) + '" loading="lazy" referrerpolicy="no-referrer"></a>' +
+        '<figcaption>' + esc(p.c) + ' · <a href="' + esc(p.u) + '" target="_blank" rel="noopener noreferrer"><span class="miss">նկարն այստեղ չի բացվում՝ </span>բացել նկարը (' + esc(host(p.u)) + ')</a></figcaption></figure>';
+    }).join('') + '</div>' : '<p class="none">Նկար այստեղ ցույց տալ չի լինում․ տես աղբյուրի էջում։</p>';
+    return '<article class="ex" id="ex-' + e.id + '">' +
+      '<div><h3>' + e.id + ' · ' + esc(e.name) + '</h3><div class="meta"><span>' + esc(e.kind) + '</span>' +
+        (e.rec ? '<span class="chip rec">խորհուրդ եմ տալիս</span>' : '') + (e.gpt ? '<span class="chip gpt">ChatGPT</span>' : '') + '</div></div>' +
+      pics +
+      '<dl class="lines"><dt class="g">Լավ է</dt><dd>' + esc(e.good) + '</dd><dt class="b">Չի սազում</dt><dd>' + esc(e.bad) + '</dd></dl>' +
+      '<div class="srcs"><span>Աղբյուր՝ <a href="' + esc(e.src) + '" target="_blank" rel="noopener noreferrer">' + esc(e.src) + '</a></span>' +
+        (e.src2 ? '<span>Նաև՝ <a href="' + esc(e.src2) + '" target="_blank" rel="noopener noreferrer">' + esc(e.src2) + '</a></span>' : '') + '</div>' +
+      '<div class="acts"><label class="pick"><input type="radio" name="pick" id="pick-' + e.id + '" value="' + e.id + '"><span>Ընտրել</span></label>' +
+        '<label class="like"><input type="checkbox" id="like-' + e.id + '" value="' + e.id + '"><span>Դուր է գալիս</span></label></div>' +
+      '</article>';
+  }
+
+  function code() { return (S.pick ? 'pick-' + S.pick : 'pick-0') + (S.like.length ? '-like-' + S.like.join('-') : ''); }
+  function parse(str) {
+    var m = /^#?pick-(\d+)(?:-like-([\d-]+))?$/.exec(String(str || ''));
+    if (!m) return null;
+    var ok = function (n) { return !!byId(n); };
+    return {pick: ok(+m[1]) ? +m[1] : 0, like: (m[2] ? m[2].split('-').map(Number) : []).filter(ok).filter(function (n, i, a) { return a.indexOf(n) === i; })};
+  }
+  function save() {
+    var c = code();
+    try { history.replaceState(null, '', '#' + c); } catch (e) { try { location.hash = c; } catch (e2) { /* a frame that keeps its link */ } }
+    try { localStorage.setItem(KEY, c); } catch (e) { /* no storage: the link alone keeps it */ }
+  }
+  function paint() {
+    EX.forEach(function (e) {
+      $('#pick-' + e.id).checked = S.pick === e.id;
+      $('#like-' + e.id).checked = S.like.indexOf(e.id) >= 0;
+      $('#ex-' + e.id).classList.toggle('picked', S.pick === e.id);
+    });
+    var names = function (ids) { return ids.map(function (i) { return i + ' · ' + byId(i).name; }).join(', '); };
+    $('#now').innerHTML = '<b>Ընտրված է՝</b> ' + (S.pick ? esc(names([S.pick])) : 'դեռ ոչ մեկը') +
+      ' &nbsp;·&nbsp; <b>Դուր է գալիս՝</b> ' + (S.like.length ? esc(names(S.like)) : 'դեռ ոչ մեկը');
+  }
+
+  $('#gal').innerHTML = EX.map(card).join('');
+  // a picture its source (or this page's host) refuses gives way to its link
+  Array.prototype.forEach.call(document.querySelectorAll('.pic img'), function (im) {
+    var off = function () { im.closest('.pic').classList.add('off'); };
+    im.addEventListener('error', off);
+    if (im.complete && !im.naturalWidth && im.currentSrc) off();
+  });
+  $('#gal').addEventListener('change', function (ev) {
+    var t = ev.target, id = +t.value;
+    if (t.name === 'pick') S.pick = id;
+    else { S.like = S.like.filter(function (n) { return n !== id; }); if (t.checked) S.like.push(id); S.like.sort(function (a, b) { return a - b; }); }
+    save(); paint();
+  });
+  window.addEventListener('hashchange', function () {
+    if (location.hash.replace(/^#/, '') === code()) return;
+    var o = parse(location.hash); if (o) { S = o; paint(); }   // «#ex-7» (a recommended one's link) only scrolls
+  });
+  var o = parse(location.hash);
+  if (!o) { try { o = parse(localStorage.getItem(KEY)); } catch (e) { o = null; } }
+  if (o) S = o;
+  paint();
+  window.AS_PAGE = {state: function () { return S; }, code: code};
+})();
+
+</script>
+</body>
+</html>

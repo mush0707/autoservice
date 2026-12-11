@@ -1,0 +1,11 @@
+/* the dark values; build.py lays this file twice — for the system's setting and for the page's own theme (ROOT) */
+ROOT {
+  --page: #0D0F14; --surface: #151821; --hover: #222633; --line: #272B37; --line-strong: #646C81;
+  --text: #ECEEF4; --text2: #A2A8B7; --accent: #7D8AFF; --accent-text: #7D8AFF;
+  --soft: #1D2242; --soft-ink: #B4BCFF; --soft-line: #353D78;
+  --ok: #5CD39B; --ok-tint: #12291F; --ok-line: #25573F;
+  --warn: #F3BA5E; --warn-tint: #2C2312; --warn-line: #7A5A22;
+  --idle: #A2A8B7; --idle-tint: #222633; --idle-line: #3A3F4D;
+  --cta: #FFFFFF; --on-cta: #0D0F14;
+  color-scheme: dark;
+}

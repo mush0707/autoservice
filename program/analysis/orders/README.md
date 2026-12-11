@@ -5,7 +5,7 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
 | # | Phase | State | Where |
 |---|---|---|---|
 | 1 | The request | written 2026-12-11 | D-AS-4 in [../../decisions.md](../../decisions.md) |
-| 2 | Design examples found + ChatGPT's advice | running again — AS-005, ChatGPT asked on D-AS-6 | the gallery (an artifact), `gallery/` |
+| 2 | Design examples found + ChatGPT's advice | **for the owner's pick** — AS-005, 2026-12-11: 12 examples; recommended Cin7 Core (the order, the invoice, «Remaining» and re-ordering) and Zoho Inventory (the list, receiving); ChatGPT asked on D-AS-6 | the private artifact https://claude.ai/artifact/GYzuaFb6VNiL2VMWCy9CXj; open [gallery/index.html](gallery/index.html) from the file to see the pictures (built by `gallery/build.py` from `gallery/src/`) |
 | 3 | The data | the owner's invoice standard (he will send it) — a sample invoice, read by the system | `data/` |
 | 4 | The database | after 2 | `db.md` |
 | 5 | The scenarios | after 4 | `scenarios.md` |

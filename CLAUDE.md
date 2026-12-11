@@ -49,7 +49,8 @@ image, use `tb-pg-test`).
 8. **Secrets** never in the repo or a message: `.env` is ignored; the seeded password is the only one written down
    (to change before a real server).
 9. **The behaviours and motion law** — [program/design/behaviours.md](program/design/behaviours.md) — binds every front
-   change (a page, a component, a style): read its § 0 (tokens), § 1 (never) and the blocks the change touches, and follow
+   change (a page, a component, a style) **and every change of logic, server-only too** (D-AS-17: what is allowed,
+   refused, counted or kept is a B- rule, written in the same ticket even when its screen comes later): read its § 0 (tokens), § 1 (never) and the blocks the change touches, and follow
    them. A page gets a behaviour by using the kit (`v-press`, `TModal` / `TSidePanel` / `TConfirmDialog`, `TFilterBar` +
    `useListQuery`, `useUnsavedGuard`, `TDataTable`'s `flash` …) and **never re-implements one the kit gives** (B-ARCH-1);
    no duration, easing or distance outside the tokens (B-MOTION-2); `prefers-reduced-motion` is honoured by the tokens.

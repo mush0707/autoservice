@@ -9,7 +9,7 @@
 | Depth | `wide` — the shared quantity logic (`app/Warehouse/Quantity.php`, `resources/js/warehouse/logic.ts`) used by two sections: `php artisan test` and `npm test` whole, `npm run build`, the reviewer, shots of two refusals |
 | Needs | AS-008, AS-009 on `main` |
 | Read only | `CLAUDE.md`; `program/tasks/README.md`; `program/decisions.md` D-AS-16; `program/design/behaviours.md` § 0, § 1, B-STOCK-7, -9, -10, -13, B-FIELD-*; the files below |
-| Pre-approved | `app/Warehouse/Quantity.php` (a whole-units rule by unit), `app/Models/Part.php` (which units are whole), the Form Requests and services that take a quantity (`app/Http/Requests/{Warehouse,Orders}/*`, `StockService`, `OrderService`, `RemainingService`, `InvoiceService` / `InvoiceReader`), `PartRequest` (the minimum); `resources/js/warehouse/logic.ts` (`qtyError`, `step`), `QtyStepper.vue` and the orders' quantity fields; i18n HY / EN, `lang/{hy,en}/app.php`; `program/design/behaviours.md` (B-STOCK-10's precision line, B-INVOICE's ignored reasons); tests |
+| Pre-approved | `app/Warehouse/Quantity.php` (a whole-units rule by unit), `app/Models/Part.php` (which units are whole), the Form Requests and services that take a quantity (`app/Http/Requests/{Warehouse,Orders}/*`, `StockService`, `OrderService`, `RemainingService`, `InvoiceService` / `InvoiceReader`), `PartRequest` (the minimum); `resources/js/warehouse/logic.ts` (`qtyError`, `step`), `QtyStepper.vue` and the orders' quantity fields; i18n HY / EN, `lang/{hy,en}/app.php`; `program/design/behaviours.md` (B-STOCK-10's precision line, B-INVOICE's ignored reasons, the two rules of item 3); `resources/js/Pages/Warehouse/Part.vue` (the delete refusal's words); tests |
 | Not pre-approved | changing a column's type, rounding or changing stored data (→ STOP if any fraction is found in these units) |
 
 ## Request
@@ -51,7 +51,10 @@ B-STOCK-10's «the unit's precision kept» amended to say whole units for «հա
 ## Items
 1. The server rule and its use everywhere — tests.
 2. The front helper, the stepper, the orders' fields — Vitest.
-3. The law: B-STOCK-10 (and the orders' blocks) amended — `law.test.ts` green.
+3. The law: B-STOCK-10 (and the orders' blocks) amended; **and AS-008's two rules the law lacks (D-AS-17):** a part that
+   lay anywhere **or is in an order or an invoice** is never deleted — «Ջնջել» is replaced by archiving with that reason
+   (a B-PARTS rule; `Part.vue`'s refusal text names the order / invoice); a carried line returns to «Մնացած» when its new
+   order's line is removed or that order is cancelled (a B-REMAIN rule) — `law.test.ts` green.
 4. The three test commands green; shots of the two refusals (1440, 390, light).
 5. **Docs** — `README.md` if it names the precision.
 6. **Review** — the reviewer (depth `wide`).

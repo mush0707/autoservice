@@ -44,6 +44,8 @@ Look for, most important first:
   `resources/css/app.css`; Tabler's markup not followed; a departure from the canvas or from the rule ids the ticket
   names; behaviour invented where the design is silent.
 - **Behaviours** (`program/design/behaviours.md`; a broken rule fails the ticket — name its id in the finding):
+  - *The law in step* (D-AS-17): a logic change (server or front) the person will meet — allowed, refused, counted, kept —
+    with no B- rule written or amended in the same diff.
   - *Never* (B-NEVER-1…12): a touch target under 44 px, a bare ✕ / ⓘ, two main actions, a preview before a page, a
     filter bar over a first-run empty list, a window over a window, unsaved data lost, stock below 0 or shown before the
     server confirmed, a page's own breakpoint / duration / behaviour, an action delayed or input blocked by an animation.

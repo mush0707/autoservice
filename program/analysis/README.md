@@ -7,3 +7,4 @@ The warehouse's first analysis is trennity's `analysis/autoservice-warehouse/`.
 - [warehouse/entry-and-price.md](warehouse/entry-and-price.md): entering a part (four fields) and the sale price's window with its history (D-AS-3) — approved (D-AS-8), built (AS-006).
 - [orders/README.md](orders/README.md): Պատվերներ (D-AS-4) — the phases' state, the planner's readings, the open questions.
 - [orders/gallery/index.html](orders/gallery/index.html): Պատվերներ' phase 2 — 12 real screens found, the recommended two, ChatGPT's advice (AS-005; the artifact https://claude.ai/artifact/GYzuaFb6VNiL2VMWCy9CXj).
+- [orders/data/](orders/data/): Պատվերներ' phase 3 — the owner's invoice standard (the PO contract) and the DPL kept with it (D-AS-9).

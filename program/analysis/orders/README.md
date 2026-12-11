@@ -6,8 +6,8 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
 |---|---|---|---|
 | 1 | The request | written 2026-12-11 | D-AS-4 in [../../decisions.md](../../decisions.md) |
 | 2 | Design examples found + ChatGPT's advice | **for the owner's pick** — AS-005, 2026-12-11: 12 examples; recommended Cin7 Core (the order, the invoice, «Remaining» and re-ordering) and Zoho Inventory (the list, receiving); ChatGPT asked on D-AS-6 | the private artifact https://claude.ai/artifact/GYzuaFb6VNiL2VMWCy9CXj; open [gallery/index.html](gallery/index.html) from the file to see the pictures (built by `gallery/build.py` from `gallery/src/`) |
-| 3 | The data | the owner's invoice standard (he will send it) — a sample invoice, read by the system | `data/` |
-| 4 | The database | after 2 | `db.md` |
+| 3 | The data | **the standard received** (D-AS-9, 2026-12-11): the PO contract (the invoice) and the DPL (kept with it); the questions below wait for the owner | [data/](data/), § The invoice's standard |
+| 4 | The database | after 3's answers | `db.md` |
 | 5 | The scenarios | after 4 | `scenarios.md` |
 | 6 | The design | after 5 | `program/design/prompts/orders.md` |
 | 7–10 | Behaviours, tickets, land, record | — | — |
@@ -42,3 +42,43 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
 3. **One order — one invoice.** (Its file and the lines it holds that were not ordered: with the standard he will send.)
 4. **No purchase price on the order** — it comes from the invoice.
 5. Each line keeps **the confirmed quantity and `is_filled`**; while false, ordered − confirmed is the «remaining».
+
+## The invoice's standard (phase 3, D-AS-9)
+
+The owner sent two files on 2026-12-11; copies in [data/](data/).
+
+**[data/po-contract-sample.xlsx](data/po-contract-sample.xlsx) — «the invoice»** (the supplier's «Purchase Order
+Contract», draft of 2026-12-10). Two sheets:
+- `PO` — the header: the buyer (Ciar Auto LLC), the seller (MOBITECH CO., LTD, Chongqing), **Contract No**
+  `261210MS09688ED`, **PO NO** `ASARM01000PJ26121000001`, **Issue Date** 2026-12-10; the totals (parts 1419.92 USD,
+  freight 0 «estimated, the actual in the Commercial Invoice», packaging 0, FOB, 2 pcs); the terms (payment T/T 20 % /
+  80 %, the seller's bank, port of discharge Yerevan) — text, not read by the system.
+- `PART_LIST` — one row a part: `Item`, `CHANGAN Part NO` (e.g. `C673F280104-3803`), `DESCRIPTION` (EN), `QTY`, `CHN`
+  (the Chinese name), `Unit Price (USD)`, `Amount (USD)`, `MOQ2`, `Remarks`. The sample has 2 rows.
+
+**[data/dpl-sample.xls](data/dpl-sample.xls) — the DPL** (detailed packing list, of another order: its `ORDER NO`
+`261120MS09167ED` has the contract number's shape). Sheet `DPL`: case and package numbers, `SUPPLIED PARTS NO`, the
+Chinese and EN names, `QTY`, FOB unit price and amount (USD), weights, the box's size and volume, `ORDER NO`, `REMARK`
+(the car model: Deepal, Nevo, S07); sheet `PL` — the same per case. Kept with the order as a file, not read (D-AS-9).
+
+**What the system would read (the planner's reading):** from `PART_LIST` each row's part no → the library's part (its OEM
+code or another code, matched ignoring case, spaces and dashes — as the warehouse's codes), the quantity, the unit price
+and the amount in USD; from `PO` the contract no, the PO no, the date, the total. The file itself is kept as uploaded.
+
+### Questions for the owner (asked 2026-12-11)
+
+1. **The numbers.** The contract has two: `Contract No` (261210MS09688ED — the DPL calls the same shape `ORDER NO`) and
+   `PO NO` (ASARM01000PJ…). Which one is the supplier's order number typed at step 2 («active»), and which one the
+   invoice's number we search by? *Recommended:* step 2 = `Contract No`; the upload checks the file's `Contract No`
+   equals it (else refused, «Ֆայլը այլ պատվերի է»), and both numbers are searchable.
+2. **This file is a draft contract, not the shipment's Commercial Invoice** (it says the actual freight comes in the
+   Commercial Invoice). Is this file what is uploaded at step 3 («pickup»), or does a Commercial Invoice of the same
+   shape come later? *Recommended:* this file is the one read; another document, if one comes, is kept as a file like the DPL.
+3. **A row whose part no is not in the library** (or not ordered). *Recommended:* the upload shows it apart, «Չգտնված
+   կոդ», and offers «+ Նոր պահեստամաս» with that code and the EN description (as AS-006's entry); a part no that is in
+   the library but not in our order is taken as an extra line of the invoice (confirmed, not ordered).
+4. **The price.** The invoice's unit price (USD) is kept per line (D-AS-6). Is it only stored, or shown in the order and
+   the part's page as the last purchase price? *Recommended:* stored and shown in the order only; the purchase price on
+   the part later.
+5. **The DPL.** One DPL file per order, uploaded beside the invoice (any status from «pickup»), downloadable, not read.
+   *Recommended* as said.

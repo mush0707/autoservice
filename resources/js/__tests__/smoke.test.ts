@@ -162,6 +162,26 @@ describe('the login page', () => {
     w.unmount()
   })
 
+  it('the password eye shows the state: crossed while hidden, open while visible (B-FIELD-9, G-UX-23)', async () => {
+    page.url = '/login'
+    page.props = { auth: { user: null }, locale: 'hy', errors: {} }
+    const Login = (await import('@/Pages/Auth/Login.vue')).default
+    const w = await render(Login)
+    const pw = () => w.get('input[autocomplete="current-password"]')
+    const eye = () => w.get('button[aria-label="Ցույց տալ գաղտնաբառը"], button[aria-label="Թաքցնել գաղտնաբառը"]')
+    expect(pw().attributes('type')).toBe('password')
+    expect(eye().find('.tabler-icon-eye-off').exists()).toBe(true)
+    expect(eye().find('.tabler-icon-eye').exists()).toBe(false)
+    expect(eye().attributes('aria-label')).toBe('Ցույց տալ գաղտնաբառը')
+    await eye().trigger('click')
+    expect(pw().attributes('type')).toBe('text')
+    expect(eye().find('.tabler-icon-eye').exists()).toBe(true)
+    expect(eye().find('.tabler-icon-eye-off').exists()).toBe(false)
+    expect(eye().attributes('aria-label')).toBe('Թաքցնել գաղտնաբառը')
+    expect(eye().attributes('title')).toBe('Թաքցնել գաղտնաբառը')
+    w.unmount()
+  })
+
   it('shows the error the server sent with the redirect (a switched-off account)', async () => {
     page.url = '/login'
     page.props = { auth: { user: null }, locale: 'hy', errors: { email: 'Այս հաշիվն անջատված է։ Դիմեք ադմինիստրատորին։' } }

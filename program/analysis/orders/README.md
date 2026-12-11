@@ -6,8 +6,8 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
 |---|---|---|---|
 | 1 | The request | written 2026-12-11 | D-AS-4 in [../../decisions.md](../../decisions.md) |
 | 2 | Design examples found + ChatGPT's advice | **for the owner's pick** — AS-005, 2026-12-11: 12 examples; recommended Cin7 Core (the order, the invoice, «Remaining» and re-ordering) and Zoho Inventory (the list, receiving); ChatGPT asked on D-AS-6 | the private artifact https://claude.ai/artifact/GYzuaFb6VNiL2VMWCy9CXj; open [gallery/index.html](gallery/index.html) from the file to see the pictures (built by `gallery/build.py` from `gallery/src/`) |
-| 3 | The data | **the standard received** (D-AS-9, 2026-12-11): the PO contract (the invoice) and the DPL (kept with it); the questions below wait for the owner | [data/](data/), § The invoice's standard |
-| 4 | The database | after 3's answers (Q6, Q7) and the warehouse's codes ([../warehouse/codes.md](../warehouse/codes.md)) | `db.md` |
+| 3 | The data | **done** (D-AS-9…11): step 3 reads the DPL's shape (several orders a file); the PO contract kept with its order | [data/](data/), § The invoice's standard |
+| 4 | The database | **for the owner's approval** (2026-12-11), with Q1–Q4 | [db.md](db.md) |
 | 5 | The scenarios | after 4 | `scenarios.md` |
 | 6 | The design | after 5 | `program/design/prompts/orders.md` |
 | 7–10 | Behaviours, tickets, land, record | — | — |

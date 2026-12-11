@@ -98,6 +98,13 @@ Look for, most important first:
   on save even when the person did not touch it — it silently undoes another person's change made meanwhile.
 - **A permission checked only in `authorize()`** (AS-006): a key decided on unlocked data before the transaction and not
   checked again where the write happens; or `authorize()` answering 403 for input the rules should refuse on its field.
+- **A server refusal on a field the window does not draw in one of its modes** (AS-007): a rule added to a Form Request
+  lands on a key (`part_id`) that the window shows only in its search mode, not when the same field is fixed by the
+  page — the save fails with nothing said.
+- **A record's old identifier forgotten by a matcher** (AS-007): a value moved into a history (an old code) that the
+  search finds but the import's or another matcher's «same record» lookup does not — a repeat makes a duplicate.
+- **A count a list's partial reload leaves behind** (AS-007): a prop computed under the list's filters but missing from
+  `useListQuery`'s `only`.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

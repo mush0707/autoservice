@@ -4,7 +4,8 @@
  * row and its page (B-DRAWER-1). Full width on a phone. It comes 24 px from the end with a fade (--motion-slow; out in
  * --motion-fast; none under reduced motion — B-DRAWER-8), never across the whole screen, never pushing the page.
  * Escape / ✕ / «Չեղարկել» close it through the unsaved-changes guard when `dirty` (B-GUARD-2); an outside press closes
- * only a clean panel (B-DRAWER-5). Focus is kept inside and returns to the opener (B-BASE-10).
+ * only a clean panel (B-DRAWER-5). Focus is kept inside and returns to the opener (B-BASE-10). Its head is the kit's
+ * window head: the title at the start, the ✕ at the right end at every width (B-MODAL-15, G-UX-24).
  */
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -51,7 +52,8 @@ defineExpose({ requestClose })
           :aria-labelledby="`${uid}-title`"
           tabindex="-1"
         >
-          <div class="offcanvas-header">
+          <!-- B-MODAL-15: the title at the start, the ✕ at the end; a long title wraps, never moves the ✕ -->
+          <div class="offcanvas-header tb-win-head">
             <h2 :id="`${uid}-title`" class="offcanvas-title">{{ title }}</h2>
             <button v-press type="button" class="btn btn-icon btn-sm btn-quiet tb-hit" :aria-label="t('ui.close')" :title="t('ui.close')" @click="requestClose">
               <IconX :size="16" />

@@ -437,6 +437,7 @@ file's `style` (B-LAYOUT-9). Tabler's spacing utilities stand on the same scale:
 | B-MODAL-12 | Enter: the window and its backdrop fade in together, the window grows from 0.98. Leave: the reverse, quicker. | in `--motion-slow` · out `--motion-fast` · `--scale-modal` | = | B-MOTION-5, -6 | — |
 | B-MODAL-13 | The trap, the scroll lock and the stack are on at once on open and released at once on close; the leaving window (≤ `--motion-fast`) still covers the page with its backdrop. | — | = | B-MOTION-19 | — |
 | B-MODAL-14 | A confirm over a window does not move, blur or scale the window under it; only its own backdrop and itself appear. | — | = | B-MOTION-10 | — |
+| B-MODAL-15 | **The ✕ at the right end of the head** *(added AS-013, D-AS-22)*: every window's head — a modal, a confirm, a side panel, the phone sheet — puts the title at the start and the ✕ at the end (`justify-content: space-between`, the kit's `tb-win-head`); a long title wraps in its own column and never moves the ✕; it is never cut, so a confirm keeps its object (B-CONFIRM-2). A page never draws a window head of its own. | gap `--space-2` | = | G-UX-24: the close is always found in the same place | never the ✕ right after the title; never a title that pushes the ✕ off its end; never a title cut with «…» |
 | B-DRAWER-1 | A side panel for long context work (a long form, a record's history), never a preview between a row and its page. | — | = | PX-10 | never a preview panel |
 | B-DRAWER-2 | Width. | 480–560 px desktop (32 rem default) · ≤ 640 px tablet, leaving ≥ 72 px of the page · full screen on a phone | as said | — | — |
 | B-DRAWER-3 | Its head and foot stay; its body scrolls. | — | = | — | — |
@@ -699,7 +700,7 @@ B-STOCK-7, -9 (the stepper) and B-STOCK-24 (no place); what the generic blocks l
 | `digits.ts` — `v-digits` *(added AS-010)* | B-FIELD-8; `QtyStepper`, `QtyModal`, `PartForm`'s minimum for a unit counted whole (B-STOCK-25) |
 | `navigate.ts` — `pressNavigate`, `afterPress` | B-PRESS-4, -10, B-BASE-5, B-NAV-2 |
 | `layers.ts`, `useLayer`, `useOutside` | B-LAYER-1…3, B-BASE-9, -10, B-MODAL-6, -10 (a window over a window is reported in development), B-DRAWER-4 |
-| `TModal`, `TConfirmDialog`, `TSidePanel` | B-MODAL-1…14, B-CONFIRM-1…8, B-DRAWER-1…8, B-GUARD-2 (`dirty`) |
+| `TModal`, `TConfirmDialog`, `TSidePanel` | B-MODAL-1…14, B-CONFIRM-1…8, B-DRAWER-1…8, B-GUARD-2 (`dirty`); the window head `tb-win-head` in `app.css`, also on `TFilterBar`'s phone sheet — B-MODAL-15 *(AS-013)* |
 | `TGuardHost`, `useGuard`, `useUnsavedGuard`, `logic/dirty.ts` | B-GUARD-1…8, B-FORM-8 |
 | `TFilterBar`, `useListQuery`, `logic/query.ts` | B-FILTER-1…13, -15…24, -26…30, -32…34, the focus half of B-FILTER-25, B-SEARCH-3…6, -9, -10, B-TOOLBAR-1, -2, -4, -5, B-PAGE-4 |
 | `TFilterDropdown`, `TMenu`, `TAutocomplete`, `TMultiSelect` | B-FILTER-4, -5, -11…13, B-ROWACT-6…8, -10, B-AUTO-3, -6, -7, -10, the create row's name of B-AUTO-11 (`createLabel`), the item that cannot be picked of B-AUTO-12 (`disabled`, `action`), B-MULTI-3, -5 |

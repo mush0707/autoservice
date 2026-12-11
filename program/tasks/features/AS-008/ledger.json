@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-008 (f0484df, 1f1c659, fe6ed3e + report); dry-run merge onto main clean; waiting for the planner to land",
+  "state_note": "landed on main dba6b33 by the planner, clean; composer installed, migrated, seeded (+ OrdersDemoSeeder on dev), built; worktree, branch and folder removed",
   "apps": [
     "app"
   ],
@@ -95,5 +95,5 @@
       "AS-009 the screens"
     ]
   },
-  "updated_at": "2026-12-12 02:15 +04:00"
+  "updated_at": "2026-12-12 01:17 +04:00"
 }

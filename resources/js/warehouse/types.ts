@@ -24,6 +24,8 @@ export interface PartRow {
   models: { id: number; name: string }[]
   total: string
   low: boolean
+  /** The list found it by a code it no longer has (D-AS-10: «հին կոդ … → …»). */
+  old_code?: string | null
 }
 
 export interface PartFull extends PartRow {
@@ -90,3 +92,7 @@ export interface Flash { type: 'success' | 'warning' | 'info' | 'danger'; messag
 /** The sale price's history (E2, B-PRICE-4) — the optional prop `priceHistory` a page sends when the price window asks. */
 export interface PriceChangeRow { id: number; at: string; who: string; old: number | null; new: number }
 export interface PriceHistory { part_id: number; sale_price: number; rows: PriceChangeRow[] }
+
+/** The main code's history (K1, B-CODE-5) — the optional prop `codeHistory` a page sends when the code window asks. */
+export interface CodeChangeRow { id: number; at: string; who: string; old: string | null; new: string }
+export interface CodeHistory { part_id: number; oem_code: string | null; brand: string | null; others: { code: string; type: string }[]; rows: CodeChangeRow[] }

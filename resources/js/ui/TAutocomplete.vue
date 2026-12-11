@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** An async search field: debounced, stale answers dropped, a keyboard cursor (↑ ↓ Enter Esc), and the
  *  «+ Ավելացնել նոր …» row when the typed text is not found (emits `create`); `createLabel` names that row by the thing
- *  it makes («+ Նոր պահեստամաս «…»» — B-AUTO-11). */
+ *  it makes («+ Նոր պահեստամաս «…»» — B-AUTO-11). An item with `disabled` is greyed with its reason and never picked; its
+ *  `action` (the way to fix it) runs on a press or Enter and emits `action` (B-AUTO-12). */
 import { computed, onBeforeUnmount, ref, toRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconSearch, IconX } from '@tabler/icons-vue'
@@ -29,7 +30,7 @@ const props = withDefaults(
   { canCreate: false, debounceMs: AUTOCOMPLETE_DEBOUNCE, minChars: 0 },
 )
 const model = defineModel<AcItem | null>({ default: null })
-const emit = defineEmits<{ create: [label: string] }>()
+const emit = defineEmits<{ create: [label: string]; action: [item: AcItem] }>()
 const { t } = useI18n()
 const uid = props.id ?? useId()
 
@@ -53,6 +54,13 @@ function onFocus() {
   if (!ac.open.value) ac.search(model.value ? '' : text.value)
 }
 function pickItem(item: AcItem) {
+  if (item.disabled) {
+    // B-AUTO-12: never picked; its way to be fixed, if it has one, closes the list and is the parent's
+    if (!item.action) return
+    ac.close()
+    emit('action', item)
+    return
+  }
   model.value = item
   text.value = item.label
   ac.close()
@@ -136,14 +144,19 @@ defineExpose({ ac })
               role="option"
               tabindex="-1"
               class="dropdown-item d-flex flex-column align-items-start"
-              :class="{ 'is-cursor': ac.cursor.value === i, active: model?.value === it.value }"
+              :class="{ 'is-cursor': ac.cursor.value === i, active: model?.value === it.value, 'tb-ac-off': it.disabled }"
               :aria-selected="ac.cursor.value === i"
+              :aria-disabled="it.disabled ? true : undefined"
               @mousedown.prevent
               @mouseenter="ac.cursor.value = i"
               @click="pickItem(it)"
             >
-              <span>{{ it.label }}</span>
+              <span class="tb-ac-label">{{ it.label }}</span>
               <small v-if="it.hint" class="text-secondary">{{ it.hint }}</small>
+              <small v-if="it.disabled" class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                <span class="badge bg-orange-lt">{{ it.disabled }}</span>
+                <span v-if="it.action" class="text-primary text-decoration-underline">{{ it.action }}</span>
+              </small>
             </button>
             <div v-if="!ac.items.value.length && !ac.createRow.value" class="dropdown-item text-secondary">{{ t('ui.nothingFound') }}</div>
             <button

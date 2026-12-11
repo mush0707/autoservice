@@ -66,6 +66,18 @@ describe('useAutocomplete', () => {
     expect(ac.createRow.value).toBe(false)
   })
 
+  it('B-AUTO-12: the cursor starts on the first item that can be picked', async () => {
+    const off: AcItem[] = [{ value: 'a', label: 'Autoplus', disabled: 'Կոդ չկա' }, { value: 'b', label: 'Autodoc' }]
+    const ac = useAutocomplete({ source: async () => off, canCreate: ref(false), debounceMs: 0 })
+    ac.search('auto')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+    expect(ac.cursor.value).toBe(1)
+    ac.move(1)
+    // the cursor still reaches it, so its reason is read
+    expect(ac.current()).toEqual({ kind: 'item', item: off[0] })
+  })
+
   it('a failing source shows the error, not a stale list', async () => {
     const ac = useAutocomplete({ source: async () => Promise.reject(new Error('x')), canCreate: ref(true), debounceMs: 0 })
     ac.search('a')
@@ -115,6 +127,30 @@ describe('TAutocomplete', () => {
     await vi.advanceTimersByTimeAsync(0)
     await flushPromises()
     expect(w.get('.tb-create').text()).toBe('+ Նոր պահեստամաս «Յուղի ֆիլտր»')
+    w.unmount()
+  })
+
+  it('B-AUTO-12: an item that cannot be picked is greyed with its reason; a press runs its action, never picks it', async () => {
+    const items: AcItem[] = [
+      { value: '1', label: 'Կոճղակ', hint: '—', disabled: 'Կոդ չկա', action: 'Տալ կոդ' },
+      { value: '2', label: 'Կափարիչ', disabled: 'Կոդ չկա' },
+    ]
+    const w = mountKit(TAutocomplete, { props: { source: async () => items, debounceMs: 0 } })
+    const input = w.get('input')
+    await input.setValue('կ')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+    const rows = w.findAll('[role="option"]')
+    expect(rows[0]!.classes()).toContain('tb-ac-off')
+    expect(rows[0]!.attributes('aria-disabled')).toBe('true')
+    expect(rows[0]!.text()).toContain('Կոդ չկա')
+    expect(rows[0]!.text()).toContain('Տալ կոդ')
+    await rows[1]!.trigger('click')
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    expect(w.emitted('action')).toBeUndefined()
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    expect(w.emitted('action')![0]).toEqual([items[0]])
     w.unmount()
   })
 })

@@ -3,7 +3,11 @@
 import { computed, ref, type Ref } from 'vue'
 import { AUTOCOMPLETE_DEBOUNCE } from '../motion'
 
-export interface AcItem { value: string; label: string; hint?: string }
+/**
+ * A found item. `disabled` is the reason it cannot be picked («Կոդ չկա» — B-AUTO-12): the row is greyed with it, the
+ * cursor still reaches it, a press never picks it; `action` names the way to fix it (a press on the row runs it).
+ */
+export interface AcItem { value: string; label: string; hint?: string; disabled?: string; action?: string }
 export type AcSource = (query: string, signal: AbortSignal) => Promise<AcItem[]>
 
 export interface AcOptions {
@@ -45,7 +49,9 @@ export function useAutocomplete(opts: AcOptions) {
       const found = await opts.source(q, ctrl.signal)
       if (my !== seq) return
       items.value = found
-      cursor.value = found.length ? 0 : createRow.value ? 0 : -1
+      // the cursor starts on the first item that can be picked (B-AUTO-12), else the first row
+      const first = found.findIndex((i) => !i.disabled)
+      cursor.value = first >= 0 ? first : found.length || createRow.value ? 0 : -1
     } catch (e) {
       if (my !== seq || (e as Error)?.name === 'AbortError') return
       items.value = []

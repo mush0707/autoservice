@@ -6,20 +6,26 @@
  * the picture's URL with its preview, the models it fits (a searchable multi-select grouped by make). The stock is never
  * edited here (B-PARTFORM-5), nor the price: the entry and the price window set it (B-PARTFORM-1 as amended by AS-006,
  * D-AS-3). A code another part of the same brand holds comes back on its field; the panel names that
- * part and links to it (B-PARTFORM-6). Closing with changes asks the guard (B-GUARD-2).
+ * part and links to it (B-PARTFORM-6). Closing with changes asks the guard (B-GUARD-2). The main code (D-AS-10): required
+ * for a new part; on an existing one read-only, with «Փոխել» («Ավելացնել կոդ» when it has none) that closes the panel
+ * (through the guard) and lets the page open the code's window — never a window over the panel (B-PARTFORM-1, B-MODAL-10).
  */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import { pressNavigate } from '@/ui/navigate'
-import { IconPhoto, IconPlus, IconTrash } from '@tabler/icons-vue'
-import { TButton, TIconButton, TInput, TMultiSelect, TSegmented, TSelect, TSidePanel, useToasts, type MsGroup, type SegmentedOption } from '@/ui'
+import { IconPencil, IconPhoto, IconPlus, IconTrash } from '@tabler/icons-vue'
+import { useGuard } from '@/stores/guard'
+import { TBadge, TButton, TIconButton, TInput, TMultiSelect, TSegmented, TSelect, TSidePanel, useToasts, type MsGroup, type SegmentedOption } from '@/ui'
+import { findHolder } from './codes'
 import { pick } from './logic'
 import { useWh } from './useWh'
 import type { Make, PartFull, Section } from './types'
 
 const props = defineProps<{ part?: PartFull | null; sections: Section[]; makes: Make[]; units: string[]; codeTypes: string[]; placed?: boolean }>()
 const open = defineModel<boolean>('open', { default: false })
+const emit = defineEmits<{ 'change-code': [] }>()
 const { t, en, unit, name } = useWh()
+const guard = useGuard()
 const toasts = useToasts()
 
 const blank = () => ({
@@ -73,26 +79,30 @@ function removeCode(i: number) {
 /** B-PARTFORM-6: the part that holds a refused code, found by that code. */
 const holder = ref<{ id: number; name: string } | null>(null)
 const conflictField = computed(() => Object.keys(form.errors).find((k) => k === 'oem_code' || /^codes\.\d+\.code$/.test(k)) ?? null)
-async function findHolder(field: string) {
+async function showHolder(field: string) {
   const code = field === 'oem_code' ? form.oem_code : form.codes[Number(field.split('.')[1])]?.code
   if (!code) return
-  try {
-    const r = await fetch(`/warehouse/lookup/parts?q=${encodeURIComponent(code)}`, { headers: { Accept: 'application/json' } })
-    const data = (await r.json()) as { data: { id: number; name_hy: string; name_en: string | null }[] }
-    const other = data.data.find((p) => p.id !== props.part?.id)
-    holder.value = other ? { id: other.id, name: name(other) } : null
-  } catch {
-    holder.value = null
-  }
+  // the holder now, of the brand the form names (not a part that held the code once — D-AS-10)
+  const other = await findHolder(code, form.brand.trim() || null, props.part?.id ?? null)
+  holder.value = other ? { id: other.id, name: name(other) } : null
 }
 
-const clientErr = ref<{ name_hy?: string; kind_id?: string }>({})
+/** D-AS-10: the main code of an existing part changes only in its window — the panel closes first (B-MODAL-10). */
+async function changeCode() {
+  if (form.isDirty && !(await guard.ask())) return
+  open.value = false
+  await nextTick()
+  emit('change-code')
+}
+
+const clientErr = ref<{ name_hy?: string; kind_id?: string; oem_code?: string }>({})
 function submit() {
   clientErr.value = {
     name_hy: form.name_hy.trim() ? undefined : t('wh.form.nameRequired'),
     kind_id: form.kind_id ? undefined : t('wh.form.kindRequired'),
+    oem_code: props.part || form.oem_code.trim() ? undefined : t('wh.code.required'),
   }
-  if (clientErr.value.name_hy || clientErr.value.kind_id) return
+  if (clientErr.value.name_hy || clientErr.value.kind_id || clientErr.value.oem_code) return
   holder.value = null
   const opts = {
     preserveScroll: true,
@@ -102,12 +112,14 @@ function submit() {
       open.value = false
     },
     onError: () => {
-      if (conflictField.value) void findHolder(conflictField.value)
+      if (conflictField.value) void showHolder(conflictField.value)
     },
   }
   form.transform((d) => ({
     ...d,
     section_id: undefined,
+    // an edit never sends the main code: K1 changes it (the server leaves it out too)
+    oem_code: props.part ? undefined : d.oem_code,
     kind_id: Number(d.kind_id),
     min_stock: d.min_stock === '' ? null : String(d.min_stock).replace(',', '.'),
     codes: d.codes.filter((c) => c.code.trim() !== ''),
@@ -139,7 +151,18 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
             required
           />
         </div>
-        <div class="col-sm-6"><TInput v-model="form.oem_code" :label="t('wh.form.oem')" :error="err('oem_code')" /></div>
+        <div v-if="!part" class="col-sm-6">
+          <TInput v-model="form.oem_code" class="font-monospace" :label="t('wh.form.oem')" :hint="t('wh.code.hint')" :error="clientErr.oem_code || err('oem_code')" required />
+        </div>
+        <div v-else class="col-sm-6">
+          <div class="form-label">{{ t('wh.form.oem') }}</div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span v-if="part.oem_code" class="font-monospace user-select-all">{{ part.oem_code }}</span>
+            <TBadge v-else tone="orange">{{ t('wh.code.none') }}</TBadge>
+            <TButton size="sm" :icon="IconPencil" @click="changeCode">{{ part.oem_code ? t('wh.code.change') : t('wh.code.add') }}</TButton>
+          </div>
+          <div class="form-hint">{{ t('wh.code.formHint') }}</div>
+        </div>
         <div class="col-sm-6"><TInput v-model="form.brand" :label="t('wh.form.brand')" :error="err('brand')" /></div>
       </div>
 

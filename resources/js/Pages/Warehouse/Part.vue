@@ -164,7 +164,31 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
             <h3 class="card-title">{{ t('wh.part.where') }}</h3>
             <span class="ms-auto text-secondary tb-num">{{ t('wh.nPlaces', { n: places.length }) }}</span>
           </div>
-          <div v-if="places.length" class="table-responsive">
+          <div v-if="places.length && phone" class="list-group list-group-flush">
+            <div v-for="p in places" :key="p.id" class="list-group-item" :class="lit.cls(p.id)">
+              <div class="d-flex align-items-center gap-2">
+                <span class="avatar avatar-sm tb-wh-avatar"><component :is="p.cell ? IconBox : IconMapPin" :size="16" aria-hidden="true" /></span>
+                <div class="flex-fill min-w-0">
+                  <Link v-if="p.cell" :href="`/warehouse/places?cell=${p.cell.id}`" class="font-monospace fw-medium">{{ p.cell.full_code }}</Link>
+                  <Link v-else-if="p.description" :href="`/warehouse/places?description=${p.description.id}`" class="fw-medium text-reset">{{ p.description.text }}</Link>
+                  <div class="text-secondary small">{{ p.cell ? t('wh.part.rack', { code: rackOf(p.cell.full_code) }) : t('wh.part.outside') }}</div>
+                </div>
+                <TBadge v-if="fresh === p.id" tone="green">{{ t('wh.newBadge') }}</TBadge>
+                <div class="tb-num fw-bold text-nowrap">{{ qty(p.quantity, part.unit) }}</div>
+              </div>
+              <div class="d-flex gap-2 mt-2" style="padding-inline-start: 40px">
+                <TButton v-if="can('warehouse.stock.adjust')" size="sm" @click="change(p)">{{ t('wh.part.change') }}</TButton>
+                <TButton v-if="can('warehouse.stock.move')" size="sm" @click="move(p)">{{ t('wh.part.move') }}</TButton>
+              </div>
+            </div>
+            <div class="list-group-item d-flex align-items-center gap-2 flex-wrap">
+              <span class="fw-bold">{{ t('wh.part.total') }}</span>
+              <span class="text-secondary">· {{ t('wh.part.min') }} {{ qty(part.min_stock, part.unit) }}</span>
+              <span class="ms-auto tb-num fw-bold text-nowrap">{{ qty(part.total, part.unit) }}</span>
+              <TBadge :tone="STATE_TONE[state]">{{ t(`wh.state.${state}`) }}</TBadge>
+            </div>
+          </div>
+          <div v-else-if="places.length" class="table-responsive">
             <table class="table table-vcenter card-table mb-0">
               <thead>
                 <tr>
@@ -188,7 +212,7 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
                   </td>
                   <td class="text-end tb-num fw-bold text-nowrap">{{ qty(p.quantity, part.unit) }}</td>
                   <td class="text-end">
-                    <div class="btn-list justify-content-end flex-nowrap">
+                    <div class="btn-list justify-content-end" :class="{ 'flex-nowrap': !phone }">
                       <TButton v-if="can('warehouse.stock.adjust')" size="sm" @click="change(p)">{{ t('wh.part.change') }}</TButton>
                       <TButton v-if="can('warehouse.stock.move')" size="sm" @click="move(p)">{{ t('wh.part.move') }}</TButton>
                     </div>

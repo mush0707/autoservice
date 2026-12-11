@@ -44,8 +44,8 @@ describe('TDataTable for a server-paged list', () => {
     expect(w.find('.foot').exists()).toBe(true)
     await items[2]!.trigger('click')
     vi.advanceTimersByTime(200)
-    const table = w.findComponent(TDataTable as never)
-    expect((table.emitted('row-click') as P[][])[0]![0]!.id).toBe(3)
+    const table = w.findComponent(TDataTable as never) as unknown as { emitted: (e: string) => P[][] }
+    expect(table.emitted('row-click')[0]![0]!.id).toBe(3)
   })
 })
 

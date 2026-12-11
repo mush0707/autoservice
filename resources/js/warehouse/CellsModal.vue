@@ -44,6 +44,9 @@ const plan = computed(() =>
         })()
       : { codes: [], fresh: [], existing: [], error: null },
 )
+const previewNote = computed(() =>
+  [plan.value.existing.length ? t('wh.cells.skip', { codes: codesText(plan.value.existing) }) : '', t('wh.cells.willAdd', { n: plan.value.fresh.length })].filter(Boolean).join(' '),
+)
 const rangeError = computed(() => (plan.value.error === 'many' ? t('wh.cells.tooMany', { max: MAX_CELLS }) : plan.value.error === 'range' ? t('wh.cells.range') : undefined))
 function save() {
   if (!props.rack || !plan.value.fresh.length) return
@@ -86,10 +89,7 @@ function save() {
       </div>
       <div v-if="plan.codes.length" class="alert alert-info mb-0 d-flex gap-2" role="status">
         <IconInfoCircle :size="20" class="flex-shrink-0" />
-        <div>
-          <span v-if="plan.existing.length">{{ t('wh.cells.skip', { codes: codesText(plan.existing) }) }} </span>
-          <span>{{ t('wh.cells.willAdd', { n: plan.fresh.length }) }}</span>
-        </div>
+        <div>{{ previewNote }}</div>
       </div>
     </form>
     <template #footer="{ close }">

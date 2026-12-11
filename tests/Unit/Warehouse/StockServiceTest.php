@@ -39,6 +39,9 @@ final class StockServiceTest extends TestCase
         $this->assertSame(7000, Quantity::toMilli('7'));
         $this->assertSame('0.300', Quantity::format(Quantity::toMilli('0.1') + Quantity::toMilli('0.2')));
         $this->assertSame('1.25', Quantity::human(1250));
+        $this->assertSame(500, Quantity::toMilli('.5'));
+        $this->assertSame(1000, Quantity::toMilli('+1'));
+        $this->assertSame(7250, Quantity::toMilli('0007.250'));
         $this->expectException(\InvalidArgumentException::class);
         Quantity::toMilli('-1');
     }

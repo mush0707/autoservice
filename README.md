@@ -91,7 +91,9 @@ The server of the warehouse page (scenarios `trennity/analysis/autoservice-wareh
 
 An action (`POST` / `PUT` / `DELETE` under `/warehouse/…`, `php artisan route:list --path=warehouse`) answers back to
 the page with the shared prop `flash` (`type`, `message`, and what it made: `id`, the cells `created` / `skipped`, the
-import's `report`); a refusal lands on its field as a validation error, in HY or EN. The JSON lookups:
+import's `report`); a refusal lands on its field as a validation error, in HY or EN — two land on a key no field
+carries, so the page shows them beside the button: `part` (a part that still lies somewhere is not deleted) and `apply`
+(the import's files are missing). The JSON lookups:
 `/warehouse/lookup/descriptions?q=` (10, prefix first, the most used first), `/warehouse/lookup/parts?q=` (20, by name or
 any code), `/warehouse/lookup/cells?q=` (20 usable cells, «a0312» finds A-03-12).
 

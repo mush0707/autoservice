@@ -173,6 +173,18 @@ final class StructureServiceTest extends TestCase
         $this->assertFalse($cell->fresh()->isUsable());
     }
 
+    public function test_the_seeder_fills_an_empty_warehouse_once_and_never_brings_back_a_renamed_row(): void
+    {
+        $this->seed(\Database\Seeders\WarehouseSeeder::class);
+        $this->assertSame(36, WarehouseCell::query()->count());
+
+        $this->service()->updateRow(\App\Models\WarehouseRow::query()->where('code', 'A')->sole(), 'C', null);
+        $this->seed(\Database\Seeders\WarehouseSeeder::class);
+
+        $this->assertSame(['B', 'C'], \App\Models\WarehouseRow::query()->orderBy('code')->pluck('code')->all());
+        $this->assertSame(36, WarehouseCell::query()->count());
+    }
+
     public function test_the_tree_counts_parts_and_quantities_per_level(): void
     {
         $cell = $this->aCell('A', '01', '01');

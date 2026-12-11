@@ -44,6 +44,9 @@ final class PartsImporter
     /** @var array<string, PartKind> "section_id|lower(name_en)" => kind, read once a run */
     private array $kinds = [];
 
+    /** @var array<string, string> the kinds the current row made: cache key => the report's label */
+    private array $rowKinds = [];
+
     /**
      * @return array{apply: bool, files: array<string, int>, new: int, updated: int, unchanged: int,
      *               errors: list<array{file: string, line: int, reason: string}>, unmatched_models: array<string, int>, new_kinds: list<string>}
@@ -95,10 +98,16 @@ final class PartsImporter
             }
             $this->report['files'][$file]++;
             $row = array_combine($header, array_pad(array_slice($values, 0, count($header)), count($header), ''));
+            $this->rowKinds = [];
             try {
                 $outcome = DB::transaction(fn () => $this->row($row, $section));
                 $this->report[$outcome]++;
             } catch (ImportRowError $e) {
+                // The row's savepoint is rolled back: so is a kind it made — forget it, the next row makes it again.
+                foreach ($this->rowKinds as $key => $label) {
+                    unset($this->kinds[$key]);
+                    $this->report['new_kinds'] = array_values(array_diff($this->report['new_kinds'], [$label]));
+                }
                 $this->report['errors'][] = ['file' => $file, 'line' => $line, 'reason' => $e->getMessage()];
             }
         }
@@ -223,7 +232,7 @@ final class PartsImporter
                 'section_id' => $section->id, 'name_hy' => $name, 'name_en' => $name,
                 'sort' => (int) PartKind::query()->where('section_id', $section->id)->max('sort') + 1,
             ]);
-            $this->report['new_kinds'][] = "{$section->name_en} › {$name}";
+            $this->report['new_kinds'][] = $this->rowKinds[$key] = "{$section->name_en} › {$name}";
             $this->kinds[$key] = $kind;
         }
 

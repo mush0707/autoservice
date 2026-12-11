@@ -7,6 +7,8 @@ use App\Models\Stock;
 use App\Warehouse\Places\DescriptionLibrary;
 use App\Warehouse\Quantity;
 use App\Warehouse\Refusal;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,7 +30,13 @@ final class StockService
         return DB::transaction(function () use ($part, $place, $milli) {
             $stock = $this->lockedAt($part->id, $place);
             if ($stock === null) {
-                $stock = Stock::query()->create(['part_id' => $part->id, ...$place->columns(), 'quantity' => Quantity::format($milli)]);
+                try {
+                    // In a savepoint: when another person's first put of this part here wins the race, the row is theirs.
+                    $stock = DB::transaction(fn () => Stock::query()->create(['part_id' => $part->id, ...$place->columns(), 'quantity' => Quantity::format($milli)]));
+                } catch (UniqueConstraintViolationException) {
+                    $stock = $this->lockedAt($part->id, $place);
+                    $stock->update(['quantity' => Quantity::format(Quantity::toMilli($stock->quantity) + $milli)]);
+                }
             } else {
                 $stock->update(['quantity' => Quantity::format(Quantity::toMilli($stock->quantity) + $milli)]);
             }
@@ -72,7 +80,11 @@ final class StockService
         $this->refuseUnusable($to);
 
         return DB::transaction(function () use ($from, $to, $milli) {
-            $locked = Stock::query()->whereKey($from->id)->lockForUpdate()->firstOrFail();
+            // Both rows locked in the order of their ids, so two opposite moves (here → there, there → here) never deadlock.
+            $there = Stock::query()->where('part_id', $from->part_id)
+                ->where('cell_id', $to->cell?->id)->where('place_description_id', $to->description?->id)->value('id');
+            $rows = Stock::query()->whereKey(array_values(array_filter([$from->id, $there])))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $locked = $rows[$from->id] ?? throw (new ModelNotFoundException)->setModel(Stock::class, [$from->id]);
             $have = Quantity::toMilli($locked->quantity);
             if ($milli > $have) {
                 throw Refusal::on('quantity', 'not_enough', ['have' => Quantity::human($have), 'unit' => $locked->part->unit]);

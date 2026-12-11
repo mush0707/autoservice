@@ -15,11 +15,16 @@ final class Quantity
     public static function toMilli(string|int $value): int
     {
         $value = trim((string) $value);
-        if (! preg_match('/^(\d{1,9})(?:\.(\d{0,3}))?$/', $value, $m)) {
+        // What the `decimal:0,3` rule lets through: «+2», «.5», «0007.250» — the sign and leading zeros dropped.
+        if (! preg_match('/^\+?(\d*)(?:\.(\d{0,3}))?$/', $value, $m) || ($m[1] === '' && ($m[2] ?? '') === '')) {
             throw new InvalidArgumentException("Not a quantity: {$value}");
         }
+        $whole = ltrim($m[1], '0');
+        if (strlen($whole) > 9) {
+            throw new InvalidArgumentException("Too large a quantity: {$value}");
+        }
 
-        return (int) $m[1] * 1000 + (int) str_pad($m[2] ?? '', 3, '0');
+        return (int) $whole * 1000 + (int) str_pad($m[2] ?? '', 3, '0');
     }
 
     public static function format(int $milli): string

@@ -94,6 +94,36 @@ final class PartsImporterTest extends TestCase
         $this->assertSame(0, $hood->models()->count());
     }
 
+    public function test_a_kind_made_by_a_refused_row_is_made_again_by_the_next_row(): void
+    {
+        $dir = sys_get_temp_dir().'/as002-import-'.uniqid();
+        mkdir($dir);
+        $head = "model,years,section,kind,name_en,name_hy,oem_code,other_codes,image_url,source_url,checked\n";
+        file_put_contents("{$dir}/parts.csv", $head
+            ."BYD Seal,unknown,body,roof panel,Roof,Տանիք,".str_repeat('9', 65).",unknown,unknown,x,\n"
+            ."BYD Seal,unknown,body,roof panel,Roof,Տանիք,R-1,unknown,unknown,x,\n");
+        file_put_contents("{$dir}/materials.csv", "model,years,section,kind,name_en,name_hy,oem_code,other_codes,image_url,source_url,specification,volume_per_car,change_interval,checked\n");
+        file_put_contents("{$dir}/accessories.csv", $head);
+
+        try {
+            $report = app(PartsImporter::class)->run($dir, true);
+        } finally {
+            array_map('unlink', glob("{$dir}/*.csv"));
+            rmdir($dir);
+        }
+
+        $this->assertSame([1, 1], [$report['new'], count($report['errors'])]);
+        $this->assertSame(['Body › Roof panel'], $report['new_kinds']);
+        $this->assertSame('Roof panel', Part::query()->sole()->kind->name_en);
+    }
+
+    public function test_the_command_dry_runs_by_default_and_fails_when_rows_were_refused(): void
+    {
+        $this->artisan('as:import-parts', ['dir' => self::DIR])->assertExitCode(1);
+        $this->assertSame(0, Part::query()->count());
+        $this->artisan('as:import-parts', ['dir' => sys_get_temp_dir().'/no-such-folder'])->assertExitCode(1);
+    }
+
     public function test_a_missing_file_is_refused(): void
     {
         $this->expectException(ValidationException::class);

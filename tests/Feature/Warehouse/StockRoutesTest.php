@@ -60,6 +60,25 @@ final class StockRoutesTest extends TestCase
         $this->assertSame(0, Stock::query()->count());
     }
 
+    public function test_a_quantity_is_taken_in_every_form_the_rule_lets_through(): void
+    {
+        $part = $this->part();
+        $cell = $this->aCell();
+        foreach (['.5', '+1', '0007.250'] as $quantity) {
+            $this->post('/warehouse/stock', ['part_id' => $part->id, 'cell_id' => $cell->id, 'quantity' => $quantity])->assertSessionHasNoErrors();
+        }
+        $this->assertSame('8.750', Stock::query()->sole()->quantity);
+    }
+
+    public function test_a_refused_move_adds_no_description_to_the_library(): void
+    {
+        $part = $this->part();
+        $row = $this->lay($part, $this->aCell(), '1');
+
+        $this->post("/warehouse/stock/{$row->id}/move", ['description' => 'Նոր տեղ', 'quantity' => '5'])->assertSessionHasErrors('quantity');
+        $this->assertSame(0, PlaceDescription::query()->count());
+    }
+
     public function test_a_quantity_is_set_and_zero_removes_the_place(): void
     {
         $row = $this->lay($this->part(), $this->aCell(), '3');

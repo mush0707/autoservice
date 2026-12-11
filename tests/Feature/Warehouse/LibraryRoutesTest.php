@@ -91,6 +91,23 @@ final class LibraryRoutesTest extends TestCase
         $this->assertSame(1, $part->codes()->count());
     }
 
+    public function test_saving_the_cards_own_codes_back_keeps_every_oem_code_of_an_import(): void
+    {
+        $part = $this->part(['oem_code' => '13933308-00'], ['13933308-00', 'WX-3501500B']);
+        $part->codes()->create(['code' => 'JML-1', 'code_norm' => 'JML1', 'type' => 'supplier']);
+        $card = null;
+        $this->get("/warehouse/parts/{$part->id}")->assertInertia(function ($page) use (&$card) {
+            $card = $page->toArray()['props']['part'];
+        });
+        $this->assertSame([['code' => 'WX-3501500B', 'type' => 'oem'], ['code' => 'JML-1', 'type' => 'supplier']], $card['codes']);
+
+        $this->put("/warehouse/parts/{$part->id}", [
+            'kind_id' => $card['kind_id'], 'name_hy' => $card['name_hy'], 'oem_code' => $card['oem_code'], 'brand' => $card['brand'],
+            'unit' => $card['unit'], 'codes' => $card['codes'], 'model_ids' => [],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(['1393330800', 'WX3501500B', 'JML1'], $part->codes()->pluck('code_norm')->all());
+    }
+
     public function test_a_part_form_says_what_to_fix_on_each_field(): void
     {
         $this->post('/warehouse/parts', [

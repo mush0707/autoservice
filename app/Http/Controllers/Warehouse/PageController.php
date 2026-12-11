@@ -14,6 +14,7 @@ use App\Warehouse\Places\DescriptionLibrary;
 use App\Warehouse\Quantity;
 use App\Warehouse\Stock\StockQueries;
 use App\Warehouse\Structure\StructureService;
+use App\Warehouse\Text;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -91,7 +92,10 @@ final class PageController
         return Inertia::render('Warehouse/Part', [
             'part' => [
                 ...self::partRow($part, $this->stock->totals([$part->id])[$part->id]),
-                'codes' => $part->codes->where('type', '!=', 'oem')->values()->map(fn (PartCode $c) => ['code' => $c->code, 'type' => $c->type])->all(),
+                // Every code but the one the form shows as `oem_code` (an import may hold several OEM codes): sent back
+                // unchanged, PartService::update() keeps them all.
+                'codes' => $part->codes->reject(fn (PartCode $c) => $c->code_norm === Text::code((string) $part->oem_code))
+                    ->values()->map(fn (PartCode $c) => ['code' => $c->code, 'type' => $c->type])->all(),
                 'model_ids' => $part->models->pluck('id')->all(),
             ],
             'places' => $where['places'],

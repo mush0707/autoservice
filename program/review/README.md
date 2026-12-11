@@ -49,6 +49,12 @@ Look for, most important first:
   without a Vitest, a test that pins a literal instead of a rule.
 - **Docs:** `README.md`, `program/README.md`'s pages table or a comment that no longer matches the code.
 - **Dead code** and duplication the diff introduced; an export only a test imports.
+- **A parser stricter than its rule** (AS-002): a value a Form Request lets through (`decimal`, `integer` …) but the code
+  after it throws on — a 500 instead of a message on the field.
+- **State kept outside a rolled-back savepoint** (AS-002): a cache, a counter or a report line filled inside a nested
+  `DB::transaction` that a caught exception rolls back.
+- **A record made before a refusal** (AS-002): a form's side-effect (a library entry, a tag) committed before the action
+  that refuses, outside its transaction.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

@@ -41,6 +41,7 @@ final class ImportParts extends Command
             $this->info('Run again with --apply to write it.');
         }
 
-        return self::SUCCESS;
+        // A partial import (a row or a file refused) is not a success for a script that runs this.
+        return $report['errors'] === [] ? self::SUCCESS : self::FAILURE;
     }
 }

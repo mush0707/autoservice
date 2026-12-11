@@ -1,0 +1,9 @@
+{
+  "id": "AS-016", "title": "BYD out everywhere, the database included", "kind": "ticket", "zb": "D-AS-28", "repo": "autoservice", "type": "refactoring",
+  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
+  "state_note": "written by the planner on D-AS-28; waits for AS-015 to land", "apps": ["app"], "screens": ["warehouse"], "complexity": 2,
+  "report": null, "source": null, "needs": ["AS-015"], "decisions": ["D-AS-28"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["no BYD make, model or part anywhere"]},
+  "engineering": {"done": [], "planned": ["as:forget-make with a dry run", "the catalogue, fixtures and tests without BYD"]},
+  "updated_at": "2026-12-12 03:38 +04:00"
+}

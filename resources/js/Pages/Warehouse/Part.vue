@@ -5,15 +5,17 @@
  * delete) and the main «Տեղադրել». «Որտեղ է դրված»: every place with its quantity, «Փոխել» and «Տեղափոխել» per place, the
  * total against the minimum; a cell opens on Տեղեր. Beside it the part's data: codes, brand, price, unit, the models it
  * fits. A saved stock change lights its row and marks a new place «Նոր» (B-STOCK-15, B-FEEDBACK-1). Delete is refused
- * while the part lies anywhere, with archiving offered instead (C5); `?put=1` opens «Տեղադրել» (from Քիչ մնացորդ).
- * Rules carried: B-HEADER-1…3, B-PAGE-1…3, B-STOCK-1…18, B-PICKER-*, B-PARTFORM-*, B-CONFIRM-*, B-MODAL-*, B-FEEDBACK-1.
+ * while the part lies anywhere, with archiving offered instead (C5); `?put=1` opens «Տեղադրել» (from Քիչ մնացորդ) — the entry
+ * window with the part fixed (E1, B-STOCK-2); «Փոխել» / «Պատմություն» beside the price opens the price window (E2, B-PRICE-1).
+ * Rules carried: B-HEADER-1…3, B-PAGE-1…3, B-STOCK-1…22, B-PRICE-1…8, B-PICKER-*, B-PARTFORM-*, B-CONFIRM-*, B-MODAL-*, B-FEEDBACK-1.
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { IconArchive, IconArchiveOff, IconArrowLeft, IconBox, IconMapPin, IconMapPinOff, IconPackageImport, IconPencil, IconTrash } from '@tabler/icons-vue'
 import { TBadge, TButton, TConfirmDialog, TEmptyState, TIconButton, TMenu, TModal, useFlash, useMedia, useToasts, PHONE, TABLET, type MenuAction } from '@/ui'
 import PartForm from '@/warehouse/PartForm.vue'
-import PutModal, { type PutPart } from '@/warehouse/PutModal.vue'
+import EntryModal, { type EntryPart } from '@/warehouse/EntryModal.vue'
+import PriceModal from '@/warehouse/PriceModal.vue'
 import QtyModal from '@/warehouse/QtyModal.vue'
 import MoveModal from '@/warehouse/MoveModal.vue'
 import { sectionIcon } from '@/warehouse/icons'
@@ -21,9 +23,18 @@ import { STATE_TONE, pick, stockState, yearsText } from '@/warehouse/logic'
 import { useWh } from '@/warehouse/useWh'
 import { LIST_KEY } from '@/warehouse/useVisitState'
 import { pressNavigate } from '@/ui/navigate'
-import type { Make, PartFull, Section, StockPlace, TreeRow } from '@/warehouse/types'
+import type { Make, PartFull, PriceHistory, Section, StockPlace, TreeRow } from '@/warehouse/types'
 
-const props = defineProps<{ part: PartFull; places: StockPlace[]; sections: Section[]; makes: Make[]; units: string[]; codeTypes: string[]; tree?: TreeRow[] }>()
+const props = defineProps<{
+  part: PartFull
+  places: StockPlace[]
+  sections: Section[]
+  makes: Make[]
+  units: string[]
+  codeTypes: string[]
+  tree?: TreeRow[]
+  priceHistory?: PriceHistory | null
+}>()
 const { t, en, name, unit, qty, money, can } = useWh()
 const toasts = useToasts()
 const phone = useMedia(PHONE)
@@ -61,7 +72,10 @@ const putOpen = ref(false)
 const qtyOpen = ref(false)
 const moveOpen = ref(false)
 const current = ref<StockPlace | null>(null)
-const putPart = computed<PutPart>(() => ({ id: props.part.id, name: title.value, oem: props.part.oem_code, unit: props.part.unit, total: props.part.total }))
+const putPart = computed<EntryPart>(() => ({ id: props.part.id, name: title.value, oem: props.part.oem_code, unit: props.part.unit, total: props.part.total, sale_price: props.part.sale_price }))
+/* the sale price's window (E2, B-PRICE-1): «Փոխել» for the prices' key, «Պատմություն» to read */
+const priceOpen = ref(false)
+const pricePart = computed(() => ({ id: props.part.id, name: title.value, sale_price: props.part.sale_price }))
 const lit = useFlash()
 const fresh = ref<number | null>(null)
 /** The places before a window opened: «Նոր» marks only a place that was not there (B-STOCK-15). */
@@ -266,7 +280,13 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
             <div class="datagrid" style="--tblr-datagrid-item-width: 9rem">
               <div class="datagrid-item"><div class="datagrid-title">{{ t('wh.part.oem') }}</div><div class="datagrid-content font-monospace">{{ part.oem_code || '—' }}</div></div>
               <div class="datagrid-item"><div class="datagrid-title">{{ t('wh.part.brand') }}</div><div class="datagrid-content">{{ part.brand || '—' }}</div></div>
-              <div class="datagrid-item"><div class="datagrid-title">{{ t('wh.part.price') }}</div><div class="datagrid-content tb-num">{{ money(part.sale_price) }}</div></div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">{{ t('wh.part.price') }}</div>
+                <div class="datagrid-content d-flex align-items-center gap-2 flex-wrap">
+                  <span class="tb-num">{{ money(part.sale_price) }}</span>
+                  <TButton size="sm" @click="priceOpen = true">{{ can('warehouse.prices.manage') ? t('wh.price.change') : t('wh.price.history') }}</TButton>
+                </div>
+              </div>
               <div class="datagrid-item"><div class="datagrid-title">{{ t('wh.part.unit') }}</div><div class="datagrid-content">{{ unit(part.unit) }}</div></div>
             </div>
             <div>
@@ -290,7 +310,8 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
   </div>
 
   <PartForm v-model:open="formOpen" :part="part" :placed="places.length > 0" :sections="sections" :makes="makes" :units="units" :code-types="codeTypes" />
-  <PutModal v-model:open="putOpen" :part="putPart" :places="places" :tree="tree ?? null" @need-tree="loadTree" @saved="(id) => saved(id)" />
+  <EntryModal v-model:open="putOpen" :part="putPart" :places="places" :tree="tree ?? null" @need-tree="loadTree" @saved="(id) => saved(id)" />
+  <PriceModal v-model:open="priceOpen" :part="pricePart" :history="priceHistory" />
   <QtyModal v-model:open="qtyOpen" :place="current" :part-name="title" :unit="part.unit" :others="places" @saved="saved" />
   <MoveModal v-model:open="moveOpen" :place="current" :places="places" :part-name="title" :unit="part.unit" :tree="tree ?? null" @need-tree="loadTree" @saved="saved" />
 

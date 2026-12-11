@@ -56,12 +56,16 @@ final class ImportAndLookupRoutesTest extends TestCase
 
     public function test_the_part_search_of_a_picker_finds_any_code_and_hides_archived(): void
     {
-        $part = $this->part(['name_hy' => 'Կոճղակ'], ['SA2E-3501080']);
-        $this->lay($part, $this->aCell(), '2');
+        $part = $this->part(['name_hy' => 'Կոճղակ', 'sale_price' => 12500], ['SA2E-3501080']);
+        $cell = $this->aCell();
+        $this->lay($part, $cell, '2');
         $this->part(['name_hy' => 'Հին կոճղակ', 'is_archived' => true], ['SA2E-3501081']);
 
         $this->getJson('/warehouse/lookup/parts?q=sa2e 3501')->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.name_hy', 'Կոճղակ')->assertJsonPath('data.0.total', '2');
+            ->assertJsonPath('data.0.name_hy', 'Կոճղակ')->assertJsonPath('data.0.total', '2')
+            // the entry window's price prefill and its result line (E1, B-STOCK-12)
+            ->assertJsonPath('data.0.sale_price', 12500)
+            ->assertJsonPath('data.0.places', [['cell_id' => $cell->id, 'description_id' => null, 'quantity' => '2']]);
     }
 
     public function test_the_cell_search_by_a_partly_typed_code_offers_only_usable_cells(): void

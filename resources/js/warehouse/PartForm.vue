@@ -2,9 +2,10 @@
 /**
  * A part's add / edit (C3, C4) — the side panel of the approved design (620 px, the whole width on a phone; B-DRAWER-*).
  * B-PARTFORM-1…7: the names, the section → kind (dependent selects), the OEM code, the brand, the other codes (repeatable,
- * each with a bordered remove), the unit (locked while the part lies anywhere), the price in whole drams, the minimum,
+ * each with a bordered remove), the unit (locked while the part lies anywhere), the minimum,
  * the picture's URL with its preview, the models it fits (a searchable multi-select grouped by make). The stock is never
- * edited here (B-PARTFORM-5). A code another part of the same brand holds comes back on its field; the panel names that
+ * edited here (B-PARTFORM-5), nor the price: the entry and the price window set it (B-PARTFORM-1 as amended by AS-006,
+ * D-AS-3). A code another part of the same brand holds comes back on its field; the panel names that
  * part and links to it (B-PARTFORM-6). Closing with changes asks the guard (B-GUARD-2).
  */
 import { computed, ref, watch } from 'vue'
@@ -30,7 +31,6 @@ const blank = () => ({
   brand: props.part?.brand ?? '',
   codes: (props.part?.codes ?? []).map((c) => ({ ...c })),
   unit: props.part?.unit ?? props.units[0] ?? 'հատ',
-  sale_price: props.part?.sale_price ? String(props.part.sale_price) : '',
   min_stock: props.part && props.part.min_stock !== '0' ? props.part.min_stock : '',
   image_url: props.part?.image_url ?? '',
   model_ids: (props.part?.model_ids ?? []).map(String),
@@ -109,8 +109,6 @@ function submit() {
     ...d,
     section_id: undefined,
     kind_id: Number(d.kind_id),
-    // as typed, without the thousands' gaps: a wrong price comes back on its field, never a silent 0
-    sale_price: d.sale_price === '' ? null : String(d.sale_price).replace(/[\s,֏]/g, ''),
     min_stock: d.min_stock === '' ? null : String(d.min_stock).replace(',', '.'),
     codes: d.codes.filter((c) => c.code.trim() !== ''),
     model_ids: d.model_ids.map(Number),
@@ -171,12 +169,7 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
       </div>
 
       <div class="row g-3">
-        <div class="col-6">
-          <TInput v-model="form.sale_price" inputmode="numeric" :label="t('wh.form.price')" :error="err('sale_price')">
-            <template #append><span class="px-2">֏</span></template>
-          </TInput>
-        </div>
-        <div class="col-6">
+        <div class="col-sm-6">
           <TInput v-model="form.min_stock" inputmode="decimal" :label="t('wh.form.min')" :error="err('min_stock')">
             <template #append><span class="px-2">{{ unit(form.unit) }}</span></template>
           </TInput>

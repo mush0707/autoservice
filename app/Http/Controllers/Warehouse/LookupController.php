@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Warehouse;
 
 use App\Models\Part;
+use App\Models\Stock;
 use App\Models\Warehouse;
 use App\Models\WarehouseCell;
 use App\Warehouse\Library\PartSearch;
@@ -33,12 +34,18 @@ final class LookupController
 
     public function parts(Request $request, PartSearch $search, StockQueries $stock): JsonResponse
     {
-        $parts = $search->query(['q' => self::q($request)])->limit(self::LIMIT)->get(['id', 'name_hy', 'name_en', 'oem_code', 'brand', 'unit']);
-        $totals = $stock->totals($parts->pluck('id')->all());
+        $parts = $search->query(['q' => self::q($request)])->limit(self::LIMIT)->get(['id', 'name_hy', 'name_en', 'oem_code', 'brand', 'unit', 'sale_price']);
+        $ids = $parts->pluck('id')->all();
+        $totals = $stock->totals($ids);
+        // The entry window's result line (E1, B-STOCK-12: «A-03-12-ում արդեն կա 4 → կդառնա 6») needs what lies where.
+        $where = Stock::query()->whereIn('part_id', $ids)->get(['part_id', 'cell_id', 'place_description_id', 'quantity'])->groupBy('part_id');
 
         return response()->json(['data' => $parts->map(fn (Part $p) => [
             'id' => $p->id, 'name_hy' => $p->name_hy, 'name_en' => $p->name_en, 'oem_code' => $p->oem_code, 'brand' => $p->brand,
-            'unit' => $p->unit, 'total' => Quantity::human($totals[$p->id]),
+            'unit' => $p->unit, 'total' => Quantity::human($totals[$p->id]), 'sale_price' => $p->sale_price,
+            'places' => ($where[$p->id] ?? collect())->map(fn (Stock $s) => [
+                'cell_id' => $s->cell_id, 'description_id' => $s->place_description_id, 'quantity' => Quantity::human(Quantity::toMilli($s->quantity)),
+            ])->values()->all(),
         ])->all()]);
     }
 

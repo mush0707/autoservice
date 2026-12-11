@@ -41,6 +41,9 @@ return [
         'place_one' => 'Choose either a cell or a description, not both.',
         'place_same' => 'The part already lies here. Choose another place.',
         'not_enough' => 'Only :have :unit lie here.',
+        'price_whole' => 'The sale price: write a whole number of drams, 0 or more.',
+        'price_required' => 'Write the sale price: this part has none yet.',
+        'part_or_new' => 'Choose a part from the library, or add a new one by its name.',
         'import_missing' => 'The import file is not found: :path.',
         'saved' => 'Saved.',
         'cells_added' => ':count cells added.',
@@ -75,6 +78,7 @@ return [
             'model_ids.*' => 'Model', 'is_archived' => 'Archived', 'ids' => 'Kinds', 'ids.*' => 'Kind',
             'year_from' => 'Year from', 'year_to' => 'Year to',
             'part_id' => 'Part', 'cell_id' => 'Cell', 'description' => 'Place description', 'quantity' => 'Quantity', 'apply' => 'Apply',
+            'price' => 'Sale price', 'new_part' => 'New part', 'new_part.name_hy' => 'Name', 'new_part.kind_id' => 'Kind',
         ],
     ],
 ];

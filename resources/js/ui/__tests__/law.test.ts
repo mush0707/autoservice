@@ -26,7 +26,7 @@ const motionCss = css('motion.css')
 const appCss = css('app.css')
 
 const sources = {
-  ...import.meta.glob<string>(['../*.ts', '../*.vue', '../logic/*.ts', '../../Layouts/*.vue', '../../stores/*.ts', '../../kit/*.vue', '../../Pages/*.vue'], { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob<string>(['../*.ts', '../*.vue', '../logic/*.ts', '../../Layouts/*.vue', '../../stores/*.ts', '../../kit/*.vue', '../../Pages/*.vue', '../../Pages/Warehouse/*.vue', '../../warehouse/*.vue', '../../warehouse/*.ts'], { query: '?raw', import: 'default', eager: true }),
   'motion.css': motionCss,
   'app.css': appCss,
 }

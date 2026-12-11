@@ -6,7 +6,7 @@ use App\Models\Part;
 use App\Models\PartCode;
 use Illuminate\Validation\Rule;
 
-/** Scenarios C3, C4: a part's fields, its other codes and the models it fits. */
+/** Scenarios C3, C4: a part's fields, its other codes and the models it fits — never its price (D-AS-3: the entry and the price window set it). */
 final class PartRequest extends WarehouseRequest
 {
     public function rules(): array
@@ -19,7 +19,6 @@ final class PartRequest extends WarehouseRequest
             'brand' => ['nullable', 'string', 'max:100'],
             'unit' => ['required', Rule::in(Part::UNITS)],
             'image_url' => ['nullable', 'url', 'max:2048'],
-            'sale_price' => ['nullable', 'integer', 'min:0', 'max:2000000000'],
             'min_stock' => ['nullable', 'decimal:0,3', 'min:0', 'max:999999999'],
             'codes' => ['nullable', 'array', 'max:30'],
             'codes.*.code' => ['required', 'string', 'max:64'],
@@ -36,7 +35,6 @@ final class PartRequest extends WarehouseRequest
 
         return [
             ...$data,
-            'sale_price' => (int) ($data['sale_price'] ?? 0),
             'min_stock' => (string) ($data['min_stock'] ?? '0'),
             'codes' => array_values($data['codes'] ?? []),
             'model_ids' => array_values(array_map('intval', $data['model_ids'] ?? [])),

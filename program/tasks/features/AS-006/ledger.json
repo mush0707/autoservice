@@ -5,21 +5,72 @@
   "zb": "D-AS-3",
   "repo": "autoservice",
   "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}],
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
   "version": "backlog",
-  "status": "waiting",
-  "state_note": "written by the planner on D-AS-8; not started",
-  "apps": ["app"],
-  "screens": ["warehouse"],
+  "status": "done",
+  "state_note": "done on as-006 (04d0493 + the report); tests green, review 6/5 fixed/1 kept; landing dry run clean — ready to land",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "warehouse"
+  ],
   "complexity": 4,
-  "report": null,
+  "report": "tasks/features/AS-006/report.md",
   "source": null,
-  "needs": ["AS-002", "AS-003", "AS-004"],
-  "decisions": ["D-AS-3", "D-AS-8"],
-  "backlog": {"opened": [], "closed": []},
-  "deviations": [],
-  "review": null,
-  "product": {"done": [], "planned": ["enter a part in one window: the part (or a new one by name and kind), the quantity, the place, the sale price", "the sale price's window: change it, see who changed it, when, old → new", "the library's part form without the price"]},
-  "engineering": {"done": [], "planned": ["part_price_changes", "warehouse.prices.manage and PUT warehouse/parts/{part}/price", "POST warehouse/stock grown to the entry", "the law: B-STOCK-2, B-PARTFORM-1, B-PRICE-n"]},
-  "updated_at": "2026-12-11 20:26 +04:00"
+  "needs": [
+    "AS-002",
+    "AS-003",
+    "AS-004"
+  ],
+  "decisions": [
+    "D-AS-3",
+    "D-AS-8"
+  ],
+  "backlog": {
+    "opened": [],
+    "closed": []
+  },
+  "deviations": [
+    "lookup/parts answers places besides sale_price",
+    "Places sends sections, Parts an optional tree",
+    "app.css: .tb-field-short, .tb-price-history",
+    "dev database migrated, 630 parts imported, browser-run rows left there"
+  ],
+  "review": {
+    "at": "2026-12-11 20:47 +04:00",
+    "by": "reviewer subagent (opus)",
+    "findings": 6,
+    "fixed": 5,
+    "deferred": 0,
+    "rejected": 0,
+    "kept": 1,
+    "owner": 0
+  },
+  "product": {
+    "done": [
+      "enter a part in one window: the part (or a new one by name and kind), the quantity added to the place, the place, the sale price",
+      "the sale price's window: change it, see who changed it, when, old → new",
+      "the library's part form without the price"
+    ],
+    "planned": []
+  },
+  "engineering": {
+    "done": [
+      "part_price_changes + PriceService",
+      "warehouse.prices.manage and PUT warehouse/parts/{part}/price, priceHistory as an optional prop",
+      "POST warehouse/stock grown to a new part and the price in one transaction",
+      "EntryModal, PriceModal; TAutocomplete createLabel, stacked TDataTable «⋯»",
+      "the law: B-STOCK-2, -19…22, B-PARTFORM-1, -4, B-PICKER-12, B-PRICE-1…8, B-AUTO-11",
+      "143 PHP tests, 126 Vitest, build clean; 18 shots"
+    ],
+    "planned": []
+  },
+  "updated_at": "2026-12-11 20:52 +04:00"
 }

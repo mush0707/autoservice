@@ -106,4 +106,15 @@ describe('TAutocomplete', () => {
     expect(w.emitted('create')![0]).toEqual(['Nairi Parts'])
     w.unmount()
   })
+
+  it('B-AUTO-11: `createLabel` names the create row by the thing it makes', async () => {
+    const w = mountKit(TAutocomplete, {
+      props: { source: async (q: string) => find(q), debounceMs: 0, canCreate: true, createLabel: (q: string) => `+ Նոր պահեստամաս «${q}»` },
+    })
+    await w.get('input').setValue('Յուղի ֆիլտր')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+    expect(w.get('.tb-create').text()).toBe('+ Նոր պահեստամաս «Յուղի ֆիլտր»')
+    w.unmount()
+  })
 })

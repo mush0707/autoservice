@@ -2,7 +2,7 @@
 
 A change to the built warehouse (AS-002, AS-003), not a new page: the phases of [pages-process.md](../../pages-process.md)
 start at 4 (the database) — 2 and 3 do not apply. The approved base: `trennity/analysis/autoservice-warehouse/db.md` and
-`scenarios.md`. **Status: approved 2026-12-11 (D-AS-8)** — the database, the scenarios and Q1–Q4 as recommended (a); built by AS-006.
+`scenarios.md`. **Status: built (AS-006)** — approved 2026-12-11 (D-AS-8): the database, the scenarios and Q1–Q4 as recommended (a).
 
 ## The database — what is added (phase 4)
 

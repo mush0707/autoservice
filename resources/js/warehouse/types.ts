@@ -86,3 +86,7 @@ export interface ImportReport {
 }
 
 export interface Flash { type: 'success' | 'warning' | 'info' | 'danger'; message: string; id?: number | null; report?: ImportReport; created?: string[]; skipped?: string[] }
+
+/** The sale price's history (E2, B-PRICE-4) — the optional prop `priceHistory` a page sends when the price window asks. */
+export interface PriceChangeRow { id: number; at: string; who: string; old: number | null; new: number }
+export interface PriceHistory { part_id: number; sale_price: number; rows: PriceChangeRow[] }

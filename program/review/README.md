@@ -94,6 +94,10 @@ Look for, most important first:
   `DB::transaction` that a caught exception rolls back.
 - **A record made before a refusal** (AS-002): a form's side-effect (a library entry, a tag) committed before the action
   that refuses, outside its transaction.
+- **A prefilled value sent back unchanged** (AS-006): a window that prefills a value it read earlier (a price) and sends it
+  on save even when the person did not touch it — it silently undoes another person's change made meanwhile.
+- **A permission checked only in `authorize()`** (AS-006): a key decided on unlocked data before the transaction and not
+  checked again where the write happens; or `authorize()` answering 403 for input the rules should refuse on its field.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

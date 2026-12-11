@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Warehouse;
 
+use App\Models\Part;
 use App\Models\PlaceDescription;
 use App\Models\Stock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,9 +21,15 @@ final class StockRoutesTest extends TestCase
         $this->actingAs($this->admin());
     }
 
+    /** A part with its price set: a part at 0 asks the entry for its price (E1, D-AS-3 — EntryRoutesTest). */
+    private function priced(): Part
+    {
+        return $this->part(['sale_price' => 1000]);
+    }
+
     public function test_a_part_is_put_in_a_cell_and_again_adds_to_it(): void
     {
-        $part = $this->part();
+        $part = $this->priced();
         $cell = $this->aCell();
 
         $this->post('/warehouse/stock', ['part_id' => $part->id, 'cell_id' => $cell->id, 'quantity' => '2'])->assertSessionHasNoErrors();
@@ -33,7 +40,7 @@ final class StockRoutesTest extends TestCase
 
     public function test_a_typed_description_joins_the_library_and_the_same_text_is_the_same_place(): void
     {
-        $part = $this->part();
+        $part = $this->priced();
         $this->post('/warehouse/stock', ['part_id' => $part->id, 'description' => 'Բակ, պատի մոտ', 'quantity' => '1'])->assertSessionHasNoErrors();
         $this->post('/warehouse/stock', ['part_id' => $part->id, 'description' => ' բակ,  ՊԱՏԻ մոտ ', 'quantity' => '1'])->assertSessionHasNoErrors();
 
@@ -44,7 +51,7 @@ final class StockRoutesTest extends TestCase
 
     public function test_the_place_and_the_quantity_are_checked(): void
     {
-        $part = $this->part();
+        $part = $this->priced();
         $cell = $this->aCell();
 
         $this->post('/warehouse/stock', ['part_id' => $part->id, 'quantity' => '1'])
@@ -62,7 +69,7 @@ final class StockRoutesTest extends TestCase
 
     public function test_a_quantity_is_taken_in_every_form_the_rule_lets_through(): void
     {
-        $part = $this->part();
+        $part = $this->priced();
         $cell = $this->aCell();
         foreach (['.5', '+1', '0007.250'] as $quantity) {
             $this->post('/warehouse/stock', ['part_id' => $part->id, 'cell_id' => $cell->id, 'quantity' => $quantity])->assertSessionHasNoErrors();
@@ -72,7 +79,7 @@ final class StockRoutesTest extends TestCase
 
     public function test_a_refused_move_adds_no_description_to_the_library(): void
     {
-        $part = $this->part();
+        $part = $this->priced();
         $row = $this->lay($part, $this->aCell(), '1');
 
         $this->post("/warehouse/stock/{$row->id}/move", ['description' => 'Նոր տեղ', 'quantity' => '5'])->assertSessionHasErrors('quantity');
@@ -81,7 +88,7 @@ final class StockRoutesTest extends TestCase
 
     public function test_a_quantity_is_set_and_zero_removes_the_place(): void
     {
-        $row = $this->lay($this->part(), $this->aCell(), '3');
+        $row = $this->lay($this->priced(), $this->aCell(), '3');
 
         $this->put("/warehouse/stock/{$row->id}", ['quantity' => '7.25'])->assertSessionHasNoErrors();
         $this->assertSame('7.250', $row->fresh()->quantity);
@@ -92,7 +99,7 @@ final class StockRoutesTest extends TestCase
 
     public function test_a_quantity_moves_and_never_below_zero(): void
     {
-        $part = $this->part();
+        $part = $this->priced();
         $row = $this->lay($part, $this->aCell('A', '01', '01'), '3');
         $to = $this->aCell('A', '01', '02');
 

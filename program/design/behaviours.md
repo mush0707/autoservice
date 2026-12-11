@@ -350,6 +350,7 @@ the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and t
 | B-AUTO-8 | A free-text autocomplete keeps the typed text when closed; a restricted one needs a picked item. | — | = | B3 | — |
 | B-AUTO-9 | A new library entry is made only by its explicit «+ Ավելացնել նոր «…»» row or by the parent's successful save. | — | = | no stray entries | the first suggestion is never committed on blur |
 | B-AUTO-10 | The list drops 4 px with a fade on first opening; new results replace its content without replaying the entrance. | `--motion-fast`, 4 px | = | B-MOTION-23 | — |
+| B-AUTO-11 | A library whose new entry needs more than its text (a part: the name and its kind) names its create row by the thing («+ Նոր պահեստամաս «…»», `createLabel`); the row turns the field into the entry's few fields in place — the typed text in the first — with a bordered way back to the search; the entry is made only by the parent's save (B-AUTO-9). *(added AS-006)* | — | = | E1, Q1 (a): the rest later in the library's form | never a window over the window for it (B-MODAL-10) |
 | B-SELECT-1 | A select for one value of a known list: the value and a chevron. | — | = | — | — |
 | B-SELECT-2 | Up to seven options: a plain list (Tabler's `form-select`); eight or more: a searchable one (an autocomplete). | 7 | = | — | — |
 | B-SELECT-3 | A pick commits and closes; Escape, an outside press or Back keep the previous value. | — | = | — | — |
@@ -493,10 +494,11 @@ The default contract of each element, for the kit's components and anything a pa
 | B-HTML-IMG-1 | `img` | No load fade by default; a part photo replacing its placeholder may fade in `--motion-fast` in a space already kept; a cached image or a logo never fades. | — | never a layout jump |
 | B-HTML-PROGRESS-1 | `progress` | A known progress fills linearly in `--motion-base`; an unknown one is a still track with a spinner. | — | never a fake percentage, never a bar crawling to 99 % |
 
-## 15. The warehouse's blocks — B-PLACES, B-PARTS, B-PARTFORM, B-PICKER, B-STOCK, B-LOW, B-GENERATOR, B-IMPORT
+## 15. The warehouse's blocks — B-PLACES, B-PARTS, B-PARTFORM, B-PICKER, B-STOCK, B-PRICE, B-LOW, B-GENERATOR, B-IMPORT
 
-The scenarios are `trennity/analysis/autoservice-warehouse/scenarios.md` (A1–D5); the database `db.md` (no stock
-documents or movements — D-PX-968). These rules build on the generic ones above.
+The scenarios are `trennity/analysis/autoservice-warehouse/scenarios.md` (A1–D5) and, for the entry and the sale price,
+`program/analysis/warehouse/entry-and-price.md` (E1, E2, C3 / C4 changed — D-AS-3, D-AS-8); the database `db.md` (no stock
+documents or movements — D-PX-968) and `part_price_changes`. These rules build on the generic ones above.
 
 | Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
 |---|---|---|---|---|---|
@@ -524,10 +526,10 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | B-PARTS-9 | Zero stock red, at or under the minimum amber, else plain — with the word (`TStockState`). | — | = | B-BADGE-2 | — |
 | B-PARTS-10 | Archived parts are hidden unless the archive filter asks (C2, B-FILTER-10). | — | = | — | — |
 | B-PARTS-11 | The list never animates on a search, a sort, a page or a filter; a part the person changed lights up. | — | = | B-ROW-9 | — |
-| B-PARTFORM-1 | Four sections: naming (HY / EN names, OEM and other codes, brand), place in the library (section → kind, the models it fits), sale (unit, price), stock (minimum). | — | = | C3 | — |
+| B-PARTFORM-1 | Four sections: naming (HY / EN names, OEM and other codes, brand), place in the library (section → kind, the models it fits), sale (the unit), stock (minimum). The price is not in the form: a new part starts at 0, an edit keeps it; it is set in the entry (B-STOCK-21) and the price window (B-PRICE-*). *(amended AS-006, D-AS-3)* | — | = | C3, C4 changed | editing a part never changes its price |
 | B-PARTFORM-2 | Other codes are repeatable fields, each with a bordered remove, and «Ավելացնել կոդ». | — | = | — | — |
 | B-PARTFORM-3 | The section and its kind are dependent selects; the models a searchable multi-select grouped by make. | — | = | C1, C6 | — |
-| B-PARTFORM-4 | A price and a minimum are never negative; money as whole drams. | — | = | CLAUDE.md rule 4 | — |
+| B-PARTFORM-4 | A minimum is never negative; a price (B-STOCK-21, B-PRICE-3) is whole drams, never negative. *(amended AS-006)* | — | = | CLAUDE.md rule 4 | — |
 | B-PARTFORM-5 | The stock is read-only in the form; it changes only through the stock window. | — | = | — | editing a part never changes a quantity |
 | B-PARTFORM-6 | A code another part of the same brand holds is refused with that part's name and a link to it (C4). | — | = | G-UX-05 | — |
 | B-PARTFORM-7 | The unit cannot be changed while the part lies anywhere. | — | = | quantities would change meaning | — |
@@ -542,10 +544,10 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | B-PICKER-9 | «Այլ տեղ»: the description library's autocomplete, most used first (8 on an empty field); a new text joins the library only when the stock change is saved; the same text with other case / spaces is the existing one (B3). | 3–160 characters | = | — | — |
 | B-PICKER-10 | Switching modes keeps each mode's input for this picking; only the confirmed mode is returned. | — | = | — | — |
 | B-PICKER-11 | ✕, Escape and Back drop the picker's draft and keep the place chosen before. | — | = | — | — |
-| B-PICKER-12 | On «Ընտրել» the focus goes back to the place field; Tab then reaches the quantity. | — | = | — | — |
+| B-PICKER-12 | On «Ընտրել» the focus goes back to the place field; Tab then reaches the window's next field (the entry's price — B-STOCK-19). *(amended AS-006)* | — | = | — | — |
 | B-PICKER-13 | A replaced body fades in; the found path fades in once, later updates are instant. | `--motion-base` / `--motion-fast` | = | B-MODAL-11 | — |
 | B-STOCK-1 | The stock window opens from a part row's stock action, the part's page or one place's row; from a place it starts there. | — | = | D1–D3 | — |
-| B-STOCK-2 | Three windows, one per change (the approved design): «Տեղադրել» (add to a place, D1 — from the part's page, a cell or the low-stock list), «Փոխել» (set a place's new number, D2), «Տեղափոխել» (move between places, D3) — the last two from a place's row. *(amended AS-003)* | — | = | the approved scope (no write-off now, D-PX-968) | — |
+| B-STOCK-2 | Three windows, one per change: «Մուտքագրել» (the entry, E1 — the «Տեղադրել» window grown to four fields, B-STOCK-19; from Պահեստամասեր's main button, the part's page with the part fixed, a cell with the place fixed, the low-stock list through the part's page), «Փոխել» (set a place's new number, D2), «Տեղափոխել» (move between places, D3) — the last two from a place's row. *(amended AS-003, AS-006)* | — | = | the approved scope (no write-off now, D-PX-968); D-AS-3 | — |
 | B-STOCK-3 | *Withdrawn (AS-003): each window is one mode (B-STOCK-2).* | — | — | — | — |
 | B-STOCK-4 | A centred window (560 px «Տեղադրել» / «Տեղափոխել», 380–460 px «Փոխել»), on a phone a centred window while it fits, else full height. *(amended AS-003)* | — | as said | G-UX-19 | — |
 | B-STOCK-5 | It shows the part, the place's quantity and the total apart. | — | = | B-PARTS-8 | — |
@@ -562,6 +564,18 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | B-STOCK-16 | A saved add or move asks no second confirm (B-CONFIRM-1); setting a place to 0 asks once, naming the place and what stays elsewhere («Հանե՞լ A-03-12-ից» — the approved design). *(amended AS-003)* | — | = | removing a place is the one step that loses a row | — |
 | B-STOCK-17 | Stepper presses change the number at once; a quick series never queues motion; the result line changes without highlights. | — | = | B-MOTION-20 | — |
 | B-STOCK-18 | The window is dirty once a quantity or a place was changed: closing it asks the guard. | — | = | B-GUARD-2 | — |
+| B-STOCK-19 | The entry has four fields and nothing else, in this order: the part (the library's autocomplete by name, any code, the model it fits; fixed when opened from the part), the quantity there is now (the stepper — added to what already lies in that place, Q2 (a)), the place (the picker; fixed when opened from a cell), the sale price. *(added AS-006)* | — | = | E1 (D-AS-3) | no other field |
+| B-STOCK-20 | A part that is not in the library is added in the entry by the person who keeps the library: the part field's create row (B-AUTO-11) turns it into the name (prefilled with the typed text) and the section → kind; the part is made with those two, unit «հատ», no codes — the rest later in the library's form. Without that key there is no create row. *(added AS-006)* | — | = | E1, Q1 (a) | never a part made before the entry's save |
+| B-STOCK-21 | The entry's price: whole drams, prefilled with the part's current price; empty and required for a new part or a price of 0; a different number is saved as a price change (B-PRICE-6) and the hint says so («10 000 ֏ → 12 000 ֏ · կգրանցվի գնի պատմության մեջ»). Without `warehouse.prices.manage` it is shown read-only and never sent changed. *(added AS-006)* | — | = | E1 | never a price change without its history row |
+| B-STOCK-22 | One save for the entry: the new part, the price change and the stock in one transaction — a refusal stays on its field and leaves nothing behind; one toast names the part, the quantity and the place; the changed rows light up (B-STOCK-15). *(added AS-006)* | — | = | B-BASE-12, B-TOAST-7 | never a part without its stock from a refused entry |
+| B-PRICE-1 | The sale price's window («Վաճառքի գին») opens from a part's row (its actions menu) and its page («Փոխել» beside the price) for `warehouse.prices.manage`; a person with only `warehouse.view` opens it from the part's page («Պատմություն») to read. A centred short-form window (B-MODAL-2 md). *(added AS-006)* | 500 px | = | E2 (D-AS-3) | never a side panel or a page for it |
+| B-PRICE-2 | Top: the current price, the new price field, «Պահպանել»; below: the history. | — | = | E2 | — |
+| B-PRICE-3 | The new price is whole drams ≥ 0; «Պահպանել» stays off while it is empty, not a whole number or equal to the current price (B-STOCK-11's pattern); a wrong number says why under the field. | — | = | the same price writes nothing | never a request for the same price |
+| B-PRICE-4 | The history, newest first: date and time as the clock says (Asia/Yerevan), who, old → new («—» for the first price). Empty: «Գինը դեռ չի փոխվել». It is fetched when the window opens (a partial reload of the page, never the URL — B-BASE-13); while it comes, a loading line after `--delay-loading`. | — | = | Q3 (a): who and when, no reason | never a history row edited or deleted |
+| B-PRICE-5 | A saved price keeps the window open: the field takes the new price as its first value, the new row lights at the top of the history (B-FEEDBACK-1), one toast; the page's price changes only after the server's answer. | `--hold-highlight` | = | B-FEEDBACK-8, B-TOAST-7 | never an optimistic price |
+| B-PRICE-6 | Every change of a price — here or in the entry — writes one history row in the same transaction as the price, the part's row locked; the import that sets no price writes none. | — | = | D-AS-8 | — |
+| B-PRICE-7 | Without `warehouse.prices.manage` the window shows the current price and the history only: no field, no save. | — | = | — | — |
+| B-PRICE-8 | The window is dirty while the field holds a number other than the current price: closing it asks the guard (B-GUARD-2). | — | = | — | — |
 | B-LOW-1 | The low-stock list is the parts table with its own fixed query: active parts whose total is below their positive minimum (AS-002's rule). *(amended AS-003)* | — | = | D5 | — |
 | B-LOW-2 | Order: zero first, then the largest shortage by share, then the name; it shows the total, the minimum and the shortage. | — | = | what to buy first | — |
 | B-LOW-3 | A stock change that lifts a part above its minimum takes it off the list with a toast that says so. | — | = | — | — |
@@ -605,7 +619,7 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | `TModal`, `TConfirmDialog`, `TSidePanel` | B-MODAL-1…14, B-CONFIRM-1…8, B-DRAWER-1…8, B-GUARD-2 (`dirty`) |
 | `TGuardHost`, `useGuard`, `useUnsavedGuard`, `logic/dirty.ts` | B-GUARD-1…8, B-FORM-8 |
 | `TFilterBar`, `useListQuery`, `logic/query.ts` | B-FILTER-1…13, -15…24, -26…30, -32…34, the focus half of B-FILTER-25, B-SEARCH-3…6, -9, -10, B-TOOLBAR-1, -2, -4, -5, B-PAGE-4 |
-| `TFilterDropdown`, `TMenu`, `TAutocomplete`, `TMultiSelect` | B-FILTER-4, -5, -11…13, B-ROWACT-6…8, -10, B-AUTO-3, -6, -7, -10, B-MULTI-3, -5 |
+| `TFilterDropdown`, `TMenu`, `TAutocomplete`, `TMultiSelect` | B-FILTER-4, -5, -11…13, B-ROWACT-6…8, -10, B-AUTO-3, -6, -7, -10, the create row's name of B-AUTO-11 (`createLabel`), B-MULTI-3, -5 |
 | `TDataTable`, `useFlash` | B-TABLE-3, -5, -9, -11, B-ROW-1, -2, -4, -7…9 (with the page's `motionKeys`), B-STATE-2…4, -6, -7, -11, B-SEARCH-4, -6, -9, B-FEEDBACK-1, -2 |
 | `TTree` | B-TREE-1…13, B-PLACES-5 |
 | `TTabs`, `TSegmented` | B-TABS-2, -6, -7, -8 |
@@ -613,6 +627,7 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | `TSkeleton`, `TEmptyState`, `TErrorState` | B-STATE-4, -5, -10, -11 |
 | `TButton`, `TIconButton` | B-BUTTON-1…7, B-ICON-1…3 |
 | `AppLayout` | B-PAGE-7, -8, B-NAV-1…6 |
+| The warehouse's windows (`resources/js/warehouse/`, built from the kit) | `EntryModal` — B-STOCK-1, -2, -4, -5, -7, -9, -12…15, -17…22, B-AUTO-11, B-PICKER-*; `PriceModal` — B-PRICE-1…8; `QtyModal` — B-STOCK-10, -11, -16; `MoveModal` — B-STOCK-8, -10, -12 *(added AS-006)* |
 | **The page's own job** | its route, its props, its data states; naming the objects in confirms (B-CONFIRM-2); `flash` / `motionKeys` after a confirmed change; `dirty` on its windows; `useUnsavedGuard` on its forms (and `release()` after a save); dependent filters (B-FILTER-14); bringing the list's top into view after a filter, a sheet's apply or a page change (B-FILTER-25, -31, B-PAG-3); the focus on a new page and back on its row (B-PAGE-3, B-ROW-6); the bulk bar (B-BULK-*); the warehouse's blocks (§ 15) built from the kit |
 
 The `/ui` page shows each of these live with its rule ids beside it; no page links to it — it is opened by its address (D-AS-2).

@@ -4,6 +4,7 @@ namespace Tests\Feature\Warehouse;
 
 use App\Models\Part;
 use App\Models\PartKind;
+use App\Models\PartPriceChange;
 use App\Models\VehicleMake;
 use App\Models\VehicleModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -91,6 +92,19 @@ final class LibraryRoutesTest extends TestCase
         $this->assertSame(1, $part->codes()->count());
     }
 
+    public function test_the_part_form_never_sets_the_price(): void
+    {
+        // C3 / C4 changed (D-AS-3): a new part starts at 0, an edit keeps the price; a sent price is ignored, no history row
+        $this->post('/warehouse/parts', $this->partForm(['sale_price' => 25000]))->assertSessionHasNoErrors();
+        $part = Part::query()->sole();
+        $this->assertSame(0, $part->sale_price);
+
+        $part->update(['sale_price' => 9000]);
+        $this->put("/warehouse/parts/{$part->id}", $this->partForm(['sale_price' => 1]))->assertSessionHasNoErrors();
+        $this->assertSame(9000, $part->fresh()->sale_price);
+        $this->assertSame(0, PartPriceChange::query()->count());
+    }
+
     public function test_saving_the_cards_own_codes_back_keeps_every_oem_code_of_an_import(): void
     {
         $part = $this->part(['oem_code' => '13933308-00'], ['13933308-00', 'WX-3501500B']);
@@ -117,7 +131,7 @@ final class LibraryRoutesTest extends TestCase
             'kind_id' => '«Տեսակ»՝ այդպիսին չկա․ ընտրեք ցանկից։',
             'name_hy' => 'Լրացրեք՝ «Անուն (հայերեն)»։',
             'unit' => '«Չափման միավոր»՝ ընտրեք ցանկից։',
-            'image_url', 'sale_price', 'min_stock', 'codes.0.code', 'codes.0.type', 'model_ids.0',
+            'image_url', 'min_stock', 'codes.0.code', 'codes.0.type', 'model_ids.0',
         ]);
         $this->assertSame(0, Part::query()->count());
     }

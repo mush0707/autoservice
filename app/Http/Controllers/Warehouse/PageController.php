@@ -11,6 +11,7 @@ use App\Models\Warehouse;
 use App\Models\WarehouseCell;
 use App\Warehouse\Library\PartSearch;
 use App\Warehouse\Places\DescriptionLibrary;
+use App\Warehouse\Price\PriceService;
 use App\Warehouse\Quantity;
 use App\Warehouse\Stock\StockQueries;
 use App\Warehouse\Structure\StructureService;
@@ -27,10 +28,13 @@ final class PageController
 {
     public const PER_PAGE = 25;
 
+    /** The header a page's partial reload names the part of the price window with (E2) — a list's row; never the URL (B-BASE-13). */
+    public const PRICE_PART = 'X-Price-Part';
+
     public function __construct(private StockQueries $stock) {}
 
     /** Scenarios C1, C2, C6, D4 (totals): the library's search with its filters. */
-    public function parts(Request $request, PartSearch $search): Response
+    public function parts(Request $request, PartSearch $search, StructureService $structure): Response
     {
         $filters = [
             'q' => mb_substr(trim((string) $request->query('q', '')), 0, 100),
@@ -48,6 +52,9 @@ final class PageController
             'parts' => $page->through(fn (Part $part) => self::partRow($part, $totals[$part->id] ?? 0)),
             ...$this->library(),
             'lowStockCount' => $this->stock->lowStockCount(),
+            'priceHistory' => $this->priceHistory($request, null),
+            // the entry window's place picker «Ծառից» (E1) — only when it asks
+            'tree' => Inertia::optional(fn () => $structure->tree(Warehouse::main())),
         ]);
     }
 
@@ -72,6 +79,8 @@ final class PageController
                 'stock' => $this->stock->contents('place_description_id', $description->id),
             ] : null,
             'lowStockCount' => $this->stock->lowStockCount(),
+            // a cell's entry window may add a part by its name and kind (E1, Q1 (a)) — for whom keeps the library
+            'sections' => $request->user()->hasPermission('warehouse.parts.manage') ? $this->sections() : [],
         ]);
     }
 
@@ -87,7 +96,7 @@ final class PageController
      * Scenarios C4, D4: one part — its fields for the edit form, every place it lies with the quantity, the total.
      * `tree` (the place picker's «Ծառից», D1 / D3 — AS-003) comes only when the page asks for it (a partial reload).
      */
-    public function part(Part $part, StructureService $structure): Response
+    public function part(Request $request, Part $part, StructureService $structure): Response
     {
         $part->load(['kind:id,section_id,name_hy', 'kind.section:id,name_hy', 'codes', 'models.make']);
         $where = $this->stock->placesOf($part);
@@ -104,7 +113,21 @@ final class PageController
             'places' => $where['places'],
             ...$this->library(),
             'tree' => Inertia::optional(fn () => $structure->tree(Warehouse::main())),
+            'priceHistory' => $this->priceHistory($request, $part),
         ]);
+    }
+
+    /**
+     * The sale price's history (E2, B-PRICE-*): only when the price window asks for it by a partial reload — the part's own,
+     * or (on the list) the row's part named by the header.
+     */
+    private function priceHistory(Request $request, ?Part $part): mixed
+    {
+        return Inertia::optional(function () use ($request, $part) {
+            $part ??= Part::query()->find((int) $request->header(self::PRICE_PART));
+
+            return $part ? ['part_id' => $part->id, 'sale_price' => $part->sale_price, 'rows' => app(PriceService::class)->history($part)] : null;
+        });
     }
 
     /** @return array<string, mixed> one row of the parts' list */
@@ -124,15 +147,21 @@ final class PageController
         ];
     }
 
+    /** @return list<array<string, mixed>> the library's sections with their kinds (a filter, the part form, a new part's kind) */
+    private function sections(): array
+    {
+        return PartSection::query()->orderBy('sort')->orderBy('id')->with(['kinds' => fn ($q) => $q->withCount('parts')])->get()
+            ->map(fn (PartSection $s) => [
+                'id' => $s->id, 'name_hy' => $s->name_hy, 'name_en' => $s->name_en, 'sort' => $s->sort,
+                'kinds' => $s->kinds->map(fn ($k) => ['id' => $k->id, 'name_hy' => $k->name_hy, 'name_en' => $k->name_en, 'sort' => $k->sort, 'parts' => $k->parts_count])->all(),
+            ])->all();
+    }
+
     /** @return array<string, mixed> the library's lists a filter or a form picks from */
     private function library(): array
     {
         return [
-            'sections' => PartSection::query()->orderBy('sort')->orderBy('id')->with(['kinds' => fn ($q) => $q->withCount('parts')])->get()
-                ->map(fn (PartSection $s) => [
-                    'id' => $s->id, 'name_hy' => $s->name_hy, 'name_en' => $s->name_en, 'sort' => $s->sort,
-                    'kinds' => $s->kinds->map(fn ($k) => ['id' => $k->id, 'name_hy' => $k->name_hy, 'name_en' => $k->name_en, 'sort' => $k->sort, 'parts' => $k->parts_count])->all(),
-                ])->all(),
+            'sections' => $this->sections(),
             'makes' => VehicleMake::query()->orderBy('name')->with(['models' => fn ($q) => $q->withCount('parts')])->get()
                 ->map(fn (VehicleMake $m) => [
                     'id' => $m->id, 'name' => $m->name,

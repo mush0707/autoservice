@@ -34,7 +34,7 @@ HY + EN. How to run and test: [../README.md](../README.md); the rules of a code 
 | [analysis/](analysis/README.md) | the pages' analyses (database, scenarios, a change) for the owner's approval, one folder a page |
 | [backlog/](backlog/) | tickets with no version yet (`backlog/AS-<nnn>/`) and [BACKLOG.md](backlog/BACKLOG.md) — ideas and bugs found along the way |
 | [review/](review/) | [the review rules](review/README.md): what the reviewer of a ticket reads and checks, for this stack |
-| [design/](design/) | [the behaviours and motion law](design/behaviours.md) every front change follows (CLAUDE.md rule 9) |
+| [design/](design/) | [the behaviours and motion law](design/behaviours.md) every front change follows (CLAUDE.md rule 9); `prompts/<page>.md` — a page's design prompt (phase 6) |
 | [versions/](versions/) | [the versions](versions/README.md): none yet; created on the owner's word |
 
 **Origin.** Created on 2026-12-10 by trennity's TR-700, after Poxi's hub (`/home/mush/projects/poxi`, its

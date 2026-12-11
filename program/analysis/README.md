@@ -9,5 +9,5 @@ The warehouse's first analysis is trennity's `analysis/autoservice-warehouse/`.
 - [orders/README.md](orders/README.md): Պատվերներ (D-AS-4) — the phases' state, the planner's readings, the open questions.
 - [orders/gallery/index.html](orders/gallery/index.html): Պատվերներ' phase 2 — 12 real screens found, the recommended two, ChatGPT's advice (AS-005; the artifact https://claude.ai/artifact/GYzuaFb6VNiL2VMWCy9CXj).
 - [orders/db.md](orders/db.md): Պատվերներ' phase 4 — the database (suppliers, orders, the invoice over several orders, the damaged, the unplaced stock) — approved (D-AS-12).
-- [orders/scenarios.md](orders/scenarios.md): Պատվերներ' phase 5 — the scenarios O1–O12 and the routes — for approval.
+- [orders/scenarios.md](orders/scenarios.md): Պատվերներ' phase 5 — the scenarios O1–O12 and the routes — approved (D-AS-13).
 - [orders/data/](orders/data/): Պատվերներ' phase 3 — the owner's invoice standard (the PO contract) and the DPL kept with it (D-AS-9).

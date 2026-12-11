@@ -1,8 +1,8 @@
-# Պատվերներ — the scenarios (phase 5) — for the owner's approval
+# Պատվերներ — the scenarios (phase 5) — approved (D-AS-13)
 
 On D-AS-4, -6, -9…12 and the approved [db.md](db.md). Who: a person with the permission named; the admin has all.
-Every refusal stands on its field in words the person can act on (G-UX-05), HY and EN. **Status: waiting for the owner**
-(the scenarios, the routes and the questions at the end).
+Every refusal stands on its field in words the person can act on (G-UX-05), HY and EN. **Status: approved 2026-12-11 (D-AS-13)**
+— Q1 (b), Q2–Q4 (a).
 
 ## The page `/orders` — the list (`orders.view`)
 
@@ -28,8 +28,8 @@ Every refusal stands on its field in words the person can act on (G-UX-05), HY a
   with a link), the steps line with **the history** (who, when, each step), the lines (part, code, ordered, confirmed,
   remaining, the invoice's price and currency when there is one), the files (the PO contract — upload / download while
   not `received`), its «Մնացած» (O9), and the actions its status allows.
-- **O6 Cancel** (`orders.manage`), from any status before `received`: the reason is required; → `cancelled`, the reason
-  shown on the page. An order already in an invoice (Q1): its invoice rows turn ignored.
+- **O6 Cancel** (`orders.manage`), in `draft`, `waiting` or `active` only — **never once the order is in an invoice**
+  (D-AS-13 Q1): the reason is required; → `cancelled`, the reason shown on the page.
 
 ## The invoice — the shipment (D-AS-10…12)
 
@@ -94,3 +94,8 @@ Every refusal stands on its field in words the person can act on (G-UX-05), HY a
   *recommended*; (b) only with a separate permission.
 - **Q4. Who receives.** «Ստացված» writes the warehouse's stock: (a) a separate permission `orders.receive` (the
   warehouse's person) — *recommended*; (b) the same as managing orders.
+
+## The answers (D-AS-13, 2026-12-11)
+
+Q1 (b) — no cancel after the invoice (O6 rewritten); Q2 (a) one supplier; Q3 (a) every viewer sees the prices; Q4 (a)
+`orders.receive`.

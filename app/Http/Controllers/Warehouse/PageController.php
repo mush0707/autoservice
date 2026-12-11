@@ -9,6 +9,7 @@ use App\Models\PlaceDescription;
 use App\Models\VehicleMake;
 use App\Models\Warehouse;
 use App\Models\WarehouseCell;
+use App\Warehouse\Code\CodeService;
 use App\Warehouse\Library\PartSearch;
 use App\Warehouse\Places\DescriptionLibrary;
 use App\Warehouse\Price\PriceService;
@@ -31,6 +32,9 @@ final class PageController
     /** The header a page's partial reload names the part of the price window with (E2) — a list's row; never the URL (B-BASE-13). */
     public const PRICE_PART = 'X-Price-Part';
 
+    /** The same for the main code's window (K1, D-AS-10). */
+    public const CODE_PART = 'X-Code-Part';
+
     public function __construct(private StockQueries $stock) {}
 
     /** Scenarios C1, C2, C6, D4 (totals): the library's search with its filters. */
@@ -42,17 +46,23 @@ final class PageController
             'kind' => $request->integer('kind') ?: null,
             'model' => $request->integer('model') ?: null,
             'archived' => $request->boolean('archived'),
+            'nocode' => $request->query('code') === 'none',
         ];
         $page = $search->query($filters)->with(['kind:id,section_id,name_hy', 'kind.section:id,name_hy', 'codes:id,part_id,code', 'models.make'])
             ->paginate(self::PER_PAGE)->withQueryString();
-        $totals = $this->stock->totals($page->getCollection()->pluck('id')->all());
+        $ids = $page->getCollection()->pluck('id')->all();
+        $totals = $this->stock->totals($ids);
+        $old = $search->oldHits($ids, $filters['q']);
 
         return Inertia::render('Warehouse/Parts', [
             'filters' => $filters,
-            'parts' => $page->through(fn (Part $part) => self::partRow($part, $totals[$part->id] ?? 0)),
+            'parts' => $page->through(fn (Part $part) => [...self::partRow($part, $totals[$part->id] ?? 0), 'old_code' => $old[$part->id] ?? null]),
+            // Q1 (a): the filter «Կոդ չկա» with its count — what it lists under the other filters (B-FILTER-* counts)
+            'noCodeCount' => $search->query(['nocode' => true] + $filters)->reorder()->count(),
             ...$this->library(),
             'lowStockCount' => $this->stock->lowStockCount(),
             'priceHistory' => $this->priceHistory($request, null),
+            'codeHistory' => $this->codeHistory($request, null),
             // the entry window's place picker «Ծառից» (E1) — only when it asks
             'tree' => Inertia::optional(fn () => $structure->tree(Warehouse::main())),
         ]);
@@ -114,6 +124,7 @@ final class PageController
             ...$this->library(),
             'tree' => Inertia::optional(fn () => $structure->tree(Warehouse::main())),
             'priceHistory' => $this->priceHistory($request, $part),
+            'codeHistory' => $this->codeHistory($request, $part),
         ]);
     }
 
@@ -127,6 +138,28 @@ final class PageController
             $part ??= Part::query()->find((int) $request->header(self::PRICE_PART));
 
             return $part ? ['part_id' => $part->id, 'sale_price' => $part->sale_price, 'rows' => app(PriceService::class)->history($part)] : null;
+        });
+    }
+
+    /**
+     * The main code's history (K1, D-AS-10) — as the price's: only when the code window asks for it by a partial reload.
+     * It carries the current code and the part's other codes (a part without a main code may take one of them — K1).
+     */
+    private function codeHistory(Request $request, ?Part $part): mixed
+    {
+        return Inertia::optional(function () use ($request, $part) {
+            $part ??= Part::query()->find((int) $request->header(self::CODE_PART));
+            if (! $part) {
+                return null;
+            }
+            $main = Text::code((string) $part->oem_code);
+
+            return [
+                'part_id' => $part->id, 'oem_code' => $part->oem_code, 'brand' => $part->brand,
+                'others' => $part->codes()->get()->reject(fn (PartCode $c) => $c->code_norm === $main)
+                    ->values()->map(fn (PartCode $c) => ['code' => $c->code, 'type' => $c->type])->all(),
+                'rows' => app(CodeService::class)->history($part),
+            ];
         });
     }
 

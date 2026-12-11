@@ -76,11 +76,15 @@ trait Builds
         return VehicleModel::query()->firstOrCreate(['make_id' => $m->id, 'name' => $model]);
     }
 
+    private static int $partSeq = 0;
+
     /** @param array<string, mixed> $attributes @param list<string> $codes */
     protected function part(array $attributes = [], array $codes = []): Part
     {
+        // a part has its main code (D-AS-10); `['oem_code' => null]` makes one of the first import's parts without it
         $part = Part::query()->create($attributes + [
             'kind_id' => $this->kind()->id, 'name_hy' => 'Արգելակային կոճղակ', 'name_en' => 'Brake pad', 'brand' => 'BYD', 'unit' => 'հատ',
+            'oem_code' => 'TEST-'.(++self::$partSeq),
         ]);
         foreach ($codes as $code) {
             $part->codes()->create(['code' => $code, 'code_norm' => Text::code($code), 'type' => 'oem']);

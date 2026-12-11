@@ -59,13 +59,43 @@ final class EntryRoutesTest extends TestCase
         $kind = $this->kind();
         $cell = $this->aCell();
         $this->actingAs($this->admin())->post('/warehouse/stock', [
-            'new_part' => ['name_hy' => '  Յուղի  ֆիլտր ', 'kind_id' => $kind->id], 'quantity' => '2', 'cell_id' => $cell->id, 'sale_price' => '4500',
+            'new_part' => ['name_hy' => '  Յուղի  ֆիլտր ', 'kind_id' => $kind->id, 'oem_code' => ' 1012-0001 '], 'quantity' => '2', 'cell_id' => $cell->id, 'sale_price' => '4500',
         ])->assertSessionHasNoErrors();
 
         $part = Part::query()->sole();
-        $this->assertSame(['Յուղի ֆիլտր', $kind->id, 'հատ', 4500, 0], [$part->name_hy, $part->kind_id, $part->unit, $part->sale_price, $part->codes()->count()]);
+        $this->assertSame(['Յուղի ֆիլտր', $kind->id, 'հատ', 4500, '1012-0001'], [$part->name_hy, $part->kind_id, $part->unit, $part->sale_price, $part->oem_code]);
+        $this->assertSame([['10120001', 'oem']], $part->codes()->get()->map(fn ($c) => [$c->code_norm, $c->type])->all());
         $this->assertSame('2.000', Stock::query()->sole()->quantity);
         $this->assertNull(PartPriceChange::query()->sole()->old_price);
+    }
+
+    public function test_a_new_part_needs_its_code_and_a_code_of_the_same_brand_is_refused_on_its_field(): void
+    {
+        $cell = $this->aCell();
+        $this->actingAs($this->admin());
+        $holder = $this->part(['name_hy' => 'Կրողը', 'brand' => null, 'oem_code' => 'H-7'], ['H-7']);
+
+        $this->post('/warehouse/stock', ['new_part' => ['name_hy' => 'Ֆիլտր', 'kind_id' => $this->kind()->id], 'quantity' => '1', 'cell_id' => $cell->id, 'sale_price' => '100'])
+            ->assertSessionHasErrors(['new_part.oem_code' => __('app.warehouse.code_required')]);
+        $this->post('/warehouse/stock', ['new_part' => ['name_hy' => 'Ֆիլտր', 'kind_id' => $this->kind()->id, 'oem_code' => '--'], 'quantity' => '1', 'cell_id' => $cell->id, 'sale_price' => '100'])
+            ->assertSessionHasErrors(['new_part.oem_code' => __('app.warehouse.code_letters')]);
+        // the entry's new part has no brand: it meets the other parts without one (C4)
+        $this->post('/warehouse/stock', ['new_part' => ['name_hy' => 'Ֆիլտր', 'kind_id' => $this->kind()->id, 'oem_code' => 'h 7'], 'quantity' => '1', 'cell_id' => $cell->id, 'sale_price' => '100'])
+            ->assertSessionHasErrors('new_part.oem_code');
+        $this->assertStringContainsString('«Կրողը»', session('errors')->first('new_part.oem_code'));
+
+        $this->assertSame([1, 0], [Part::query()->count(), Stock::query()->count()]);
+        $this->assertSame($holder->id, Part::query()->sole()->id);
+    }
+
+    public function test_a_part_without_its_code_cannot_be_entered(): void
+    {
+        $part = $this->part(['oem_code' => null, 'sale_price' => 500]);
+        $cell = $this->aCell();
+
+        $this->actingAs($this->admin())->post('/warehouse/stock', ['part_id' => $part->id, 'quantity' => '1', 'cell_id' => $cell->id])
+            ->assertSessionHasErrors(['part_id' => __('app.warehouse.part_no_code')]);
+        $this->assertSame(0, Stock::query()->count());
     }
 
     public function test_a_refused_put_leaves_no_new_part_no_price_row_and_no_description(): void
@@ -75,7 +105,7 @@ final class EntryRoutesTest extends TestCase
         $cell->update(['is_active' => false]);
         $this->actingAs($this->admin());
 
-        $this->post('/warehouse/stock', ['new_part' => ['name_hy' => 'Ֆիլտր', 'kind_id' => $this->kind()->id], 'quantity' => '1', 'cell_id' => $cell->id, 'sale_price' => '100'])
+        $this->post('/warehouse/stock', ['new_part' => ['name_hy' => 'Ֆիլտր', 'kind_id' => $this->kind()->id, 'oem_code' => 'F-1'], 'quantity' => '1', 'cell_id' => $cell->id, 'sale_price' => '100'])
             ->assertSessionHasErrors('cell_id');
         $this->post('/warehouse/stock', ['part_id' => $part->id, 'quantity' => '1', 'cell_id' => $cell->id, 'sale_price' => '100'])
             ->assertSessionHasErrors('cell_id');
@@ -153,5 +183,4 @@ final class EntryRoutesTest extends TestCase
         $this->post('/warehouse/stock', ['part_id' => $part->id, 'new_part' => null, 'quantity' => '1', 'cell_id' => $cell->id])->assertSessionHasNoErrors();
         $this->assertSame(0, PartPriceChange::query()->count());
     }
-
 }

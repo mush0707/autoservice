@@ -24,6 +24,8 @@ use Throwable;
  *   a «(…)» aside and a trailing «EV»; an unmatched model is listed and the row comes in without it.
  * - The same part: a part of the brand already holding one of the row's codes (then the row adds its model and codes);
  *   a row without codes is the same part only for the same brand, kind, name and model.
+ * - A new part needs its main code (`oem_code`, D-AS-10): a new row without one is a row error; a part already in the
+ *   library is matched as before, and its main code is never changed by the import (K1 does it, with its history).
  */
 final class PartsImporter
 {
@@ -156,6 +158,10 @@ final class PartsImporter
         $image = $image !== null && filter_var($image, FILTER_VALIDATE_URL) && mb_strlen($image) <= 2048 ? $image : null;
 
         $part = $this->samePart($brand, $kind, $nameEn ?? $nameHy, $model, array_keys($codes));
+        if ($part === null && ($oem === [] || Text::code($oem[0]) === '')) {
+            // D-AS-10: a new part has its main code — a row without one is named, never brought in (B-IMPORT-4)
+            throw new ImportRowError(__('app.warehouse.import_no_code'));
+        }
         if ($part === null) {
             $part = Part::query()->create([
                 'kind_id' => $kind->id, 'name_hy' => $nameHy, 'name_en' => $nameEn, 'oem_code' => $oem[0] ?? null, 'brand' => $brand,
@@ -175,7 +181,8 @@ final class PartsImporter
             $part->models()->attach($model->id);
             $changed = true;
         }
-        $part->fill(array_filter(['name_en' => $part->name_en ?? $nameEn, 'oem_code' => $part->oem_code ?? ($oem[0] ?? null), 'image_url' => $part->image_url ?? $image]));
+        // the main code is never set here (D-AS-10: K1 changes it with its history); a row's OEM codes join the part's codes
+        $part->fill(array_filter(['name_en' => $part->name_en ?? $nameEn, 'image_url' => $part->image_url ?? $image]));
         if ($part->isDirty()) {
             $part->save();
             $changed = true;

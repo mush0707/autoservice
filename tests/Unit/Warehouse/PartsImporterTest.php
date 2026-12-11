@@ -3,8 +3,10 @@
 namespace Tests\Unit\Warehouse;
 
 use App\Models\Part;
+use App\Models\PartCodeChange;
 use App\Models\PartKind;
 use App\Models\PartPriceChange;
+use App\Models\VehicleModel;
 use App\Warehouse\Import\PartsImporter;
 use Database\Seeders\PartsLibrarySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,8 +37,8 @@ final class PartsImporterTest extends TestCase
         $report = $this->import(false);
 
         $this->assertSame(['parts.csv' => 10, 'materials.csv' => 2, 'accessories.csv' => 1], $report['files']);
-        $this->assertSame([10, 1, 0], [$report['new'], $report['updated'], $report['unchanged']]);
-        $this->assertSame([['parts.csv', 10], ['parts.csv', 11]], array_map(fn ($e) => [$e['file'], $e['line']], $report['errors']));
+        $this->assertSame([9, 1, 0], [$report['new'], $report['updated'], $report['unchanged']]);
+        $this->assertSame([['parts.csv', 5], ['parts.csv', 10], ['parts.csv', 11]], array_map(fn ($e) => [$e['file'], $e['line']], $report['errors']));
         $this->assertSame(['Tesla Model 3' => 1], $report['unmatched_models']);
         $this->assertSame(['Body › Sunroof glass'], $report['new_kinds']);
         $this->assertSame(0, Part::query()->count());
@@ -46,13 +48,15 @@ final class PartsImporterTest extends TestCase
     public function test_the_apply_writes_and_a_second_apply_changes_nothing(): void
     {
         $this->import(true);
-        $this->assertSame(10, Part::query()->count());
-        // the import sets no price, so it writes no price history (D-AS-8)
+        $this->assertSame(9, Part::query()->count());
+        // the import sets no price, so it writes no price history (D-AS-8); nor a code history (D-AS-10)
         $this->assertSame(0, PartPriceChange::query()->count());
+        $this->assertSame(0, PartCodeChange::query()->count());
+        $this->assertSame(0, Part::query()->whereNull('oem_code')->count());
 
         $again = $this->import(true);
-        $this->assertSame([0, 0, 11], [$again['new'], $again['updated'], $again['unchanged']]);
-        $this->assertSame(10, Part::query()->count());
+        $this->assertSame([0, 0, 10], [$again['new'], $again['updated'], $again['unchanged']]);
+        $this->assertSame(9, Part::query()->count());
         $this->assertSame([], $again['new_kinds']);
     }
 
@@ -69,15 +73,45 @@ final class PartsImporterTest extends TestCase
         $this->assertSame('հավաքածու', $pads->unit);
     }
 
-    public function test_rows_without_codes_are_one_part_per_model_and_models_match_without_asides_or_ev(): void
+    public function test_a_new_row_without_its_main_code_is_a_row_error_and_never_comes_in(): void
     {
-        $this->import(true);
+        $report = $this->import(true);
 
-        $this->assertSame(['Seal', 'Yuan Plus'], Part::query()->where('name_en', 'Front bumper')->get()
-            ->map(fn (Part $p) => $p->models()->value('name'))->sort()->values()->all());
+        $error = collect($report['errors'])->firstWhere('line', 5);
+        $this->assertSame('parts.csv', $error['file']);
+        $this->assertSame(__('app.warehouse.import_no_code'), $error['reason']);
+        $this->assertSame(['Yuan Plus'], Part::query()->where('name_en', 'Front bumper')->get()
+            ->map(fn (Part $p) => $p->models()->value('name'))->all());
         $oil = Part::query()->where('name_en', 'Reducer oil')->sole();
         $this->assertSame(['Eado'], $oil->models()->pluck('name')->all());
         $this->assertSame('լ', $oil->unit);
+    }
+
+    public function test_a_row_without_codes_matching_a_part_already_in_the_library_is_not_refused(): void
+    {
+        // a part of the first import (TR-693) without a code: the row is the same part and is taken as before (Q1 (a))
+        $kind = PartKind::query()->where('name_en', 'Bumpers')->firstOrFail();
+        $seal = VehicleModel::query()->where('name', 'Seal')->firstOrFail();
+        $part = Part::query()->create(['kind_id' => $kind->id, 'name_hy' => 'Առջևի բամպեր', 'name_en' => 'Front bumper', 'brand' => 'BYD']);
+        $part->models()->attach($seal->id);
+
+        $report = $this->import(true);
+
+        $this->assertNull(collect($report['errors'])->firstWhere('line', 5));
+        $this->assertSame(1, Part::query()->whereKey($part->id)->whereNull('oem_code')->count());
+    }
+
+    public function test_the_main_code_of_a_part_in_the_library_is_never_changed_by_the_import(): void
+    {
+        // a part with only a supplier's code; a row brings its OEM code: it joins the codes, the main code stays (K1 sets it)
+        $kind = PartKind::query()->where('name_en', 'Hood')->first() ?? PartKind::query()->firstOrFail();
+        $part = Part::query()->create(['kind_id' => $kind->id, 'name_hy' => 'Կապոտ', 'name_en' => 'Hood', 'brand' => 'Tesla']);
+        $part->codes()->create(['code' => 'T-1', 'code_norm' => 'T1', 'type' => 'supplier']);
+
+        $this->import(true);
+
+        $this->assertNull($part->fresh()->oem_code);
+        $this->assertSame(0, PartCodeChange::query()->count());
     }
 
     public function test_materials_and_accessories_go_into_their_sections(): void
@@ -103,7 +137,7 @@ final class PartsImporterTest extends TestCase
         mkdir($dir);
         $head = "model,years,section,kind,name_en,name_hy,oem_code,other_codes,image_url,source_url,checked\n";
         file_put_contents("{$dir}/parts.csv", $head
-            ."BYD Seal,unknown,body,roof panel,Roof,Տանիք,".str_repeat('9', 65).",unknown,unknown,x,\n"
+            .'BYD Seal,unknown,body,roof panel,Roof,Տանիք,'.str_repeat('9', 65).",unknown,unknown,x,\n"
             ."BYD Seal,unknown,body,roof panel,Roof,Տանիք,R-1,unknown,unknown,x,\n");
         file_put_contents("{$dir}/materials.csv", "model,years,section,kind,name_en,name_hy,oem_code,other_codes,image_url,source_url,specification,volume_per_car,change_interval,checked\n");
         file_put_contents("{$dir}/accessories.csv", $head);

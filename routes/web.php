@@ -69,6 +69,8 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::put('parts/{part}/archived', 'archive')->name('.parts.archive');
                 Route::delete('parts/{part}', 'destroy')->name('.parts.destroy');
             });
+            // The main code's window (D-AS-10, K1): one change, written to its history.
+            Route::put('parts/{part}/code', [Warehouse\CodeController::class, 'update'])->name('.parts.code');
         });
         // The sale price's window (D-AS-3, E2): one change, written to its history.
         Route::put('parts/{part}/price', [Warehouse\PriceController::class, 'update'])->middleware('permission:warehouse.prices.manage')->name('.parts.price');

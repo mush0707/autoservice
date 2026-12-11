@@ -4,17 +4,19 @@ namespace App\Warehouse\Library;
 
 use App\Models\Part;
 use App\Models\PartCode;
+use App\Models\PartCodeChange;
 use App\Warehouse\Text;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The parts' search (scenario C2): by name (HY or EN), by any code without spaces or dashes, by the model it fits, the
- * section, the kind; archived parts hidden unless asked for.
+ * The parts' search (scenario C2): by name (HY or EN), by any code without spaces or dashes — the main code's old values too
+ * (D-AS-10: an old code still finds its part) —, by the model it fits, the section, the kind, «no main code» (Q1 (a));
+ * archived parts hidden unless asked for.
  */
 final class PartSearch
 {
     /**
-     * @param  array{q?: ?string, section?: ?int, kind?: ?int, model?: ?int, archived?: bool}  $filters
+     * @param  array{q?: ?string, section?: ?int, kind?: ?int, model?: ?int, archived?: bool, nocode?: bool}  $filters
      * @return Builder<Part>
      */
     public function query(array $filters): Builder
@@ -28,14 +30,38 @@ final class PartSearch
                 $query->where(function (Builder $w) use ($like, $code) {
                     $w->whereRaw('lower(name_hy) like ?', [$like])->orWhereRaw('lower(name_en) like ?', [$like]);
                     if ($code !== '') {
-                        $w->orWhereIn('id', PartCode::query()->select('part_id')->where('code_norm', 'like', '%'.Text::like($code).'%'));
+                        $w->orWhereIn('id', PartCode::query()->select('part_id')->where('code_norm', 'like', '%'.Text::like($code).'%'))
+                            ->orWhereIn('id', PartCodeChange::query()->select('part_id')->where('old_code_norm', 'like', '%'.Text::like($code).'%'));
                     }
                 });
             })
             ->when($filters['kind'] ?? null, fn (Builder $query, $kind) => $query->where('kind_id', $kind))
             ->when($filters['section'] ?? null, fn (Builder $query, $section) => $query->whereHas('kind', fn ($k) => $k->where('section_id', $section)))
             ->when($filters['model'] ?? null, fn (Builder $query, $model) => $query->whereHas('models', fn ($m) => $m->whereKey($model)))
+            ->when($filters['nocode'] ?? false, fn (Builder $query) => $query->whereNull('oem_code'))
             ->when(! ($filters['archived'] ?? false), fn (Builder $query) => $query->where('is_archived', false))
             ->orderBy('name_hy')->orderBy('id');
+    }
+
+    /**
+     * «հին կոդ <old> → <current>» (D-AS-10): for each part found only by an old main code — none of its current codes
+     * matches the typed code — the old code that matched.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string> part id => the old code
+     */
+    public function oldHits(array $ids, ?string $q): array
+    {
+        $code = Text::code(Text::clean((string) $q));
+        if ($code === '' || $ids === []) {
+            return [];
+        }
+        $like = '%'.Text::like($code).'%';
+        $current = PartCode::query()->whereIn('part_id', $ids)->where('code_norm', 'like', $like)->pluck('part_id')->flip();
+
+        return PartCodeChange::query()->whereIn('part_id', $ids)->where('old_code_norm', 'like', $like)
+            ->orderByDesc('created_at')->orderByDesc('id')->get(['part_id', 'old_code'])
+            ->reject(fn (PartCodeChange $c) => isset($current[$c->part_id]))
+            ->unique('part_id')->mapWithKeys(fn (PartCodeChange $c) => [$c->part_id => (string) $c->old_code])->all();
     }
 }

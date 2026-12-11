@@ -51,11 +51,11 @@ final class WarehouseAccessTest extends TestCase
         return $routes;
     }
 
-    public function test_there_are_the_thirty_six_routes_each_with_a_warehouse_permission(): void
+    public function test_there_are_the_thirty_seven_routes_each_with_a_warehouse_permission(): void
     {
         $routes = $this->routes();
 
-        $this->assertCount(36, $routes);
+        $this->assertCount(37, $routes);
         foreach ($routes as $name => [, , $permission]) {
             $this->assertStringStartsWith('warehouse.', $permission, $name);
         }

@@ -6,7 +6,10 @@ use App\Models\Part;
 use App\Models\PartCode;
 use Illuminate\Validation\Rule;
 
-/** Scenarios C3, C4: a part's fields, its other codes and the models it fits — never its price (D-AS-3: the entry and the price window set it). */
+/**
+ * Scenarios C3, C4: a part's fields, its other codes and the models it fits — never its price (D-AS-3: the entry and the
+ * price window set it). The main code is required for a new part and not taken on an edit (D-AS-10: K1 changes it).
+ */
 final class PartRequest extends WarehouseRequest
 {
     public function rules(): array
@@ -15,7 +18,7 @@ final class PartRequest extends WarehouseRequest
             'kind_id' => ['required', 'integer', 'exists:part_kinds,id'],
             'name_hy' => ['required', 'string', 'max:255'],
             'name_en' => ['nullable', 'string', 'max:255'],
-            'oem_code' => ['nullable', 'string', 'max:64'],
+            'oem_code' => $this->route('part') ? ['exclude'] : ['required', 'string', 'max:64'],
             'brand' => ['nullable', 'string', 'max:100'],
             'unit' => ['required', Rule::in(Part::UNITS)],
             'image_url' => ['nullable', 'url', 'max:2048'],
@@ -26,6 +29,11 @@ final class PartRequest extends WarehouseRequest
             'model_ids' => ['nullable', 'array', 'max:100'],
             'model_ids.*' => ['integer', 'distinct', 'exists:vehicle_models,id'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return [...parent::messages(), 'oem_code.required' => __('app.warehouse.code_required')];
     }
 
     /** @return array<string, mixed> what PartService::create() / update() take */

@@ -26,7 +26,7 @@ final class StockController
     {
         $row = DB::transaction(function () use ($request) {
             $new = $request->newPart();
-            $part = $new !== null ? $this->parts->create($new) : Part::query()->findOrFail($request->validated('part_id'));
+            $part = $new !== null ? $this->parts->create($new, 'new_part.') : Part::query()->findOrFail($request->validated('part_id'));
             if (($price = $request->salePrice()) !== null) {
                 $this->prices->change($part, $price, $request->user(), 'sale_price');
             }

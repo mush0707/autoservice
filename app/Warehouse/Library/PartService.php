@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\DB;
  * A part's add, edit, archive and delete (scenarios C3–C5). Every code of a part — the OEM one too — is a `part_codes` row
  * searchable without spaces or dashes; a code is unique among the parts of one brand, and a refusal names the holder.
  * The sale price is never set here (D-AS-3): a new part starts at 0, an edit keeps it — `PriceService` changes it.
+ * The main code (`oem_code`) is required for a new part and never changed by an edit (D-AS-10, C3 / C4 changed): only
+ * `CodeService` changes it, with its history.
  */
 final class PartService
 {
@@ -21,25 +23,34 @@ final class PartService
      * @param  array{kind_id: int, name_hy: string, name_en?: ?string, oem_code?: ?string, brand?: ?string, unit?: string,
      *               image_url?: ?string, min_stock?: string|int, codes?: list<array{code: string, type: string}>,
      *               model_ids?: list<int>}  $data
+     * @param  string  $prefix  the form's field names' prefix a refusal lands on (`new_part.` in the entry — G-UX-05)
      */
-    public function create(array $data): Part
+    public function create(array $data, string $prefix = ''): Part
     {
-        return DB::transaction(function () use ($data) {
+        if (Text::code((string) ($data['oem_code'] ?? '')) === '') {
+            throw Refusal::on($prefix.'oem_code', trim((string) ($data['oem_code'] ?? '')) === '' ? 'code_required' : 'code_letters');
+        }
+
+        return DB::transaction(function () use ($data, $prefix) {
             $part = new Part;
             $this->fill($part, $data);
-            $this->syncCodes($part, $data['oem_code'] ?? null, $data['codes'] ?? []);
+            $this->syncCodes($part, $data['oem_code'], $data['codes'] ?? [], $prefix);
             $part->models()->sync($data['model_ids'] ?? []);
 
             return $part;
         });
     }
 
-    /** @param array<string, mixed> $data the same keys as create(); `codes` and `model_ids` replace the old ones */
+    /**
+     * @param  array<string, mixed>  $data  the same keys as create(); `codes` and `model_ids` replace the old ones; an
+     *                                      `oem_code` is ignored — the part keeps its main code (K1 changes it)
+     */
     public function update(Part $part, array $data): Part
     {
         return DB::transaction(function () use ($part, $data) {
+            $data['oem_code'] = $part->oem_code;
             $this->fill($part, $data);
-            $this->syncCodes($part, $data['oem_code'] ?? null, $data['codes'] ?? []);
+            $this->syncCodes($part, $part->oem_code, $data['codes'] ?? []);
             $part->models()->sync($data['model_ids'] ?? []);
 
             return $part;
@@ -114,7 +125,7 @@ final class PartService
      *
      * @param  list<array{code: string, type: string}>  $codes
      */
-    private function syncCodes(Part $part, ?string $oem, array $codes): void
+    private function syncCodes(Part $part, ?string $oem, array $codes, string $prefix = ''): void
     {
         $wanted = [];
         $fields = [];
@@ -133,7 +144,7 @@ final class PartService
         foreach ($wanted as $norm => $code) {
             $holder = self::holder($norm, $part->brand, $part->id);
             if ($holder !== null) {
-                throw Refusal::on($fields[$norm], 'code_taken', [
+                throw Refusal::on($prefix.$fields[$norm], 'code_taken', [
                     'code' => $code['code'], 'part' => $holder->name_hy, 'brand' => $holder->brand ?? __('app.warehouse.no_brand'),
                 ]);
             }

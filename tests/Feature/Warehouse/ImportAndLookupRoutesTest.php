@@ -27,12 +27,12 @@ final class ImportAndLookupRoutesTest extends TestCase
 
         $this->post('/warehouse/import', ['apply' => false])->assertSessionHasNoErrors()
             ->assertSessionHas('flash.type', 'warning')
-            ->assertSessionHas('flash.message', 'Փորձնական անցում․ նոր՝ 10, թարմացված՝ 1, անփոփոխ՝ 0, սխալ՝ 2։ Ոչինչ չի գրվել։')
+            ->assertSessionHas('flash.message', 'Փորձնական անցում․ նոր՝ 9, թարմացված՝ 1, անփոփոխ՝ 0, սխալ՝ 3։ Ոչինչ չի գրվել։')
             ->assertSessionHas('flash.report.unmatched_models', ['Tesla Model 3' => 1]);
         $this->assertSame(0, Part::query()->count());
 
-        $this->post('/warehouse/import', ['apply' => true])->assertSessionHas('flash.report.new', 10);
-        $this->assertSame(10, Part::query()->count());
+        $this->post('/warehouse/import', ['apply' => true])->assertSessionHas('flash.report.new', 9);
+        $this->assertSame(9, Part::query()->count());
         $this->post('/warehouse/import', [])->assertSessionHasErrors('apply');
     }
 

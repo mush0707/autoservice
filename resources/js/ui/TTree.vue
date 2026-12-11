@@ -8,7 +8,8 @@
 import { nextTick, ref, watch, type Component } from 'vue'
 import TTreeNode from './TTreeNode.vue'
 
-export interface TreeItem { id: string; label: string; count?: number; code?: string; icon?: Component; children?: TreeItem[] }
+/** `meta`: the count with its word («4 մաս», «դատարկ» — B-PLACES-2), drawn in place of the bare `count`; `muted`: a switched-off place. */
+export interface TreeItem { id: string; label: string; count?: number; meta?: string; muted?: boolean; code?: string; icon?: Component; children?: TreeItem[] }
 
 const props = defineProps<{ nodes: TreeItem[]; label: string; defaultExpanded?: string[]; storageKey?: string }>()
 const selected = defineModel<string | null>({ default: null })
@@ -95,7 +96,13 @@ function findNode(id: string, ns: TreeItem[] = props.nodes): TreeItem | null {
   }
   return null
 }
-defineExpose({ expandAll, toggle })
+/** Opens the branches above `id` (a place reached by a link or found by its code — B-PLACES-3, -9); its own branch stays as it is. */
+function reveal(id: string) {
+  const s = new Set(expanded.value)
+  for (let p = parentOf(id); p; p = parentOf(p)) s.add(p)
+  expanded.value = s
+}
+defineExpose({ expandAll, toggle, reveal })
 </script>
 
 <template>

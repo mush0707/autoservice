@@ -52,7 +52,7 @@ function onKey(e: KeyboardEvent) {
         v-press.tint
         type="button"
         class="tb-tree-row"
-        :class="{ 'is-selected': selected === node.id }"
+        :class="{ 'is-selected': selected === node.id, 'text-secondary': node.muted }"
         role="treeitem"
         :aria-level="depth"
         :aria-selected="selected === node.id"
@@ -64,7 +64,8 @@ function onKey(e: KeyboardEvent) {
         <component :is="node.icon" v-if="node.icon" :size="18" stroke-width="1.75" class="text-secondary" aria-hidden="true" />
         <span class="flex-fill text-truncate">{{ node.label }}</span>
         <code v-if="node.code" class="tb-code">{{ node.code }}</code>
-        <span v-if="node.count !== undefined" class="badge bg-secondary-lt tb-num">{{ node.count }}</span>
+        <span v-if="node.meta" class="small text-secondary text-nowrap tb-num">{{ node.meta }}</span>
+        <span v-else-if="node.count !== undefined" class="badge bg-secondary-lt tb-num">{{ node.count }}</span>
       </button>
     </div>
     <Transition :name="branchName">

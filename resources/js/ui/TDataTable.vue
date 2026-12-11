@@ -9,6 +9,9 @@
  * fade in / out; any other change of the rows — a search, a filter, a sort, a page, a server answer — swaps them at
  * once (B-ROW-7…9). `flash` (row keys) lights the rows the person just changed for 2 s (B-FEEDBACK-1, -2). The search is
  * debounced 300 ms (B-SEARCH-4).
+ * `serverPaged`: the server pages, searches and filters (a page's `useListQuery`); the table shows the rows it is given
+ * and the page's own `footer` (AS-003). `stacked`: the rows as a list (a phone's list, B-TABLE-7, B-PARTS-6) drawn by the
+ * `item` slot, with the same press, highlight and motion. `rowClass` adds a row's own class (an archived row's tone).
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -57,6 +60,11 @@ const props = withDefaults(
     flash?: (string | number)[]
     /** Keys of rows the person just created or removed: only they fade in / out (B-ROW-7, -8). */
     motionKeys?: (string | number)[]
+    /** The server pages, searches and filters: no own toolbar or pages; the page's `footer` slot instead. */
+    serverPaged?: boolean
+    /** The rows as a list (`item` slot) instead of a table. */
+    stacked?: boolean
+    rowClass?: (row: R) => string | undefined
   }>(),
   { filters: () => [], searchable: true, pageSize: 20, initialSort: null },
 )
@@ -82,10 +90,10 @@ const page = ref(1)
 
 const filtered = computed(() => searchRows(filterRows(props.rows, props.filters, values.value), props.columns, query.value))
 const sorted = computed(() => sortRows(filtered.value, props.columns, sort.value))
-const view = computed(() => paginate(sorted.value, page.value, props.pageSize))
+const view = computed(() => paginate(sorted.value, page.value, props.serverPaged ? Math.max(1, sorted.value.length) : props.pageSize))
 const active = computed(() => isFiltered(values.value, query.value))
 /** G-UX-14: the toolbar exists once there is a row, and stays while a filter or a search is on. */
-const showToolbar = computed(() => (props.rows.length > 0 || active.value) && (props.searchable || props.filters.length > 0))
+const showToolbar = computed(() => !props.serverPaged && (props.rows.length > 0 || active.value) && (props.searchable || props.filters.length > 0))
 const hasActions = computed(() => !!props.actions)
 
 watch([query, values], () => (page.value = 1), { deep: true })
@@ -175,6 +183,32 @@ defineExpose({ query, typed, values, sort, page, view, flash: flasher.flash })
       <TEmptyState v-else-if="!filtered.length" key="empty-filtered" :title="t('ui.emptyFiltered')">
         <TButton @click="clearAll">{{ t('ui.clearFilters') }}</TButton>
       </TEmptyState>
+      <TransitionGroup
+        v-else-if="stacked"
+        key="list"
+        tag="div"
+        class="list-group list-group-flush"
+        role="list"
+        :aria-label="label"
+        :css="false"
+        @enter="onEnter"
+        @leave="onLeave"
+      >
+        <div
+          v-for="row in view.rows"
+          :key="String(row[rowKey])"
+          v-press.tint="!!clickable"
+          role="listitem"
+          :data-key="String(row[rowKey])"
+          class="list-group-item"
+          :class="[{ 'list-group-item-action is-clickable': clickable }, flasher.cls(String(row[rowKey])), rowClass?.(row)]"
+          :tabindex="clickable ? 0 : undefined"
+          @click="clickable && open(row, $event.currentTarget)"
+          @keydown="onRowKey($event, row)"
+        >
+          <slot name="item" :row="row" />
+        </div>
+      </TransitionGroup>
       <div v-else key="rows" class="table-responsive">
         <table class="table card-table table-vcenter" :aria-label="label">
           <thead>
@@ -197,7 +231,7 @@ defineExpose({ query, typed, values, sort, page, view, flash: flasher.flash })
               :key="String(row[rowKey])"
               v-press.tint="!!clickable"
               :data-key="String(row[rowKey])"
-              :class="[{ 'is-clickable': clickable }, flasher.cls(String(row[rowKey]))]"
+              :class="[{ 'is-clickable': clickable }, flasher.cls(String(row[rowKey])), rowClass?.(row)]"
               :tabindex="clickable ? 0 : undefined"
               @click="clickable && open(row, $event.currentTarget)"
               @keydown="onRowKey($event, row)"
@@ -221,7 +255,8 @@ defineExpose({ query, typed, values, sort, page, view, flash: flasher.flash })
       </template>
       <template v-else><span class="spinner-border spinner-border-sm" aria-hidden="true" /> {{ t('ui.loading') }}</template>
     </div>
-    <div v-if="!(loading && !rows.length) && !(error && !rows.length) && filtered.length" class="card-footer">
+    <div v-if="serverPaged && $slots.footer && rows.length" class="card-footer"><slot name="footer" /></div>
+    <div v-else-if="!serverPaged && !(loading && !rows.length) && !(error && !rows.length) && filtered.length" class="card-footer">
       <TPagination v-model:page="page" :pages="view.pages" :total="view.total" :from="view.from" :to="view.to" />
     </div>
   </div>

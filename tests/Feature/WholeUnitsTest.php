@@ -171,6 +171,38 @@ final class WholeUnitsTest extends TestCase
             ->where('invoice.lines.1.reason', null));
     }
 
+    public function test_an_ignored_fraction_row_counts_nowhere_and_a_code_not_in_the_order_keeps_its_own_reason(): void
+    {
+        $s = $this->supplier();
+        $this->partCoded('L-1', ['unit' => 'լ']);
+        $this->partCoded('X-9'); // in pieces, not a line of ORD-1
+        $order = $this->order(['A-1' => '5', 'L-1' => '2'], $s, Order::ACTIVE, 'ORD-1');
+        $this->post('/orders/invoices', ['file' => $this->dplUpload([
+            ['A-1', 'PART A', 2.5, 10, 25, 'ORD-1'], ['X-9', 'PART X', 2.5, 10, 25, 'ORD-1'], ['L-1', 'OIL', 1.5, 10, 15, 'ORD-1'],
+        ]), 'number' => 'INV-1'])->assertSessionHasNoErrors();
+        $invoice = Invoice::query()->sole();
+
+        // review #2: the row of a code not in the order says so, not «a whole number»
+        $this->get("/orders/invoices/{$invoice->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('invoice.lines.0.reason', 'Քանակը պետք է ամբողջ թիվ լինի (հատ) · անտեսվում է')
+            ->where('invoice.lines.1.reason', "Այս կոդը {$order->number}-ի մեկ տողի չի համապատասխանում · անտեսվում է"));
+
+        // review #1: the ignored rows' fractions are kept, never counted — the data check passes, X-9 may stay in pieces
+        // and a կգ part named only by such a row may become pieces
+        $this->artisan('as:check-whole')->assertSuccessful();
+        $kg = $this->partCoded('K-1', ['unit' => 'կգ']);
+        DB::table('invoice_lines')->where('code', 'X-9')->update(['part_id' => $kg->id]);
+        $this->put("/warehouse/parts/{$kg->id}", ['kind_id' => $kg->kind_id, 'name_hy' => $kg->name_hy, 'unit' => 'հատ', 'min_stock' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame('հատ', $kg->fresh()->unit);
+    }
+
+    public function test_a_file_whose_every_matched_row_is_a_fraction_says_so(): void
+    {
+        $this->order(['A-1' => '5'], $this->supplier(), Order::ACTIVE, 'ORD-1');
+        $this->post('/orders/invoices/preview', ['file' => $this->dplUpload([['A-1', 'PART A', 2.5, 10, 25, 'ORD-1']])])
+            ->assertSessionHasErrors(['file' => 'Ֆայլի տողերը մեր պատվերներինն են, բայց քանակները կոտորակային են «հատ» կամ «հավաքածու» պահեստամասերի համար (տող 2)։ Ուղղեք քանակները ֆայլում։']);
+    }
+
     public function test_the_damaged_at_received_refuses_a_fraction_in_whole_units(): void
     {
         $this->partCoded('L-1', ['unit' => 'լ']);

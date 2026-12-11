@@ -211,6 +211,7 @@ const minErr = computed(() => (fitsUnit(String(form.min_stock).replace(',', '.')
           >
             <template #append><span class="px-2">{{ unit(form.unit) }}</span></template>
           </TInput>
+          <div class="visually-hidden" role="status" aria-live="polite">{{ minRefused && !minErr ? wholeErr(form.unit) : '' }}</div>
         </div>
       </div>
 

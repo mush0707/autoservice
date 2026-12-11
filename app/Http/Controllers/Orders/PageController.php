@@ -134,6 +134,9 @@ final class PageController
         $kept = $rows->where('is_ignored', false);
         $orders = Order::query()->whereKey($kept->pluck('order_id')->unique())->orderBy('id')->get(['id', 'number', 'supplier_order_no', 'status']);
         $damaged = DamagedItem::query()->whereIn('invoice_line_id', $rows->pluck('id'))->get()->groupBy('invoice_line_id');
+        // the parts each order of an ignored row has a line of: a fraction is the reason only for a row of its own line
+        $ordered = OrderLine::query()->whereIn('order_id', $rows->where('is_ignored', true)->pluck('order_id')->filter()->unique())
+            ->get(['order_id', 'part_id'])->map(fn (OrderLine $l) => $l->order_id.':'.$l->part_id)->flip();
 
         return Inertia::render('Orders/Invoice', [
             'invoice' => [
@@ -154,7 +157,7 @@ final class PageController
                     'reason' => ! $l->is_ignored ? null : match (true) {
                         $l->order_id === null => __('app.orders.ignored.order_not_ours'),
                         // D-AS-16 (B-INVOICE-11): the row's part is known and counted whole, its quantity is not — that is the reason
-                        $l->part !== null && ! Quantity::fits(Quantity::toMilli($l->quantity), $l->part->unit) => __('app.orders.ignored.quantity_whole', ['unit' => __('app.units.'.$l->part->unit)]),
+                        $l->part !== null && isset($ordered[$l->order_id.':'.$l->part_id]) && ! Quantity::fits(Quantity::toMilli($l->quantity), $l->part->unit) => __('app.orders.ignored.quantity_whole', ['unit' => __('app.units.'.$l->part->unit)]),
                         default => __('app.orders.ignored.code_unmatched', ['order' => $l->order?->number]),
                     },
                     'order' => $l->order ? ['id' => $l->order->id, 'number' => $l->order->number] : null,

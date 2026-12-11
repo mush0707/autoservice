@@ -69,6 +69,11 @@ describe('the stepper of a whole unit (B-STOCK-25)', () => {
     expect(before(input, '1.5')).toBe(true) // a paste
     expect(before(input, '5')).toBe(false)
     expect(before(input, null)).toBe(false)
+    // a drop or a paste whose text is in dataTransfer, `data` null
+    const drop = new InputEvent('beforeinput', { data: null, inputType: 'insertFromDrop', bubbles: true, cancelable: true })
+    Object.defineProperty(drop, 'dataTransfer', { value: { getData: () => '2.5' } }) // jsdom has no DataTransfer
+    input.dispatchEvent(drop)
+    expect(drop.defaultPrevented).toBe(true)
     w.unmount()
   })
 
@@ -103,9 +108,10 @@ describe('the stepper of a whole unit (B-STOCK-25)', () => {
     before(input.element, '.')
     await nextTick()
     expect(w.find('[role=status]').text()).toBe('Քանակը պետք է ամբողջ թիվ լինի (հատ)')
+    expect(w.find('.form-hint').text()).toBe('Քանակը պետք է ամբողջ թիվ լինի (հատ)')
     expect(w.find('.invalid-feedback').exists()).toBe(false) // a note, not an error: «15» is a valid number
     await input.trigger('blur')
-    expect(w.find('[role=status]').exists()).toBe(false)
+    expect(w.find('[role=status]').text()).toBe('') // the live region stays, emptied
     expect(w.find('.form-hint').text()).toBe('Կլինի 3 հատ')
     w.unmount()
   })

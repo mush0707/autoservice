@@ -50,8 +50,10 @@ const shown = computed(() => props.error || (fitsUnit(model.value, props.unit) ?
       </button>
       <span class="input-group-text">{{ unitText(unit) }}</span>
     </div>
+    <!-- B-FIELD-8: always rendered, so a screen reader hears the refusal when its text comes -->
+    <div class="visually-hidden" role="status" aria-live="polite">{{ note }}</div>
     <div v-if="shown" :id="`${uid}-err`" class="invalid-feedback d-block">{{ shown }}</div>
-    <div v-else-if="note" :id="`${uid}-hint`" class="form-hint mt-1" role="status">{{ note }}</div>
+    <div v-else-if="note" :id="`${uid}-hint`" class="form-hint mt-1">{{ note }}</div>
     <div v-else-if="hint" :id="`${uid}-hint`" class="form-hint mt-1">{{ hint }}</div>
   </div>
 </template>

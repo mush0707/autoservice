@@ -38,7 +38,7 @@ final class CheckWholeQuantities extends Command
         $out = [];
         foreach (Part::QUANTITY_COLUMNS as $table => $columns) {
             foreach ($columns as $column) {
-                $out["{$table}.{$column}"] = DB::table($table)->join('parts', 'parts.id', '=', "{$table}.part_id")
+                $out["{$table}.{$column}"] = Part::quantityRows($table)->join('parts', 'parts.id', '=', "{$table}.part_id")
                     ->whereIn('parts.unit', Part::WHOLE_UNITS)->whereRaw("{$table}.{$column} <> trunc({$table}.{$column})")->count();
             }
         }

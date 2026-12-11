@@ -90,6 +90,10 @@ final class InvoiceMatcher
         }
 
         $orders = collect($rows)->filter(fn ($r) => $r['line'] !== null)->pluck('order')->unique('id')->keyBy('id');
+        if ($orders->isEmpty() && collect($rows)->contains(fn ($r) => $r['reason'] === 'quantity_whole')) {
+            // D-AS-16: the rows found their lines, only their quantities are fractions of whole units — say that, not «no order»
+            throw Refusal::on('file', 'file_rows_whole', ['rows' => collect($rows)->where('reason', 'quantity_whole')->map(fn ($r) => $r['row']->rowNo)->take(5)->implode(', ')]);
+        }
         if ($orders->isEmpty()) {
             throw Refusal::on('file', 'file_no_order', ['numbers' => collect($file->rows)->pluck('orderNo')->unique()->take(5)->implode(', ')]);
         }

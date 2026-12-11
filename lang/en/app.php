@@ -131,6 +131,7 @@ return [
         'file_row_quantity' => 'Row :row: the QTY must be a number more than 0, with at most 3 decimals.',
         'file_row_price' => 'Row :row: the price and the amount must be numbers in :currency with at most :digits decimals.',
         'file_no_order' => 'None of the file\'s order numbers (:numbers) is an active order of ours. Activate the order with its number first.',
+        'file_rows_whole' => 'The file\'s rows are our orders\', but their quantities are fractions for parts in pieces or sets (row :rows). Fix the quantities in the file.',
         'file_two_suppliers' => 'The file holds the orders of two suppliers (:suppliers): one file is one supplier\'s shipment.',
         'invoice_number_required' => 'Write the invoice\'s number.',
         'invoice_number_taken' => 'The invoice «:number» of :supplier is already entered.',

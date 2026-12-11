@@ -131,7 +131,7 @@ final class PartService
     {
         foreach (Part::QUANTITY_COLUMNS as $table => $columns) {
             foreach ($columns as $column) {
-                if (DB::table($table)->where('part_id', $partId)->whereRaw("{$column} <> trunc({$column})")->exists()) {
+                if (Part::quantityRows($table)->where('part_id', $partId)->whereRaw("{$column} <> trunc({$column})")->exists()) {
                     return true;
                 }
             }

@@ -77,6 +77,7 @@ function save() {
       >
         <template #append><span class="px-2">{{ unitText(unit) }}</span></template>
       </TInput>
+      <div class="visually-hidden" role="status" aria-live="polite">{{ refused && !error ? wholeErr(unit) : '' }}</div>
       <div v-if="!error && place" class="form-hint" style="margin-top: -0.5rem">
         {{ problem === 'same' ? t('wh.qty.same') : t('wh.qty.hint', { from: fmtQty(place.quantity), to: fmtQty(form.quantity) }) }}
       </div>

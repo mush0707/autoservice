@@ -5,7 +5,7 @@ the owner before the next.
 
 | # | Phase | State | Where |
 |---|---|---|---|
-| 1 | The request | written 2026-12-12; the first answers D-AS-23; questions below | [../../decisions.md](../../decisions.md) |
+| 1 | The request | written 2026-12-12; answers D-AS-23, D-AS-24; the last questions below | [../../decisions.md](../../decisions.md) |
 | 2 | Design examples | not run (D-AS-7) | — |
 | 3 | The data | none expected (the clients are entered by hand) — to confirm | — |
 | 4 | The database | after 1's answers | `db.md` |
@@ -34,3 +34,26 @@ the owner before the next.
 4. **Who does the work.** (a) Not now — recommended; (b) a mechanic named on each work.
 5. **The warehouse's sale outside the service** (a part sold over the counter, no car): (a) later, its own page —
    recommended; (b) now, with this phase.
+
+**The answers (D-AS-24, 2026-12-12):** 1 — sold at «Հանձնված»; 2 — the sale price, editable; 3 — a services library
+(managed); 4 — the warehouse has two exits, **a sale and a write-off**, both stay, and **the request is accepted in the
+warehouse's block**; question 4 above (a mechanic) was not asked yet.
+
+### The planner's readings of D-AS-24 (the owner corrects)
+
+- A part added to a work order is **a request to the warehouse** (part, quantity, price). The warehouse sees the open
+  requests in a new block **«Ելք»** and **accepts** each one, which issues the part to the work order (it is reserved).
+  At the order's «Հանձնված» the sale is made: the stock goes down and the sale is recorded at the order's price.
+- The same block holds the **write-off** (դուրսգրում): a part, a quantity, a place, a reason; the stock goes down at once.
+  The orders' damaged items (D-AS-6 (2)) can be written off from there.
+- The services library: name, default price (drams), a group; archived, not deleted.
+
+### Questions (asked 2026-12-12)
+
+6. **A request the warehouse cannot fill** (not enough in stock): (a) refused back to the work order with the
+   available quantity, and the part may be ordered (Պատվերներ) — *recommended*; (b) accepted partly.
+7. **A direct sale without a car or work order** (a part over the counter): (a) the warehouse's «Ելք» also makes a
+   sale to a client (or an anonymous buyer) — *recommended*; (b) only through a work order.
+8. **The write-off's reasons:** (a) a fixed list — damaged, lost, used inside the service, other (with a note) —
+   *recommended*; (b) free text.
+9. **A mechanic per work** (question 4 above): (a) not now — *recommended*; (b) yes.

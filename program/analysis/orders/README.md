@@ -5,7 +5,7 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
 | # | Phase | State | Where |
 |---|---|---|---|
 | 1 | The request | written 2026-12-11 | D-AS-4 in [../../decisions.md](../../decisions.md) |
-| 2 | Design examples found + ChatGPT's advice | stopped (D-AS-5) — waits for the owner's answers below; AS-005 | the gallery (an artifact), `gallery/` |
+| 2 | Design examples found + ChatGPT's advice | running again — AS-005, ChatGPT asked on D-AS-6 | the gallery (an artifact), `gallery/` |
 | 3 | The data | the owner's invoice standard (he will send it) — a sample invoice, read by the system | `data/` |
 | 4 | The database | after 2 | `db.md` |
 | 5 | The scenarios | after 4 | `scenarios.md` |
@@ -25,7 +25,7 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
   «Remaining» button: the same component over every order; there (only there) remaining lines are picked into a new order.
 - Search by the order number (ours and the supplier's) and by the invoice number.
 
-## Open questions (asked 2026-12-11)
+## Open questions (asked 2026-12-11) — answered the same day (D-AS-6)
 
 1. **Received → the stock.** Does «Ստացված» put the good quantity (received − damaged) into the warehouse? Where — a place
    per line in that window, or later through the entry window (D-AS-3)?
@@ -35,3 +35,10 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
 4. **Money.** Are the invoice's prices and currency kept (the purchase cost), or only quantities for now?
 5. **«Remaining» once re-ordered.** When remaining lines go into a new order, they leave the general «Remaining» list
    (recommended), and the old order keeps showing what it lacked.
+
+**The answers (D-AS-6, verbatim in [../../decisions.md](../../decisions.md)):**
+1. Received → the warehouse **with no place**; placed later; the warehouse gets the filter «Չդասավորված».
+2. The damaged — **recorded apart**, not mixed into the order's line; their fate later.
+3. **One order — one invoice.** (Its file and the lines it holds that were not ordered: with the standard he will send.)
+4. **No purchase price on the order** — it comes from the invoice.
+5. Each line keeps **the confirmed quantity and `is_filled`**; while false, ordered − confirmed is the «remaining».

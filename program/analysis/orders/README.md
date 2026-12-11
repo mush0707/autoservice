@@ -9,8 +9,10 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
 | 3 | The data | **done** (D-AS-9…11): step 3 reads the DPL's shape (several orders a file); the PO contract kept with its order | [data/](data/), § The invoice's standard |
 | 4 | The database | **approved** (D-AS-12, 2026-12-11) | [db.md](db.md) |
 | 5 | The scenarios | **approved** (D-AS-13, 2026-12-11) | [scenarios.md](scenarios.md) |
-| 6 | The design | **the prompt written** (2026-12-11), for the owner to give in Claude Design's project «autoservice» | [../../design/prompts/orders.md](../../design/prompts/orders.md) |
-| 7–10 | Behaviours, tickets, land, record | — | — |
+| 6 | The design | **approved** (D-AS-14, 2026-12-12) | the artifact https://claude.ai/artifact/VoU38NbgxTbjqpgL2F3oRi; the prompt [../../design/prompts/orders.md](../../design/prompts/orders.md) |
+| 7 | The behaviours | in AS-009 (the law amended with the screens) | `program/design/behaviours.md` |
+| 8 | The tickets | AS-008 (the server, D-AS-15's reader) → AS-009 (the screens to the design) | `program/tasks/features/` |
+| 9–10 | Land, run, the record | — | `build-steps.md` |
 
 ## The planner's readings (the owner corrects)
 

@@ -6,15 +6,15 @@
  */
 import { computed, ref, watch } from 'vue'
 import { useForm } from '@inertiajs/vue3'
-import { TButton, TConfirmDialog, TInput, TModal, useToasts } from '@/ui'
-import { fmtQty, qtyError, toMilli } from './logic'
+import { TButton, TConfirmDialog, TInput, TModal, useToasts, vDigits } from '@/ui'
+import { countsWhole, fmtQty, qtyError, toMilli } from './logic'
 import { useWh } from './useWh'
 import type { StockPlace } from './types'
 
 const props = defineProps<{ place: StockPlace | null; partName: string; unit: string; others: StockPlace[] }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ saved: [stockId: number | null] }>()
-const { t, qty, unit: unitText } = useWh()
+const { t, qty, unit: unitText, wholeErr } = useWh()
 const toasts = useToasts()
 
 const label = (p: StockPlace | null) => p?.cell?.full_code ?? p?.description?.text ?? ''
@@ -28,8 +28,13 @@ watch(open, (o) => {
   form.clearErrors()
 })
 const have = computed(() => toMilli(props.place?.quantity ?? '0') ?? 0)
-const problem = computed(() => qtyError('set', form.quantity, have.value))
-const error = computed(() => (problem.value === 'invalid' ? t('wh.qty.invalid') : form.errors.quantity))
+const problem = computed(() => qtyError('set', form.quantity, have.value, props.unit))
+const error = computed(() =>
+  problem.value === 'invalid' ? t('wh.qty.invalid') : problem.value === 'whole' ? wholeErr(props.unit) : form.errors.quantity,
+)
+/** D-AS-16, B-STOCK-25: a unit counted whole takes digits only. */
+const whole = computed(() => countsWhole(props.unit))
+const refused = ref(false) // B-FIELD-8: a refused point said until the field is left
 const zero = computed(() => toMilli(form.quantity) === 0)
 const rest = computed(() => props.others.filter((o) => o.id !== props.place?.id).map((o) => `${label(o)} · ${qty(o.quantity, props.unit)}`).join(', '))
 
@@ -59,9 +64,20 @@ function save() {
   <TModal v-model:open="open" size="sm" :title="t('wh.qty.title', { place: where })" :dirty="form.isDirty" :close-on-outside="false" :persistent="form.processing">
     <form id="tb-qty-form" class="d-flex flex-column gap-3" novalidate @submit.prevent="save">
       <div class="text-secondary">{{ t('wh.qty.lead', { place: where, qty: place ? qty(place.quantity, unit) : '' }) }}</div>
-      <TInput v-model="form.quantity" inputmode="decimal" :label="t('wh.qty.label')" :error="error" autofocus>
+      <TInput
+        v-model="form.quantity"
+        v-digits="whole"
+        :inputmode="whole ? 'numeric' : 'decimal'"
+        :label="t('wh.qty.label')"
+        :error="error"
+        :hint="refused && !error ? wholeErr(unit) : undefined"
+        autofocus
+        @digits-refused="refused = true"
+        @focusout="refused = false"
+      >
         <template #append><span class="px-2">{{ unitText(unit) }}</span></template>
       </TInput>
+      <div class="visually-hidden" role="status" aria-live="polite">{{ refused && !error ? wholeErr(unit) : '' }}</div>
       <div v-if="!error && place" class="form-hint" style="margin-top: -0.5rem">
         {{ problem === 'same' ? t('wh.qty.same') : t('wh.qty.hint', { from: fmtQty(place.quantity), to: fmtQty(form.quantity) }) }}
       </div>

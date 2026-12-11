@@ -8,6 +8,7 @@ use App\Models\PartCode;
 use App\Models\PartCodeChange;
 use App\Models\Supplier;
 use App\Orders\Refusal;
+use App\Warehouse\Quantity;
 use App\Warehouse\Text;
 use Illuminate\Support\Collection;
 
@@ -16,7 +17,8 @@ use Illuminate\Support\Collection;
  * ignoring case, spaces and dashes), its line by the code — a current code of the line's part first, then an old main code
  * (AS-007: the invoice may carry a code the part has left). A row that does not fit is kept and ignored, with its reason:
  * `order_unknown` (no order of ours has that number), `order_not_active` (ours, but not waiting for an invoice),
- * `code_not_in_order` (no line of that order has the code), `code_ambiguous` (two lines of it have it). Refused (nothing
+ * `code_not_in_order` (no line of that order has the code), `code_ambiguous` (two lines of it have it), `quantity_whole`
+ * (its quantity has a fraction and the line's part is counted in whole units — D-AS-16, B-INVOICE-11). Refused (nothing
  * kept): no row of an active order; the orders of two suppliers in one file.
  */
 final class InvoiceMatcher
@@ -44,7 +46,7 @@ final class InvoiceMatcher
             }
         }
 
-        $lines = OrderLine::query()->whereIn('order_id', collect($active)->pluck('id'))->get()->groupBy('order_id');
+        $lines = OrderLine::query()->whereIn('order_id', collect($active)->pluck('id'))->with('part:id,unit')->get()->groupBy('order_id');
         $codes = collect($file->rows)->map(fn (InvoiceRow $r) => Text::code($r->code))->unique()->values()->all();
         $current = PartCode::query()->whereIn('code_norm', $codes)->get(['part_id', 'code_norm'])->groupBy('code_norm')
             ->map(fn ($c) => $c->pluck('part_id')->unique()->values()->all());
@@ -72,7 +74,12 @@ final class InvoiceMatcher
                 $hits = $of->whereIn('part_id', $old[$codeNorm] ?? []);
                 $out['old_code'] = $hits->isNotEmpty();
             }
-            if ($hits->count() === 1) {
+            if ($hits->count() === 1 && ! Quantity::fits($row->quantityMilli, $hits->first()->part->unit)) {
+                // D-AS-16: a fraction for a part counted in whole units — the row is its line's, but it counts nowhere
+                $out['part_id'] = $hits->first()->part_id;
+                $out['reason'] = 'quantity_whole';
+                $out['old_code'] = false;
+            } elseif ($hits->count() === 1) {
                 $out['line'] = $hits->first();
                 $out['part_id'] = $out['line']->part_id;
             } else {
@@ -83,6 +90,10 @@ final class InvoiceMatcher
         }
 
         $orders = collect($rows)->filter(fn ($r) => $r['line'] !== null)->pluck('order')->unique('id')->keyBy('id');
+        if ($orders->isEmpty() && collect($rows)->contains(fn ($r) => $r['reason'] === 'quantity_whole')) {
+            // D-AS-16: the rows found their lines, only their quantities are fractions of whole units — say that, not «no order»
+            throw Refusal::on('file', 'file_rows_whole', ['rows' => collect($rows)->where('reason', 'quantity_whole')->map(fn ($r) => $r['row']->rowNo)->take(5)->implode(', ')]);
+        }
         if ($orders->isEmpty()) {
             throw Refusal::on('file', 'file_no_order', ['numbers' => collect($file->rows)->pluck('orderNo')->unique()->take(5)->implode(', ')]);
         }

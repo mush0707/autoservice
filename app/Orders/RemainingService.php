@@ -77,7 +77,7 @@ final class RemainingService
 
         return DB::transaction(function () use ($supplierId, $picked, $by) {
             $ids = array_column($picked, 'line_id');
-            $lines = OrderLine::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->with('part:id,name_hy,oem_code')->get()->keyBy('id');
+            $lines = OrderLine::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->with('part:id,name_hy,oem_code,unit')->get()->keyBy('id');
             $still = $this->query(null, $supplierId)->whereKey($ids)->pluck('order_lines.id')->flip();
             $parts = [];
             foreach ($picked as $i => $p) {
@@ -91,6 +91,7 @@ final class RemainingService
                 if ($p['quantity'] <= 0) {
                     throw Refusal::on("lines.{$i}.quantity", 'quantity_positive');
                 }
+                Quantity::refuseFraction($p['quantity'], $line->part->unit, "lines.{$i}.quantity"); // D-AS-16
                 $parts[$line->part_id] = ($parts[$line->part_id] ?? 0) + $p['quantity'];
             }
 

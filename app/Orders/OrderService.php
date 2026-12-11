@@ -254,7 +254,7 @@ final class OrderService
         }
     }
 
-    /** A line removed (or its order cancelled): the old lines whose remaining it took are remaining again (O10). */
+    /** A line removed (or its order cancelled): the old lines whose remaining it took are remaining again (O10, B-REMAIN-8). */
     private function release(OrderLine $line): void
     {
         OrderLine::query()->where('carried_to_line_id', $line->id)->get()->each(function (OrderLine $old) {
@@ -290,7 +290,7 @@ final class OrderService
         if ($lines === []) {
             throw Refusal::on('lines', 'lines_required');
         }
-        $parts = Part::query()->whereKey(array_column($lines, 'part_id'))->get(['id', 'oem_code', 'name_hy'])->keyBy('id');
+        $parts = Part::query()->whereKey(array_column($lines, 'part_id'))->get(['id', 'oem_code', 'name_hy', 'unit'])->keyBy('id');
         $seen = [];
         foreach ($lines as $i => $line) {
             $part = $parts[$line['part_id']] ?? null;
@@ -306,6 +306,7 @@ final class OrderService
             if ($line['quantity'] <= 0) {
                 throw Refusal::on("lines.{$i}.quantity", 'quantity_positive');
             }
+            Quantity::refuseFraction($line['quantity'], $part->unit, "lines.{$i}.quantity"); // D-AS-16
             $seen[$part->id] = true;
         }
 

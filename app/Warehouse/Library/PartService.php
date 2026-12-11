@@ -75,9 +75,9 @@ final class PartService
             if ($positions > 0) {
                 throw Refusal::on('part', 'part_holds_stock', ['positions' => $positions]);
             }
-            // an order or an invoice names it (AS-008): its history stays — archive it instead
-            if (DB::table('order_lines')->where('part_id', $part->id)->exists() || DB::table('invoice_lines')->where('part_id', $part->id)->exists()) {
-                throw Refusal::on('part', 'part_in_orders');
+            // an order or an invoice names it (AS-008, B-PARTS-12): its history stays — archive it instead
+            if (($refs = self::namedIn($part->id)) !== null) {
+                throw Refusal::on('part', 'part_in_orders', ['refs' => $refs]);
             }
             $part->models()->detach();
             $part->delete();
@@ -107,19 +107,60 @@ final class PartService
             ->orderBy('id')->first();
     }
 
+    /**
+     * B-PARTS-12: the orders and the invoices that name the part, for the person («P-0011, P-0014, ինվոյս 7781 +2»), or
+     * null when none does — such a part is never deleted, only archived.
+     */
+    public static function namedIn(int $partId): ?string
+    {
+        $orders = DB::table('order_lines')->join('orders', 'orders.id', '=', 'order_lines.order_id')
+            ->where('order_lines.part_id', $partId)->distinct()->orderBy('orders.number')->pluck('orders.number');
+        $invoices = DB::table('invoice_lines')->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')
+            ->where('invoice_lines.part_id', $partId)->distinct()->orderBy('invoices.number')->pluck('invoices.number')
+            ->map(fn ($n) => __('app.warehouse.invoice_ref', ['number' => $n]));
+        $all = $orders->concat($invoices);
+        if ($all->isEmpty()) {
+            return null;
+        }
+
+        return $all->take(3)->implode(', ').($all->count() > 3 ? ' +'.($all->count() - 3) : '');
+    }
+
+    /** Whether any quantity of the part — in stock, an order's line, an invoice's row, the damaged — holds a fraction (D-AS-16). */
+    public static function holdsFraction(int $partId): bool
+    {
+        foreach (Part::QUANTITY_COLUMNS as $table => $columns) {
+            foreach ($columns as $column) {
+                if (Part::quantityRows($table)->where('part_id', $partId)->whereRaw("{$column} <> trunc({$column})")->exists()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /** @param array<string, mixed> $data */
     private function fill(Part $part, array $data): void
     {
         $clean = fn (?string $v) => ($v = Text::clean((string) $v)) === '' ? null : $v;
+        $unit = $data['unit'] ?? $part->unit ?? 'հատ';
+        $min = Quantity::toMilli((string) ($data['min_stock'] ?? $part->min_stock ?? '0'));
+        // D-AS-16: the minimum of a part counted in whole units is whole; a part becomes one only when none of its
+        // quantities (stock, order lines, invoice rows, damaged) holds a fraction
+        Quantity::refuseFraction($min, $unit, 'min_stock');
+        if ($part->exists && $unit !== $part->unit && Part::countsWhole($unit) && self::holdsFraction($part->id)) {
+            throw Refusal::on('unit', 'unit_fraction', ['unit' => __('app.units.'.$unit)]);
+        }
         $part->fill([
             'kind_id' => $data['kind_id'],
             'name_hy' => Text::clean($data['name_hy']),
             'name_en' => $clean($data['name_en'] ?? null),
             'oem_code' => $clean($data['oem_code'] ?? null),
             'brand' => $clean($data['brand'] ?? null),
-            'unit' => $data['unit'] ?? $part->unit ?? 'հատ',
+            'unit' => $unit,
             'image_url' => $clean($data['image_url'] ?? null),
-            'min_stock' => Quantity::format(Quantity::toMilli((string) ($data['min_stock'] ?? $part->min_stock ?? '0'))),
+            'min_stock' => Quantity::format($min),
         ]);
         $part->save();
     }

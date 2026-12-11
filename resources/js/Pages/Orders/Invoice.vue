@@ -24,7 +24,7 @@ import { useOrders } from '@/orders/useOrders'
 import type { InvoiceView } from '@/orders/types'
 
 const props = defineProps<{ invoice: InvoiceView }>()
-const { t, can, statusText, partName } = useOrders()
+const { t, can, statusText, partName, wholeErr } = useOrders()
 const toasts = useToasts()
 const phone = useMedia(PHONE)
 const tablet = useMedia(TABLET)
@@ -65,14 +65,15 @@ const dmg = ref<Record<number, string>>({})
 const counted = computed(() => inv.value.lines.filter((l) => !l.is_ignored))
 const summary = computed(() => receiveSummary(inv.value.lines, dmg.value))
 const serverErr = ref<Record<string, string>>({})
-const rowErr = (l: { id: number; quantity: string }) => {
-  const p = damagedProblem(dmg.value[l.id], l.quantity)
+const rowErr = (l: { id: number; quantity: string; part: { unit: string } | null }) => {
+  const p = damagedProblem(dmg.value[l.id], l.quantity, l.part?.unit)
+  if (p === 'whole') return wholeErr(l.part!.unit) // D-AS-16
   if (p === 'over') return t('orders.inv.damagedOver', { n: fmtQty(l.quantity) })
   if (p === 'invalid') return t('orders.inv.damagedInvalid', { n: fmtQty(l.quantity) })
   return serverErr.value[`damaged.${l.id}`]
 }
-const goodOf = (l: { id: number; quantity: string }) =>
-  damagedProblem(dmg.value[l.id], l.quantity) ? '—' : fmtQty(fromMilli((toMilli(l.quantity) ?? 0) - (toMilli(dmg.value[l.id] || '0') ?? 0)))
+const goodOf = (l: { id: number; quantity: string; part: { unit: string } | null }) =>
+  damagedProblem(dmg.value[l.id], l.quantity, l.part?.unit) ? '—' : fmtQty(fromMilli((toMilli(l.quantity) ?? 0) - (toMilli(dmg.value[l.id] || '0') ?? 0)))
 const hasDmg = (id: number) => (toMilli(dmg.value[id] || '0') ?? 0) > 0
 const recvDirty = computed(() => receiving.value && Object.values(dmg.value).some((v) => (toMilli(v) ?? 0) > 0))
 const guard = useUnsavedGuard(recvDirty)

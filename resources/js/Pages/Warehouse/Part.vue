@@ -5,7 +5,7 @@
  * delete) and the main «Տեղադրել». «Որտեղ է դրված»: every place with its quantity, «Փոխել» and «Տեղափոխել» per place, the
  * total against the minimum; a cell opens on Տեղեր. Beside it the part's data: codes, brand, price, unit, the models it
  * fits. A saved stock change lights its row and marks a new place «Նոր» (B-STOCK-15, B-FEEDBACK-1). Delete is refused
- * while the part lies anywhere, with archiving offered instead (C5); `?put=1` opens «Տեղադրել» (from Քիչ մնացորդ) — the entry
+ * while the part lies anywhere or an order / an invoice names it, with archiving offered instead (C5, B-PARTS-12); `?put=1` opens «Տեղադրել» (from Քիչ մնացորդ) — the entry
  * window with the part fixed (E1, B-STOCK-2); «Փոխել» / «Պատմություն» beside the price opens the price window (E2, B-PRICE-1);
  * «Փոխել» («Ավելացնել կոդ» when it has none) / «Պատմություն» beside the code opens the code's window (K1, B-CODE-1), as does
  * the form's «Փոխել» and `?code=1` (the entry's «Տալ կոդ» — B-STOCK-23).
@@ -31,6 +31,8 @@ import type { CodeHistory, Make, PartFull, PriceHistory, Section, StockPlace, Tr
 const props = defineProps<{
   part: PartFull
   places: StockPlace[]
+  /** B-PARTS-12: the server's reason when an order or an invoice names the part (null — it may be deleted). */
+  deleteRefused?: string | null
   sections: Section[]
   makes: Make[]
   units: string[]
@@ -153,8 +155,9 @@ function onAction(key: string) {
   if (key === 'archive') setArchived(true)
   else if (key === 'unarchive') setArchived(false)
   else if (key === 'delete') {
-    serverRefusal.value = ''
-    if (props.places.length) refusedOpen.value = true
+    // B-PARTS-12: a part that lies anywhere, or that an order or an invoice names, is never deleted — archiving is offered
+    serverRefusal.value = props.places.length ? '' : (props.deleteRefused ?? '')
+    if (props.places.length || props.deleteRefused) refusedOpen.value = true
     else confirmDelete.value = true
   }
 }

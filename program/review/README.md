@@ -119,6 +119,12 @@ Look for, most important first:
   person sees; a reader must take the calculated value.
 - **A size rule's message keyed flat** (AS-008): `'gt.numeric' => …` in `messages()` is never read (Laravel looks up `gt`,
   then the type inside it: `'gt' => ['numeric' => …]`); the refusal falls back to English.
+- **A kept-but-ignored row counted** (AS-010): a check, a sum or a guard over a table that keeps ignored rows on purpose
+  (`invoice_lines.is_ignored`) without leaving them out — the ignored rows «count nowhere» (D-AS-12).
+- **A reason derived on a page that the matcher did not give** (AS-010): a page that works a row's reason out again from
+  its columns must test the same conditions the matcher did (a fraction is the reason only for a row of its own line).
+- **An input filter trusted as the only guard** (AS-010): a `beforeinput` refusal reads `data` only (a drop / paste brings
+  `dataTransfer`), or an uncancellable composition — the value's own check must still say it and keep the save off.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

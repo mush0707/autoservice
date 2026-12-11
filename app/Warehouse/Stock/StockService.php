@@ -26,6 +26,7 @@ final class StockService
         if ($milli <= 0) {
             throw Refusal::on('quantity', 'v.gt', ['attribute' => __('app.warehouse.fields.quantity')]);
         }
+        Quantity::refuseFraction($milli, $part->unit, 'quantity'); // D-AS-16
         $this->refuseUnusable($place);
 
         return DB::transaction(function () use ($part, $place, $milli) {
@@ -52,6 +53,8 @@ final class StockService
     /** Sets the quantity in a place to `$milli` (D2); 0 removes the part from that place and returns null. */
     public function set(Stock $stock, int $milli): ?Stock
     {
+        Quantity::refuseFraction($milli, $stock->part->unit, 'quantity'); // D-AS-16
+
         return DB::transaction(function () use ($stock, $milli) {
             $locked = Stock::query()->whereKey($stock->id)->lockForUpdate()->firstOrFail();
             if ($milli === 0) {
@@ -76,6 +79,7 @@ final class StockService
         if ($milli <= 0) {
             throw Refusal::on('quantity', 'v.gt', ['attribute' => __('app.warehouse.fields.quantity')]);
         }
+        Quantity::refuseFraction($milli, $from->part->unit, 'quantity'); // D-AS-16
         if ($to->isNone()) {
             throw Refusal::on('cell_id', 'place_required'); // a move places a part; it never takes it back to «no place»
         }

@@ -33,7 +33,7 @@ final class UnplacedStockTest extends TestCase
 
     public function test_a_part_has_at_most_one_no_place_row_and_never_both_places(): void
     {
-        $part = $this->part();
+        $part = $this->part(['unit' => 'կգ']);
         app(StockService::class)->put($part, Place::none(), 2000);
         app(StockService::class)->put($part, Place::none(), 500);
         $this->assertSame('2.500', Stock::query()->sole()->quantity);
@@ -84,7 +84,7 @@ final class UnplacedStockTest extends TestCase
         $order = $this->order(['A-1' => '1']);
         $part = $this->partCoded('A-1');
 
-        $this->delete("/warehouse/parts/{$part->id}")->assertSessionHasErrors(['part' => 'Պահեստամասը չի ջնջվում․ այն կա պատվերում կամ ինվոյսում։ Արխիվացրեք այն։']);
+        $this->delete("/warehouse/parts/{$part->id}")->assertSessionHasErrors(['part' => "Պահեստամասը չի ջնջվում․ այն կա պատվերում կամ ինվոյսում՝ {$order->number}։ Արխիվացրեք այն։"]);
         $this->assertNotNull($part->fresh());
         $this->assertSame(1, $order->lines()->count());
     }

@@ -577,6 +577,7 @@ const en: typeof hy = {
       newDesc: 'The new description joins the library.',
       placeRequired: 'Pick a cell or write the place’s description',
       qtyPositive: 'Write a quantity above 0',
+      qtyWhole: 'The quantity must be a whole number ({unit})',
       done: 'Put in place: {qty} → {place}',
       part: 'Part',
       partPh: 'Name or code',

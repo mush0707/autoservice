@@ -16,7 +16,7 @@ import { IconArrowLeft, IconList, IconPackage, IconSend, IconTrash } from '@tabl
 import PageHeader from '@/Layouts/PageHeader.vue'
 import { TAutocomplete, TBadge, TButton, TEmptyState, TIconButton, TSelect, useMedia, useToasts, useUnsavedGuard, PHONE, afterPress, type AcItem, type AcSource } from '@/ui'
 import QtyStepper from '@/warehouse/QtyStepper.vue'
-import { fmtQty, fromMilli, toMilli } from '@/warehouse/logic'
+import { fitsUnit, fmtQty, fromMilli, toMilli } from '@/warehouse/logic'
 import { linesSummary } from '@/orders/logic'
 import StatusBadge from '@/orders/StatusBadge.vue'
 import { useOrders } from '@/orders/useOrders'
@@ -27,7 +27,7 @@ const props = defineProps<{
   suppliers: SupplierRow[]
   scenarios: Scenario[]
 }>()
-const { t, en, partName } = useOrders()
+const { t, en, partName, wholeErr } = useOrders()
 const toasts = useToasts()
 const phone = useMedia(PHONE)
 
@@ -83,6 +83,7 @@ const lineErr = (i: number) => {
   const q = form.lines[i]!.quantity
   const m = toMilli(q)
   if (showErr.value && (m === null || m <= 0)) return t('orders.form.qtyErr')
+  if (!fitsUnit(q, form.lines[i]!.part.unit)) return wholeErr(form.lines[i]!.part.unit) // D-AS-16
   return errs.value[`lines.${i}.quantity`] ?? errs.value[`lines.${i}.part_id`]
 }
 const supplierError = computed(() => clientErr.value.supplier ?? errs.value.supplier_id)
@@ -97,7 +98,7 @@ const guard = useUnsavedGuard(dirty)
 function save(toWaiting: boolean) {
   wantWaiting.value = toWaiting
   showErr.value = true
-  const badQty = form.lines.some((l) => !(toMilli(l.quantity) ?? 0))
+  const badQty = form.lines.some((l) => !(toMilli(l.quantity) ?? 0) || !fitsUnit(l.quantity, l.part.unit))
   if (!form.lines.length || badQty || ((toWaiting || !isDraft.value) && !form.supplier_id)) return
   const data = (d: { supplier_id: string; lines: FormLine[] }) => ({
     supplier_id: d.supplier_id ? Number(d.supplier_id) : null,

@@ -43,6 +43,7 @@ final class OrderServiceTest extends TestCase
 
     public function test_a_draft_gets_our_number_its_lines_and_its_first_history_row(): void
     {
+        $this->partCoded('C2', ['unit' => 'լ']); // a fraction is for a unit with decimals (D-AS-16)
         $order = $this->order(['C1' => '2', 'C2' => '0.5']);
 
         $this->assertMatchesRegularExpression('/^P-\d{4,}$/', $order->number);
@@ -121,7 +122,7 @@ final class OrderServiceTest extends TestCase
         $this->assertSame($kept, $lines->first()->id);
         $this->assertSame(Order::WAITING, $order->refresh()->status);
         // a waiting order keeps its supplier
-        $this->assertArrayHasKey('supplier_id', $this->refused(fn () => $this->svc->update($order, ['supplier_id' => null, 'lines' => [['part_id' => $this->partCoded('C1')->id, 'quantity' => 1]]], $this->someone())));
+        $this->assertArrayHasKey('supplier_id', $this->refused(fn () => $this->svc->update($order, ['supplier_id' => null, 'lines' => [['part_id' => $this->partCoded('C1')->id, 'quantity' => 1000]]], $this->someone())));
 
         $this->svc->activate($order, '261210MS09688ED', null, $this->someone());
         $this->assertSame(['status' => 'Պատվերը «Ակտիվ» է․ այլևս չի խմբագրվում։'],

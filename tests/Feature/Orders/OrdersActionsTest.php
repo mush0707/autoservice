@@ -32,7 +32,7 @@ final class OrdersActionsTest extends TestCase
     public function test_a_new_order_opens_its_page_and_its_form_is_checked_on_each_field(): void
     {
         $s = $this->supplier();
-        $a = $this->partCoded('A-1');
+        $a = $this->partCoded('A-1', ['unit' => 'լ']);
 
         $this->post('/orders', ['lines' => [['part_id' => $a->id, 'quantity' => '2.5']]])->assertSessionHasNoErrors()
             ->assertRedirect('/orders/'.Order::query()->sole()->id)->assertSessionHas('flash.type', 'success');

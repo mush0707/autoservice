@@ -2,6 +2,8 @@
 
 namespace App\Warehouse;
 
+use App\Models\Part;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -34,6 +36,30 @@ final class Quantity
         }
 
         return intdiv($milli, 1000).'.'.str_pad((string) ($milli % 1000), 3, '0', STR_PAD_LEFT);
+    }
+
+    /** D-AS-16, B-STOCK-10: `$milli` fits the unit — any for լ, կգ, մ; only a whole number for «հատ», «հավաքածու». */
+    public static function fits(int $milli, ?string $unit): bool
+    {
+        return ! Part::countsWhole($unit) || $milli % 1000 === 0;
+    }
+
+    /**
+     * The one rule every request and service applies (D-AS-16): a fraction for a part counted in whole units is refused on
+     * the field the person typed it in — «Քանակը պետք է ամբողջ թիվ լինի (հատ)».
+     *
+     * @throws ValidationException
+     */
+    public static function refuseFraction(int $milli, ?string $unit, string $field): void
+    {
+        if (! self::fits($milli, $unit)) {
+            throw self::fractionRefusal($unit, $field);
+        }
+    }
+
+    public static function fractionRefusal(?string $unit, string $field): ValidationException
+    {
+        return Refusal::on($field, 'qty_whole', ['unit' => __('app.units.'.$unit)]);
     }
 
     /** For a person: «2», «1.5», «0.25» — no trailing zeros. */

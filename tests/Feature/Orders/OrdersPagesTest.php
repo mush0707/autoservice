@@ -170,6 +170,7 @@ final class OrdersPagesTest extends TestCase
             ->has('suppliers', 1)
             ->has('scenarios'));
 
+        $this->partCoded('A-1', ['unit' => 'լ']);
         $draft = $this->order(['A-1' => '2.5'], $s);
         $this->get("/orders/{$draft->id}/edit")->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Orders/Form')

@@ -23,6 +23,8 @@ the UI kit, the behaviours law, access (login, roles, permissions). A page uses 
 | 10 | **The record** | the page's steps added to its own `program/analysis/<page>/build-steps.md` (when, decision, ticket, what came out) | the record | — |
 
 Rules of the path:
+- **No examples gallery for a page** (D-AS-7): the look is fixed (Tabler, D-PX-975); phase 2 is not run — the page's
+  structure is drawn in our design in phase 6 and approved there.
 - **ChatGPT only after the owner's answers** (D-AS-5): when the planner has open questions on a page, ChatGPT is not
   consulted (in any phase) until the owner has answered them — his answers decide what we ask it.
 - A phase is never skipped silently: when one does not apply (a page with no reference data skips 3), the planner says so

@@ -66,7 +66,7 @@ function save() {
 <template>
   <TModal v-model:open="open" :title="t('wh.cells.title')" :dirty="form.isDirty" :close-on-outside="false" :persistent="form.processing">
     <form id="tb-cells-form" class="d-flex flex-column gap-3" novalidate @submit.prevent="save">
-      <div class="text-secondary">{{ t('wh.cells.lead', { code: rackCode, name: rack?.name ?? '', n: rack?.cells.length ?? 0 }) }}</div>
+      <div class="text-secondary">{{ t('wh.cells.lead', { code: rackCode, name: rack?.name ? ` · ${rack.name}` : '', n: rack?.cells.length ?? 0 }) }}</div>
       <TSegmented v-model="mode" :options="modes" :label="t('wh.cells.title')" />
       <TInput v-if="mode === 'one'" v-model="form.code" :label="t('wh.cells.code')" :error="form.errors.code" autofocus />
       <div v-else class="row g-3">

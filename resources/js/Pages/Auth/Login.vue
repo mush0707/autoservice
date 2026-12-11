@@ -29,6 +29,8 @@ onMounted(() => {
   if (sent) pairErr.value = sent
 })
 
+/** The pair's refusal gets the design's hint; «too many tries» and «switched off» stand alone. */
+const isWrongPair = computed(() => pairErr.value.replace(/[։.]\s*$/, '') === t('auth.wrongPair'))
 const langs: SegmentedOption[] = [
   { value: 'hy', label: 'Հայերեն' },
   { value: 'en', label: 'English' },
@@ -79,7 +81,7 @@ function submit() {
             <IconLockX :size="20" class="flex-shrink-0" />
             <div>
               <div class="fw-bold">{{ pairErr }}</div>
-              <div>{{ t('auth.wrongHint') }}</div>
+              <div v-if="isWrongPair">{{ t('auth.wrongHint') }}</div>
             </div>
           </div>
           <div v-if="offline" class="alert alert-warning d-flex gap-2" role="alert">

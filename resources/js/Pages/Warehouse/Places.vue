@@ -502,7 +502,7 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
         </form>
         <template v-else>
           <div class="text-secondary mb-3">
-            {{ t('wh.cell.lead', { rack: cellHomeNow ? rackFull(cellHomeNow.row, cellHomeNow.rack) : '', name: cellHomeNow?.rack.name ?? '', n: openCell.stock.length }) }}
+            {{ t('wh.cell.lead', { rack: cellHomeNow ? rackFull(cellHomeNow.row, cellHomeNow.rack) : '', name: cellHomeNow?.rack.name ? ` · ${cellHomeNow.rack.name}` : '', n: openCell.stock.length }) }}
           </div>
           <div v-if="openCell.stock.length" class="list-group">
             <a

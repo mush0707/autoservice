@@ -93,6 +93,7 @@ const en: typeof hy = {
   auth: {
     title: 'Sign in to the system',
     signedOut: 'You have signed out. To sign in again, enter your e-mail and password.',
+    wrongPair: 'The e-mail or the password is wrong',
     wrongHint: 'Check both and try again. Caps Lock must be off.',
     offline: 'The server is not reachable',
     offlineHint: 'Check the internet connection and press «Sign in» again. What you typed is kept.',
@@ -390,7 +391,7 @@ const en: typeof hy = {
     },
     cells: {
       title: 'Add cells',
-      lead: 'Rack {code} · {name} · has {n} cells',
+      lead: 'Rack {code}{name} · has {n} cells',
       one: 'One cell',
       many: 'Several at once',
       code: 'Cell code',
@@ -405,7 +406,7 @@ const en: typeof hy = {
     },
     cell: {
       title: 'Cell {code}',
-      lead: 'Rack {rack} · {name} · {n} parts',
+      lead: 'Rack {rack}{name} · {n} parts',
       empty: 'The cell is empty.',
       putHere: 'Put a part here',
       renameTitle: 'Rename the cell',

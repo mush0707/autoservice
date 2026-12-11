@@ -67,7 +67,7 @@ final class LoginTest extends TestCase
 
         $this->login(password: 'nope')
             ->assertRedirect('/login')
-            ->assertSessionHasErrors(['email' => 'Էլ. հասցեն կամ գաղտնաբառը սխալ է։ Ստուգեք և փորձեք նորից։'])
+            ->assertSessionHasErrors(['email' => 'Էլ. փոստը կամ գաղտնաբառը սխալ է։'])
             ->assertSessionDoesntHaveErrors('password');
         $this->login(email: 'nobody@mail.am')->assertSessionHasErrors('email');
         $this->assertGuest();

@@ -604,6 +604,7 @@ const en: typeof hy = {
       all: 'All · {qty}',
       hint: 'A move is one step: less here, more there.',
       result: '{from}: {a} → {b} · {to}: {c} → {d}',
+      resultFrom: '{from}: {a} → {b} · added to {to}',
       tooMuch: '{place} holds only {qty}. Write {max} or less.',
       same: 'Pick another place',
       done: 'Moved: {qty} → {place}',

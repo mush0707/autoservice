@@ -16,10 +16,10 @@ import { router } from '@inertiajs/vue3'
 import { IconAlertTriangle, IconArrowLeft, IconArrowRight, IconBan } from '@tabler/icons-vue'
 import { TBadge, TButton, TFileDrop, TInput, TModal, TSteps, useMedia, PHONE, useToasts } from '@/ui'
 import { fmtQty } from '@/warehouse/logic'
-import { diffText, fmtMoney, orderedOf, previewStats } from './logic'
+import { fmtMoney, previewGroups, previewStats } from './logic'
 import StatusBadge from './StatusBadge.vue'
 import { useOrders } from './useOrders'
-import type { Preview, PreviewOrder, PreviewRow } from './types'
+import type { Preview } from './types'
 
 const open = defineModel<boolean>('open', { default: false })
 const { t, partName } = useOrders()
@@ -76,44 +76,32 @@ const taken = computed(() => !!preview.value?.number_taken && number.value.trim(
 const numberError = computed(() => numberErr.value || (taken.value ? t('orders.imp.numberTaken', { supplier: preview.value?.supplier.name ?? '', number: number.value.trim() }) : ''))
 watch(number, () => (numberErr.value = ''))
 
-interface GroupView { key: string; title: string; status: PreviewOrder | null; other: PreviewRow['other']; moves: boolean; meta: string; rows: RowView[] }
 interface RowView { key: string; code: string; desc: string; reason: string | null; qty: string; ord: string; diff: { text: string; off: boolean } | null; price: string; amount: string; old: boolean }
-const groups = computed<GroupView[]>(() => {
-  const p = preview.value
-  if (!p) return []
-  const row = (o: PreviewOrder | null, r: PreviewRow): RowView => {
-    const ord = o && !r.is_ignored ? orderedOf(o, r.part?.id) : null
-    const line = o && r.part ? o.lines.find((l) => l.part.id === r.part!.id) : undefined
-    return {
-      key: `${r.row_no}`,
-      code: r.code,
-      desc: r.description || (r.part ? partName(r.part) : ''),
-      reason: r.is_ignored ? r.reason : null,
-      qty: fmtQty(r.quantity),
-      ord: ord ? fmtQty(ord) : '—',
-      diff: line && !r.is_ignored ? diffText(line.in_file, line.ordered) : null,
-      price: fmtMoney(r.unit_price, cur.value, false),
-      amount: r.is_ignored ? '—' : fmtMoney(r.amount, cur.value, false),
-      old: r.old_code,
-    }
-  }
-  const out: GroupView[] = p.orders.map((o) => {
-    const taken = o.rows.filter((r) => !r.is_ignored).length
-    return {
-      key: `o${o.id}`, title: `${o.number} · ${o.supplier_order_no}`, status: o, other: null, moves: o.moves,
-      meta: o.moves ? t('orders.imp.groupMeta', { n: taken, amount: fmtMoney(o.amount, cur.value) }) : t('orders.imp.ignoredMeta'),
-      rows: o.rows.map((r) => row(o, r)),
-    }
-  })
-  // the rows of an order that is not ours or not active, grouped by the ORDER NO the file gives them (D-AS-12)
-  const byNo = new Map<string, PreviewRow[]>()
-  for (const r of p.ignored) byNo.set(r.order_no, [...(byNo.get(r.order_no) ?? []), r])
-  for (const [no, rows] of byNo) {
-    const other = rows[0]?.other ?? null
-    out.push({ key: `n${no}`, title: other ? `${other.number} · ${no}` : no, status: null, other, moves: false, meta: t('orders.imp.ignoredMeta'), rows: rows.map((r) => row(null, r)) })
-  }
-  return out
-})
+/** The blocks of `previewGroups` (B-INVOICE-3, -5), in the person's words. */
+const groups = computed(() =>
+  preview.value
+    ? previewGroups(preview.value).map((g) => ({
+        key: g.key,
+        title: g.order ? `${g.order.number} · ${g.orderNo}` : g.other ? `${g.other.number} · ${g.orderNo}` : g.orderNo,
+        status: g.order,
+        other: g.other,
+        moves: g.moves,
+        meta: g.moves ? t('orders.imp.groupMeta', { n: g.taken, amount: fmtMoney(g.order!.amount, cur.value) }) : t('orders.imp.ignoredMeta'),
+        rows: g.rows.map(({ row: r, ordered, diff }): RowView => ({
+          key: `${r.row_no}`,
+          code: r.code,
+          desc: r.description || (r.part ? partName(r.part) : ''),
+          reason: r.is_ignored ? r.reason : null,
+          qty: fmtQty(r.quantity),
+          ord: ordered ? fmtQty(ordered) : '—',
+          diff,
+          price: fmtMoney(r.unit_price, cur.value, false),
+          amount: r.is_ignored ? '—' : fmtMoney(r.amount, cur.value, false),
+          old: r.old_code,
+        })),
+      }))
+    : [],
+)
 
 const dirty = computed(() => !!preview.value && !saving.value)
 function confirm() {

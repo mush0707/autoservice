@@ -602,6 +602,7 @@ export default {
       all: 'Ամբողջը · {qty}',
       hint: 'Տեղափոխումը մեկ քայլ է՝ այստեղ պակասում է, այնտեղ ավելանում։',
       result: '{from}՝ {a} → {b} · {to}՝ {c} → {d}',
+      resultFrom: '{from}՝ {a} → {b} · ավելանում է {to}-ում',
       tooMuch: '{place}-ում կա միայն {qty}։ Գրեք {max} կամ պակաս։',
       same: 'Ընտրեք այլ տեղ',
       done: 'Տեղափոխվեց՝ {qty} → {place}',

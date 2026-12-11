@@ -161,10 +161,10 @@ B-REMAIN, B-FILE, B-STOCK-24 in `program/design/behaviours.md` § 15). Sample da
 
 | Inertia page | Route | Props |
 |---|---|---|
-| `Orders/Index` | `GET /orders?q=&status=&supplier=&scenario=` | `filters`, `orders` (25 a page, newest first: number, scenario, supplier, status, `supplier_order_no`, `invoice`, `lines_count`, `remaining_count`, date), `statuses`, `scenarios`, `suppliers` (all, for the filter and the window), `activeSuppliers` (the new order's form), `remainingCount`, `counts` (the filters' numbers: per status, per supplier, all) |
+| `Orders/Index` | `GET /orders?q=&status=&supplier=&scenario=` | `filters`, `orders` (25 a page, newest first: number, scenario, supplier, status, `supplier_order_no`, `invoice`, `lines_count`, `remaining_count`, date), `statuses`, `scenarios`, `suppliers` (all, for the filter and the window), `remainingCount`, `counts` (each filter's numbers — per status, supplier, scenario — under the search and the other filters) |
 | `Orders/Form` | `GET /orders/new`, `GET /orders/{order}/edit` (`orders.manage`; a status past `waiting` goes back to the order) | `order` (null for a new one; the header and `lines` with the part and its models), `suppliers` (the active ones and the order's own), `scenarios` |
 | `Orders/Index` + `remaining` | `GET /orders/remaining?supplier=` | the same, and `remaining` (`supplier`, `lines`: order, part, ordered, confirmed, remaining) — the general «Մնացած» (O10) |
-| `Orders/Show` | `GET /orders/{order}` | `order` (the header, `lines` with confirmed / remaining / `carried_to` / the invoice's `price` / `damaged` and the part's models, `history` who · when · from → to, `files`), `remaining` (O9), `suppliers` (the edit's, in draft / waiting) |
+| `Orders/Show` | `GET /orders/{order}` | `order` (the header, `lines` with confirmed / remaining / `carried_to` / the invoice's `price` / `damaged` and the part's models, `history` who · when · from → to, `files`), `remaining` (O9) |
 | `Orders/Invoice` | `GET /orders/invoices/{invoice}` | `invoice` (number, supplier, currency, status, `history` (one who · when per step), `size`, `orders`, every row — `is_ignored` with its `reason`, `damaged` —, `totals` of the rows that count) |
 
 The screens open their windows over the list without changing the URL (B-BASE-13): O9 and O10 read `/orders/remaining` by a

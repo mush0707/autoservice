@@ -7,7 +7,7 @@
  */
 import { fmtQty, fromMilli, toMilli } from '@/warehouse/logic'
 import type { BadgeTone } from '@/ui'
-import type { Change, InvoiceStatus, OrderStatus, Preview, RemainingLine } from './types'
+import type { Change, InvoiceStatus, OrderStatus, Preview, PreviewOrder, PreviewRow, RemainingLine } from './types'
 
 /** The order's way, in its order; «cancelled» stands apart (B-ORDER-3). */
 export const FLOW: OrderStatus[] = ['draft', 'waiting', 'active', 'pickup', 'at_customs', 'received']
@@ -117,6 +117,44 @@ export function previewStats(p: Preview): { orders: number; taken: number; ignor
 export function orderedOf(order: Preview['orders'][number], partId: number | null | undefined): string | null {
   if (!partId) return null
   return order.lines.find((l) => l.part.id === partId)?.ordered ?? null
+}
+
+export interface PreviewGroup {
+  key: string
+  /** The order the rows found (always active), or null for the rows of an order not ours or not active. */
+  order: PreviewOrder | null
+  orderNo: string
+  /** That order when it is ours but not active (its badge), else null — «մերը չէ». */
+  other: PreviewRow['other'] | null
+  moves: boolean
+  taken: number
+  rows: { row: PreviewRow; ordered: string | null; diff: { text: string; off: boolean } | null }[]
+}
+
+/**
+ * B-INVOICE-3, -5: the preview's blocks — one per order the file found, its rows with the line's ordered quantity and the
+ * difference of the file's total for that line; then the ignored rows of orders not ours / not active, grouped by the
+ * ORDER NO the file gives them.
+ */
+export function previewGroups(p: Preview): PreviewGroup[] {
+  const out: PreviewGroup[] = p.orders.map((o) => ({
+    key: `o${o.id}`,
+    order: o,
+    orderNo: o.supplier_order_no,
+    other: null,
+    moves: o.moves,
+    taken: o.rows.filter((r) => !r.is_ignored).length,
+    rows: o.rows.map((r) => {
+      const line = !r.is_ignored && r.part ? o.lines.find((l) => l.part.id === r.part!.id) : undefined
+      return { row: r, ordered: line?.ordered ?? null, diff: line ? diffText(line.in_file, line.ordered) : null }
+    }),
+  }))
+  const byNo = new Map<string, PreviewRow[]>()
+  for (const r of p.ignored) byNo.set(r.order_no, [...(byNo.get(r.order_no) ?? []), r])
+  for (const [no, rows] of byNo) {
+    out.push({ key: `n${no}`, order: null, orderNo: no, other: rows[0]?.other ?? null, moves: false, taken: 0, rows: rows.map((r) => ({ row: r, ordered: null, diff: null })) })
+  }
+  return out
 }
 
 /** B-INVOICE-6: a damaged quantity's problem — empty is 0; negative, beyond three decimals or above the row's is refused. */

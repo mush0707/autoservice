@@ -10,7 +10,8 @@
 import { computed, ref, watch } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import { IconCircleCheck } from '@tabler/icons-vue'
-import { TButton, TEmptyState, TModal, TSelect, useMedia, PHONE, useToasts } from '@/ui'
+import { TButton, TEmptyState, TErrorState, TModal, TSelect, useMedia, PHONE, useToasts } from '@/ui'
+import { useSlow } from './useSlow'
 import QtyStepper from '@/warehouse/QtyStepper.vue'
 import { fmtQty, fromMilli } from '@/warehouse/logic'
 import { initialPicks, pickedSummary, remainingSuppliers, type RemainPick } from './logic'
@@ -18,8 +19,11 @@ import StatusBadge from './StatusBadge.vue'
 import { useOrders } from './useOrders'
 import type { RemainingLine } from './types'
 
-const props = defineProps<{ lines: RemainingLine[] | null; supplier?: number | null }>()
+const props = defineProps<{ lines: RemainingLine[] | null; supplier?: number | null; error?: boolean }>()
 const open = defineModel<boolean>('open', { default: false })
+const emit = defineEmits<{ retry: [] }>()
+/** B-STATE-4: the loading line only after `--delay-loading`. */
+const slow = useSlow(() => open.value && !props.lines)
 const { t, partName, can } = useOrders()
 const toasts = useToasts()
 const phone = useMedia(PHONE)
@@ -44,7 +48,9 @@ function toggleAll() {
   const on = !allOn.value
   for (const l of list.value) picks.value[l.id] = { ...(picks.value[l.id] ?? { quantity: l.remaining, on }), on }
 }
-const dirty = computed(() => sum.value.lines > 0)
+/** Picking is for the one who may make the new order (B-REMAIN-5); a viewer reads the list. */
+const picking = computed(() => can('orders.manage'))
+const dirty = computed(() => picking.value && sum.value.lines > 0)
 
 const form = useForm<{ supplier_id: number | null; lines: { line_id: number; quantity: string }[] }>({ supplier_id: null, lines: [] })
 const lineErr = (l: RemainingLine) => {
@@ -71,7 +77,8 @@ function create() {
 <template>
   <TModal v-model:open="open" :title="t('orders.rem.allTitle')" size="lg" :dirty="dirty" :close-on-outside="false" :persistent="form.processing">
     <div class="d-flex flex-column gap-3">
-      <div v-if="!lines" class="text-secondary" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true" />{{ t('orders.rem.loading') }}</div>
+      <TErrorState v-if="error" @retry="emit('retry')" />
+      <div v-else-if="!lines" class="text-secondary" role="status"><template v-if="slow"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true" />{{ t('orders.rem.loading') }}</template></div>
       <template v-else>
         <div v-if="suppliers.length" class="d-flex flex-wrap gap-3 align-items-end">
           <div style="flex: 0 1 320px; min-width: 0" :class="{ 'w-100': phone }">
@@ -84,24 +91,24 @@ function create() {
           <table class="table table-vcenter card-table m-0">
             <thead>
               <tr>
-                <th style="width: 6%"><input type="checkbox" class="form-check-input m-0" :checked="allOn" :aria-label="t('orders.rem.pickAll')" @change="toggleAll" /></th>
+                <th v-if="picking" style="width: 6%"><label class="tb-check-hit"><input type="checkbox" class="form-check-input m-0" :checked="allOn" :aria-label="t('orders.rem.pickAll')" @change="toggleAll" /></label></th>
                 <th style="width: 30%">{{ t('orders.show.part') }} · {{ t('orders.imp.colCode') }}</th>
                 <th style="width: 12%">{{ t('orders.list.colOrder') }}</th>
                 <th class="text-end" style="width: 9%">{{ t('orders.show.ordered') }}</th>
                 <th class="text-end" style="width: 9%">{{ t('orders.rem.colInInv') }}</th>
                 <th class="text-end" style="width: 9%">{{ t('orders.show.remaining') }}</th>
-                <th style="width: 25%">{{ t('orders.rem.colNew') }}</th>
+                <th v-if="picking" style="width: 25%">{{ t('orders.rem.colNew') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="l in list" :key="l.id" :class="{ 'tb-row-picked': picks[l.id]?.on }">
-                <td><input v-model="picks[l.id]!.on" type="checkbox" class="form-check-input m-0" style="width: 20px; height: 20px" :aria-label="`${t('orders.rem.pick')}: ${partName(l.part)}`" /></td>
+                <td v-if="picking"><label class="tb-check-hit"><input v-model="picks[l.id]!.on" type="checkbox" class="form-check-input m-0" style="width: 20px; height: 20px" :aria-label="`${t('orders.rem.pick')}: ${partName(l.part)}`" /></label></td>
                 <td><div class="fw-medium lh-sm">{{ partName(l.part) }}</div><div class="font-monospace small">{{ l.part.oem_code }}</div></td>
                 <td><span class="font-monospace">{{ l.order.number }}</span><div><StatusBadge :status="l.order.status" /></div></td>
                 <td class="text-end tb-num">{{ fmtQty(l.ordered) }}</td>
                 <td class="text-end tb-num text-green fw-bold">{{ fmtQty(l.confirmed) }}</td>
                 <td class="text-end tb-num fw-bold">{{ fmtQty(l.remaining) }}</td>
-                <td>
+                <td v-if="picking">
                   <QtyStepper v-model="picks[l.id]!.quantity" :unit="l.part.unit" :label="t('orders.rem.colNew')" hide-label :disabled="!picks[l.id]?.on" :error="lineErr(l)" />
                 </td>
               </tr>
@@ -111,7 +118,7 @@ function create() {
         <div v-else class="list-group">
           <div v-for="l in list" :key="l.id" class="list-group-item" :class="{ 'tb-row-picked': picks[l.id]?.on }">
             <label class="d-flex gap-3 align-items-start" style="min-height: 44px">
-              <input v-model="picks[l.id]!.on" type="checkbox" class="form-check-input flex-shrink-0 mt-1" style="width: 22px; height: 22px" />
+              <input v-if="picking" v-model="picks[l.id]!.on" type="checkbox" class="form-check-input flex-shrink-0 mt-1" style="width: 22px; height: 22px" />
               <span class="flex-fill min-w-0 d-block">
                 <span class="fw-medium d-block lh-sm">{{ partName(l.part) }}</span>
                 <span class="font-monospace small d-block">{{ l.part.oem_code }} · {{ l.order.number }}</span>
@@ -122,7 +129,7 @@ function create() {
                 </span>
               </span>
             </label>
-            <div class="mt-2">
+            <div v-if="picking" class="mt-2">
               <QtyStepper v-model="picks[l.id]!.quantity" :unit="l.part.unit" :label="t('orders.rem.colNew')" hide-label :disabled="!picks[l.id]?.on" :error="lineErr(l)" />
             </div>
           </div>
@@ -131,7 +138,7 @@ function create() {
       </template>
     </div>
     <template #footer="{ close }">
-      <div v-if="list.length" class="text-secondary tb-num me-auto">{{ t('orders.rem.foot', { n: sum.lines, u: fmtQty(fromMilli(sum.units)) }) }}</div>
+      <div v-if="list.length && picking" class="text-secondary tb-num me-auto">{{ t('orders.rem.foot', { n: sum.lines, u: fmtQty(fromMilli(sum.units)) }) }}</div>
       <TButton :disabled="form.processing" @click="close">{{ t('orders.close') }}</TButton>
       <TButton v-if="list.length && can('orders.manage')" variant="main" :loading="form.processing" :disabled="!sum.payload.length || sum.invalid > 0" @click="create">{{ t('orders.rem.create') }}</TButton>
     </template>

@@ -5,13 +5,17 @@
  * general list's (D-AS-4). A centred window at every width (B-MODAL-1); a table on a desktop and a tablet, rows on a phone
  * (B-TABLE-7). It closes on an outside press (an info window — B-MODAL-7).
  */
-import { TButton, TModal, useMedia, PHONE } from '@/ui'
+import { TButton, TErrorState, TModal, useMedia, PHONE } from '@/ui'
+import { useSlow } from './useSlow'
 import { fmtQty } from '@/warehouse/logic'
 import { useOrders } from './useOrders'
 import type { RemainingLine } from './types'
 
-defineProps<{ number: string; lines: RemainingLine[] | null }>()
+const props = defineProps<{ number: string; lines: RemainingLine[] | null; error?: boolean }>()
 const open = defineModel<boolean>('open', { default: false })
+const emit = defineEmits<{ retry: [] }>()
+/** B-STATE-4: the loading line only after `--delay-loading`. */
+const slow = useSlow(() => open.value && !props.lines)
 const { t, partName } = useOrders()
 const phone = useMedia(PHONE)
 </script>
@@ -20,7 +24,8 @@ const phone = useMedia(PHONE)
   <TModal v-model:open="open" :title="t('orders.rem.orderTitle', { number })" size="lg">
     <div class="d-flex flex-column gap-3">
       <div class="text-secondary">{{ t('orders.rem.lead') }}</div>
-      <div v-if="!lines" class="text-secondary" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true" />{{ t('orders.rem.loading') }}</div>
+      <TErrorState v-if="error" @retry="emit('retry')" />
+      <div v-else-if="!lines" class="text-secondary" role="status"><template v-if="slow"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true" />{{ t('orders.rem.loading') }}</template></div>
       <div v-else-if="!phone" class="table-responsive border rounded">
         <table class="table table-vcenter card-table m-0">
           <thead>

@@ -13,6 +13,7 @@ import {
   orderSteps,
   orderedOf,
   pickedSummary,
+  previewGroups,
   previewStats,
   receiveSummary,
   remainingSuppliers,
@@ -184,5 +185,32 @@ describe('the remaining, picked within one supplier (B-REMAIN-4…6)', () => {
     const picks = { ...initialPicks(lines), 1: { on: true, quantity: '2' }, 2: { on: true, quantity: '1.5' } }
     expect(pickedSummary(lines.slice(0, 2), picks)).toEqual({ lines: 2, units: 3500, invalid: 0, payload: [{ line_id: 1, quantity: '2' }, { line_id: 2, quantity: '1.5' }] })
     expect(pickedSummary(lines.slice(0, 2), { ...picks, 2: { on: true, quantity: '0' } }).invalid).toBe(1)
+  })
+})
+
+describe('the preview’s blocks (B-INVOICE-3, -5)', () => {
+  const row = (no: number, partId: number | null, order_no: string, ignored: boolean, other: { id: number; number: string; status: OrderStatus } | null = null) => ({
+    row_no: no, code: `C-${no}`, description: 'X', quantity: '140', unit_price: 5400, amount: 756000, order_no,
+    case_no: null, package_no: null, remark: null, part: partId ? part(partId) : null, old_code: false, is_ignored: ignored,
+    reason: ignored ? 'why' : null, other,
+  })
+  const p: Preview = {
+    file_name: 'f.xls', number: 'N', number_taken: false, supplier: { id: 1, name: 'M' }, currency: 'USD',
+    orders: [{
+      id: 7, number: 'P-0007', supplier_order_no: 'A1', moves: true, amount: 756000,
+      rows: [row(2, 302, 'A1', false), row(3, 999, 'A1', true)],
+      lines: [{ id: 1, part: part(302), ordered: '150', in_file: '140' }],
+    }],
+    ignored: [row(4, null, 'ZZ', true), row(5, null, 'ZZ', true), row(6, 302, 'B2', true, { id: 2, number: 'P-0002', status: 'received' })],
+    totals: { rows: 1, ignored: 4, quantity: '140', amount: 756000, currency: 'USD' },
+  }
+  it('a found order’s rows carry the line’s ordered quantity and the difference; its ignored rows carry none', () => {
+    const [g] = previewGroups(p)
+    expect([g!.key, g!.moves, g!.taken]).toEqual(['o7', true, 1])
+    expect(g!.rows.map((r) => [r.ordered, r.diff?.text ?? null])).toEqual([['150', '−10'], [null, null]])
+  })
+  it('the rows of orders not ours or not active are grouped by ORDER NO, an ours-but-not-active one named', () => {
+    const g = previewGroups(p).slice(1)
+    expect(g.map((x) => [x.key, x.rows.length, x.other?.number ?? null, x.moves])).toEqual([['nZZ', 2, null, false], ['nB2', 1, 'P-0002', false]])
   })
 })

@@ -51,7 +51,7 @@ final class OrdersPagesTest extends TestCase
             ->where('orders.data.1.remaining_count', 0)
             ->where('remainingCount', 2)
             ->has('suppliers', 2)
-            ->where('activeSuppliers', [['id' => $s->id, 'name' => $s->name, 'is_active' => true]])
+            ->missing('activeSuppliers') // the form is its page now: `/orders/new` sends the active ones (AS-009)
             ->where('statuses', Order::STATUSES)
             ->missing('remaining'));
 
@@ -75,9 +75,13 @@ final class OrdersPagesTest extends TestCase
         $this->order(['A-1' => '1']);
 
         $this->get('/orders')->assertInertia(fn (Assert $page) => $page
-            ->where('counts.all', 3)
             ->where('counts.status', ['draft' => 2, 'active' => 1])
-            ->where('counts.supplier', [$s->id => 2]));
+            ->where('counts.supplier', [$s->id => 2])
+            ->where('counts.scenario', fn ($c) => collect($c)->sum() === 3));
+        // each filter's counts follow the search and the other filters, never their own
+        $this->get("/orders?supplier={$s->id}&status=active")->assertInertia(fn (Assert $page) => $page
+            ->where('counts.status', ['draft' => 1, 'active' => 1])
+            ->where('counts.supplier', [$s->id => 1]));
     }
 
     public function test_the_general_remaining_filtered_by_supplier(): void
@@ -116,10 +120,10 @@ final class OrdersPagesTest extends TestCase
             ->where('order.files.0.original_name', 'PO.xlsx')
             ->where('order.files.0.kind', 'po_contract')
             ->has('remaining', 1)
-            ->where('suppliers', []));
+            ->missing('suppliers'));
 
         $draft = $this->order(['A-1' => '1']);
-        $this->get("/orders/{$draft->id}")->assertInertia(fn (Assert $page) => $page->where('order.supplier', null)->where('remaining', [])->has('suppliers', 1));
+        $this->get("/orders/{$draft->id}")->assertInertia(fn (Assert $page) => $page->where('order.supplier', null)->where('remaining', []));
         $this->get('/orders/999999')->assertNotFound();
     }
 

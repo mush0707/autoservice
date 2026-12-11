@@ -9,7 +9,7 @@
 import { ref, useId } from 'vue'
 import { useOutside } from './useOutside'
 
-const props = defineProps<{ text: string; focusable?: boolean }>()
+defineProps<{ text: string; focusable?: boolean }>()
 const uid = useId()
 const shown = ref(false)
 const root = ref<HTMLElement | null>(null)
@@ -17,7 +17,6 @@ useOutside(root, shown, () => (shown.value = false))
 function onPointer(e: PointerEvent) {
   if (e.pointerType !== 'mouse') shown.value = !shown.value
 }
-defineExpose({ text: props.text })
 </script>
 
 <template>

@@ -31,8 +31,9 @@ function save() {
   }
   const no = form.supplier_order_no.trim().toUpperCase()
   form
-    .transform((d) => ({ supplier_order_no: d.supplier_order_no.trim(), ...(d.file ? { file: d.file } : {}) }))
-    .put(`/orders/${props.order.id}/active`, {
+    // a file goes as multipart: PHP 8.3 parses a multipart body only on POST, so the PUT is spoofed (`_method`)
+    .transform((d) => ({ _method: 'put', supplier_order_no: d.supplier_order_no.trim(), ...(d.file ? { file: d.file } : {}) }))
+    .post(`/orders/${props.order.id}/active`, {
       forceFormData: true,
       preserveScroll: true,
       onSuccess: () => {
@@ -63,6 +64,8 @@ watch(() => form.supplier_order_no, () => form.clearErrors('supplier_order_no'))
       </div>
       <TFileDrop v-model="form.file" :label="t('orders.activate.poOpt')" :text="t('orders.activate.poDrop')" accept=".xlsx,.xls,.pdf" :error="form.errors.file" />
       <div class="form-hint d-flex gap-2 align-items-center"><IconLock :size="16" aria-hidden="true" />{{ t('orders.activate.lockHint') }}</div>
+      <!-- a step refused meanwhile (cancelled in another tab — B-CONFIRM-7, B-TOAST-3) -->
+      <div v-if="(form.errors as Record<string, string>).status" class="alert alert-danger m-0" role="alert">{{ (form.errors as Record<string, string>).status }}</div>
     </form>
     <template #footer="{ close }">
       <TButton :disabled="form.processing" @click="close">{{ t('orders.cancelBtn') }}</TButton>

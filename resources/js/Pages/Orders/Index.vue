@@ -50,9 +50,8 @@ const props = defineProps<{
   statuses: OrderStatus[]
   scenarios: Scenario[]
   suppliers: SupplierRow[]
-  activeSuppliers: SupplierRow[]
   remainingCount: number
-  counts: { status: Partial<Record<OrderStatus, number>>; supplier: Record<number, number>; all: number }
+  counts: { status: Partial<Record<OrderStatus, number>>; supplier: Record<number, number>; scenario: Record<number, number> }
   /** `/orders/remaining`'s answer (O10): every line not filled, the supplier asked. */
   remaining?: { supplier: number | null; lines: RemainingLine[] }
 }>()
@@ -77,7 +76,7 @@ const defs = computed<FilterDef[]>(() => [
       count: props.counts.supplier[s.id] ?? 0,
     })),
   },
-  { key: 'scenario', label: t('orders.list.fScenario'), options: props.scenarios.map((s) => ({ value: String(s.id), label: (en.value && s.name_en) || s.name_hy, count: props.counts.all })) },
+  { key: 'scenario', label: t('orders.list.fScenario'), options: props.scenarios.map((s) => ({ value: String(s.id), label: (en.value && s.name_en) || s.name_hy, count: props.counts.scenario[s.id] ?? 0 })) },
 ])
 const list = useListQuery(() => defs.value, { only: ['orders', 'filters', 'counts', 'remainingCount'] })
 const visit = useVisitState('/orders')
@@ -143,8 +142,20 @@ const remOrderOpen = ref(false)
 const remOrder = ref<Row | null>(null)
 /** O9 / O10 read the general list (`/orders/remaining`): a partial reload of this page, never its URL (B-BASE-13). */
 const remLines = computed<RemainingLine[] | null>(() => props.remaining?.lines ?? null)
+/** Its own data state (B-STATE-6, -7): a failed read says so inside the window with «Կրկին փորձել», never a spinner forever. */
+const remError = ref(false)
 function loadRemaining() {
-  router.visit('/orders/remaining', { only: ['remaining'], preserveState: true, preserveScroll: true, preserveUrl: true, replace: true })
+  remError.value = false
+  let ok = false
+  router.visit('/orders/remaining', {
+    only: ['remaining'],
+    preserveState: true,
+    preserveScroll: true,
+    preserveUrl: true,
+    replace: true,
+    onSuccess: () => (ok = true),
+    onFinish: () => (remError.value = !ok),
+  })
 }
 function openRemAll() {
   remAllOpen.value = true
@@ -179,7 +190,8 @@ function onMenu(key: string) {
       <TMenu v-if="!desktop && menu.length" :actions="menu" :label="t('orders.more')" @select="onMenu" />
       <RemainingButton :count="remainingCount" :hide-zero="false" @open="openRemAll" />
       <TButton v-if="!phone && can('orders.invoices.upload')" :icon="IconFileInvoice" @click="importOpen = true">{{ t('orders.importInvoice') }}</TButton>
-      <TButton v-if="can('orders.manage')" variant="main" :icon="IconPlus" :block="phone" @click="newOrder">{{ t('orders.newOrder') }}</TButton>
+      <!-- B-STATE-2: the first empty list's own «Նոր պատվեր» is the only one -->
+      <TButton v-if="can('orders.manage') && !firstEmpty" variant="main" :icon="IconPlus" :block="phone" @click="newOrder">{{ t('orders.newOrder') }}</TButton>
     </template>
   </PageHeader>
   <div class="page-body">
@@ -296,6 +308,6 @@ function onMenu(key: string) {
 
   <ImportModal v-model:open="importOpen" />
   <SuppliersModal v-model:open="suppliersOpen" :suppliers="suppliers" />
-  <RemainingAllModal v-model:open="remAllOpen" :lines="remLines" :supplier="remaining?.supplier ?? null" />
-  <RemainingModal v-model:open="remOrderOpen" :number="remOrder?.number ?? ''" :lines="remOfOrder" />
+  <RemainingAllModal v-model:open="remAllOpen" :lines="remLines" :supplier="remaining?.supplier ?? null" :error="remError" @retry="loadRemaining" />
+  <RemainingModal v-model:open="remOrderOpen" :number="remOrder?.number ?? ''" :lines="remOfOrder" :error="remError" @retry="loadRemaining" />
 </template>

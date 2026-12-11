@@ -870,11 +870,6 @@
     flex-basis: auto;
   }
 }
-/* the disabled cancel's reason (B-ORDER-6): on touch it stays under the button, words not a hover */
-.tb-tip-under {
-  font-size: 0.8125rem;
-  max-width: 280px;
-}
 /* TTooltip (B-HOVER-4): waits --delay-tooltip on hover / focus (fine pointers), leaves at once; shown by a press on touch */
 .tb-tip-host {
   position: relative;
@@ -920,4 +915,14 @@
     transform: none;
     transition: opacity var(--motion-fast) var(--ease-enter) var(--delay-tooltip), transform var(--motion-fast) var(--ease-enter) var(--delay-tooltip), visibility var(--motion-instant) linear var(--delay-tooltip);
   }
+}
+/* a table's checkbox keeps a 44 px target on touch (B-NEVER-1, B-REMAIN-5) */
+.tb-check-hit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px;
+  cursor: pointer;
 }

@@ -23,9 +23,9 @@ import RemainingModal from '@/orders/RemainingModal.vue'
 import ActivateModal from '@/orders/ActivateModal.vue'
 import CancelModal from '@/orders/CancelModal.vue'
 import { useOrders } from '@/orders/useOrders'
-import type { OrderView, RemainingLine, SupplierRow } from '@/orders/types'
+import type { OrderView, RemainingLine } from '@/orders/types'
 
-const props = defineProps<{ order: OrderView; remaining: RemainingLine[]; suppliers: SupplierRow[] }>()
+const props = defineProps<{ order: OrderView; remaining: RemainingLine[] }>()
 const { t, en, can, statusText, partName, unit } = useOrders()
 const toasts = useToasts()
 const phone = useMedia(PHONE)
@@ -85,14 +85,19 @@ const activateOpen = ref(false)
 const cancelOpen = ref(false)
 const remOpen = ref(false)
 const sending = ref(false)
+/** A step's or a file's refusal stays on the page, where it happened (B-TOAST-3, B-FILE-3). */
+const stepErr = ref('')
+const fileErr = ref('')
 function act(k: OrderAction) {
   if (k === 'edit') afterPress(() => router.visit(`/orders/${o.value.id}/edit`))
   if (k === 'activate') activateOpen.value = true
   if (k === 'cancel') cancelOpen.value = true
   if (k === 'toWaiting') toWaiting()
 }
-/** A draft sent to waiting needs its supplier and a line: without them the form opens, where the fields say so (O2). */
+/** A draft sent to waiting needs its supplier and a line: without them the form opens to add them (O2), the reason in
+ *  a warning toast. */
 function toWaiting() {
+  stepErr.value = ''
   if (!o.value.supplier || !o.value.lines.length) {
     toasts.show('warning', !o.value.supplier ? t('orders.form.supplierErr') : t('orders.form.linesErr'))
     afterPress(() => router.visit(`/orders/${o.value.id}/edit`))
@@ -103,7 +108,7 @@ function toWaiting() {
   router.put(`/orders/${o.value.id}/waiting`, {}, {
     preserveScroll: true,
     onSuccess: () => toasts.show('success', t('orders.form.sent', { number: o.value.number })),
-    onError: (e) => toasts.show('danger', Object.values(e)[0] ?? t('orders.failed')),
+    onError: (e) => (stepErr.value = Object.values(e)[0] ?? t('orders.failed')),
     onFinish: () => (sending.value = false),
   })
 }
@@ -118,12 +123,13 @@ function upload(e: Event) {
   const f = el.files?.[0]
   el.value = ''
   if (!f || uploading.value) return
+  fileErr.value = ''
   uploading.value = true
   router.post(`/orders/${o.value.id}/files`, { file: f, kind: 'po_contract' }, {
     forceFormData: true,
     preserveScroll: true,
     onSuccess: () => toasts.show('success', t('orders.show.fileUploaded')),
-    onError: (er) => toasts.show('danger', er.file ?? Object.values(er)[0] ?? t('orders.failed')),
+    onError: (er) => (fileErr.value = er.file ?? Object.values(er)[0] ?? t('orders.failed')),
     onFinish: () => (uploading.value = false),
   })
 }
@@ -156,6 +162,7 @@ const fileKind = (k: string) => (k === 'po_contract' ? t('orders.show.poContract
         </div>
       </div>
 
+      <div v-if="stepErr" class="alert alert-danger mb-3" role="alert">{{ stepErr }}</div>
       <div class="tb-split">
         <div class="tb-split-main">
           <div class="card">
@@ -290,6 +297,7 @@ const fileKind = (k: string) => (k === 'po_contract' ? t('orders.show.poContract
               <template v-if="canUpload">
                 <input ref="fileInput" type="file" class="visually-hidden" accept=".xlsx,.xls,.pdf,.doc,.docx,.jpg,.jpeg,.png" tabindex="-1" aria-hidden="true" @change="upload" />
                 <TButton :icon="IconUpload" :loading="uploading" @click="fileInput?.click()">{{ t('orders.show.uploadPo') }}</TButton>
+                <div v-if="fileErr" class="invalid-feedback d-block" role="alert">{{ fileErr }}</div>
               </template>
             </div>
           </div>

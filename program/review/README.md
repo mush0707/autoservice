@@ -76,6 +76,12 @@ Look for, most important first:
   visit (it silences every window's failure); a multi-request save that does not keep the ids the server gave, so a retry
   repeats a create; a number sent through `Number()` (a typo becomes `null` and saves as 0) — send it as typed and let the
   rule answer; a refusal shown only as a toast or closing its confirm (B-TOAST-3); a «new» mark set on a row that existed.
+- **Learnt in AS-009's review:** a PUT / PATCH that carries a file (`forceFormData`) sent as such — PHP 8.3 parses a
+  multipart body only on POST: send it as POST with `_method`; a `<form>` around an autocomplete or a scanner field (its
+  Enter submits the whole form); a window's own «Ցանկին» / «Չեղարկել» that drops typed values without the guard (the
+  guard covers only the window's close); a filter's counts that ignore the search and the other filters (they must
+  follow them, as `noCodeCount`); a step's refusal (`status`) that lands on no drawn field of its window; a window's data
+  read by a partial reload with no failure state (a spinner forever) or a spinner without `--delay-loading`.
 - **Texts:** a text not in both `resources/js/i18n/hy.ts` and `en.ts`, the same placeholders in both; an Armenian
   string in `en.ts` or an English one in `hy.ts`.
 - **Accessibility:** labels, `aria-invalid` only while a message exists, focus (no autofocus on load), the keyboard path,

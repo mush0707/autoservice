@@ -37,7 +37,7 @@ const form = useForm<{ supplier_id: string; lines: FormLine[] }>({
   lines: props.order?.lines.map((l) => ({ part: l.part, quantity: l.quantity })) ?? [],
 })
 const isDraft = computed(() => !props.order || props.order.status === 'draft')
-const scenario = computed(() => props.scenarios[0] ?? props.order?.scenario ?? null)
+const scenario = computed(() => props.order?.scenario ?? props.scenarios[0] ?? null)
 const scenarioText = computed(() => (scenario.value ? (en.value && scenario.value.name_en) || scenario.value.name_hy : t('orders.scenarioCn')))
 const supplierOptions = computed(() => [
   { value: '', label: t('orders.form.supplierPick') },
@@ -144,7 +144,8 @@ const crumbs = computed(() =>
   </PageHeader>
   <div class="page-body">
     <div class="container-xl">
-      <form class="d-flex flex-column gap-3" style="max-width: 1040px" novalidate @submit.prevent="save(false)">
+      <!-- not a <form>: Enter in the part search (a scanner's Enter) must never save the order (B-FIELD-6) -->
+      <div class="d-flex flex-column gap-3" style="max-width: 1040px">
         <div class="card">
           <div class="card-body">
             <div class="row g-3">
@@ -233,7 +234,7 @@ const crumbs = computed(() =>
           </template>
           <TButton v-else variant="main" :class="{ 'flex-fill': phone }" :loading="form.processing" @click="save(false)">{{ t('orders.form.saveChanges') }}</TButton>
         </div>
-      </form>
+      </div>
     </div>
   </div>
 </template>

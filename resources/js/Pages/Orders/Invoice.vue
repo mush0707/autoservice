@@ -15,7 +15,7 @@ import { computed, ref } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { IconAlertTriangle, IconArrowLeft, IconBan, IconBuildingBank, IconCircleCheck, IconDownload, IconFileSpreadsheet, IconInfoCircle, IconPackageImport } from '@tabler/icons-vue'
 import PageHeader from '@/Layouts/PageHeader.vue'
-import { TBadge, TButton, TIconButton, TModal, TSteps, useMedia, useToasts, useUnsavedGuard, PHONE, TABLET, afterPress, type StepItem } from '@/ui'
+import { TBadge, TButton, TIconButton, TModal, TSteps, useGuard, useMedia, useToasts, useUnsavedGuard, PHONE, TABLET, afterPress, type StepItem } from '@/ui'
 import QtyStepper from '@/warehouse/QtyStepper.vue'
 import { fmtQty, fromMilli, toMilli } from '@/warehouse/logic'
 import { damagedPayload, damagedProblem, fileSize, fmtMoney, invoiceStep, invoiceSteps, receiveSummary } from '@/orders/logic'
@@ -76,12 +76,15 @@ const goodOf = (l: { id: number; quantity: string }) =>
 const hasDmg = (id: number) => (toMilli(dmg.value[id] || '0') ?? 0) > 0
 const recvDirty = computed(() => receiving.value && Object.values(dmg.value).some((v) => (toMilli(v) ?? 0) > 0))
 const guard = useUnsavedGuard(recvDirty)
+const guardQ = useGuard()
 function startReceive() {
   dmg.value = Object.fromEntries(counted.value.map((l) => [l.id, '0']))
   serverErr.value = {}
   receiving.value = true
 }
-function stopReceive() {
+/** B-GUARD-2: typed damaged quantities are never dropped without the question. */
+async function stopReceive() {
+  if (recvDirty.value && !(await guardQ.ask())) return
   receiving.value = false
   dmg.value = {}
 }
@@ -91,7 +94,10 @@ const sumText = computed(() => t('orders.inv.recvSum', { good: fmtQty(fromMilli(
 const customsOpen = ref(false)
 const recvOpen = ref(false)
 const busy = ref(false)
+/** A step's refusal stays in its confirm (B-CONFIRM-7, B-TOAST-3), never only a toast. */
+const stepErr = ref('')
 function step() {
+  stepErr.value = ''
   if (next.value?.key === 'customs') customsOpen.value = true
   else if (next.value?.key === 'receive') startReceive()
 }
@@ -103,12 +109,13 @@ function customs() {
       customsOpen.value = false
       toasts.show('success', t('orders.inv.customsDone'))
     },
-    onError: (e) => toasts.show('danger', Object.values(e)[0] ?? t('orders.failed')),
+    onError: (e) => (stepErr.value = Object.values(e)[0] ?? t('orders.failed')),
     onFinish: () => (busy.value = false),
   })
 }
 function askReceive() {
   if (summary.value.problems) return
+  stepErr.value = ''
   recvOpen.value = true
 }
 function receive() {
@@ -124,10 +131,11 @@ function receive() {
       toasts.show('success', t('orders.inv.recvDone', { good, bad }))
     },
     onError: (e) => {
-      recvOpen.value = false
       serverErr.value = e
       const other = Object.entries(e).find(([k]) => !k.startsWith('damaged.'))
-      if (other) toasts.show('danger', other[1])
+      // a row's refusal stands under its row (the confirm closes to show it); any other stays in the confirm
+      if (other) stepErr.value = other[1]
+      else recvOpen.value = false
     },
     onFinish: () => (busy.value = false),
   })
@@ -350,6 +358,7 @@ const back = () => afterPress(() => router.visit('/orders'))
 
   <TModal v-model:open="customsOpen" :title="t('orders.inv.customsTitle')" size="sm" :persistent="busy" :close-on-outside="false">
     <div class="d-flex gap-3"><IconBuildingBank :size="28" class="text-cyan flex-shrink-0" aria-hidden="true" /><div>{{ t('orders.inv.customsText', { number: inv.number, orders: orderList }) }}</div></div>
+    <div v-if="stepErr" class="alert alert-danger mt-3 mb-0" role="alert">{{ stepErr }}</div>
     <template #footer="{ close }">
       <TButton autofocus :disabled="busy" @click="close">{{ t('orders.cancelBtn') }}</TButton>
       <TButton variant="main" :loading="busy" @click="customs">{{ t('orders.inv.toCustoms') }}</TButton>
@@ -362,6 +371,7 @@ const back = () => afterPress(() => router.visit('/orders'))
         <div><div>{{ t('orders.inv.recvConfirmText') }}</div><div class="text-secondary mt-2">{{ t('orders.inv.recvConfirmRest', { orders: orderList }) }}</div></div>
       </div>
       <div class="tb-num fw-bold fs-3 p-2 rounded bg-body-secondary">{{ sumText }}</div>
+      <div v-if="stepErr" class="alert alert-danger m-0" role="alert">{{ stepErr }}</div>
     </div>
     <template #footer="{ close }">
       <TButton autofocus :disabled="busy" @click="close">{{ t('orders.cancelBtn') }}</TButton>

@@ -8,7 +8,7 @@
 import { computed, ref, watch } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import { IconArrowLeft, IconPencil, IconPlus } from '@tabler/icons-vue'
-import { TBadge, TButton, TIconButton, TInput, TModal, TTextarea, useMedia, PHONE, useToasts } from '@/ui'
+import { TBadge, TButton, TIconButton, TInput, TModal, TTextarea, useGuard, useMedia, PHONE, useToasts } from '@/ui'
 import { useOrders } from './useOrders'
 import type { SupplierRow } from './types'
 
@@ -16,6 +16,7 @@ const props = defineProps<{ suppliers: SupplierRow[] }>()
 const open = defineModel<boolean>('open', { default: false })
 const { t } = useOrders()
 const toasts = useToasts()
+const guard = useGuard()
 const phone = useMedia(PHONE)
 
 const mode = ref<'list' | 'form'>('list')
@@ -56,6 +57,11 @@ function toggle(s: SupplierRow) {
   })
 }
 const dirty = computed(() => mode.value === 'form' && form.isDirty)
+/** «Ցանկին» leaves the form: through the guard while it holds changes (B-GUARD-2). */
+async function backToList() {
+  if (dirty.value && !(await guard.ask())) return
+  mode.value = 'list'
+}
 const title = computed(() => (mode.value === 'list' ? t('orders.sup.title') : editing.value ? t('orders.sup.editTitle') : t('orders.sup.add')))
 </script>
 
@@ -122,7 +128,7 @@ const title = computed(() => (mode.value === 'list' ? t('orders.sup.title') : ed
         <TButton @click="close">{{ t('orders.close') }}</TButton>
       </template>
       <template v-else>
-        <TButton class="me-auto" :icon="IconArrowLeft" :disabled="form.processing" @click="mode = 'list'">{{ t('orders.sup.backToList') }}</TButton>
+        <TButton class="me-auto" :icon="IconArrowLeft" :disabled="form.processing" @click="backToList">{{ t('orders.sup.backToList') }}</TButton>
         <TButton :disabled="form.processing" @click="close">{{ t('orders.cancelBtn') }}</TButton>
         <TButton variant="main" type="submit" form="tb-sup-form" :loading="form.processing">{{ t('orders.sup.save') }}</TButton>
       </template>

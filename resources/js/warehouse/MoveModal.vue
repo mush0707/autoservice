@@ -54,7 +54,9 @@ const dirty = computed(() => form.isDirty || !!target.value)
 const result = computed(() => {
   const m = toMilli(form.quantity)
   if (problem.value || m === null || !target.value || same.value) return unplaced.value ? t('wh.move.wholeOffered', { qty: qty(props.place?.quantity ?? '0', props.unit) }) : t('wh.move.hint')
-  const there = (props.places ?? []).find((p) =>
+  // the part's other places unknown (Պահեստամասեր's «Տեղադրել»): the destination's numbers are not guessed (B-STOCK-12)
+  if (!props.places) return t('wh.move.resultFrom', { from: from.value, a: fmtQty(props.place?.quantity), b: fmtQty(fromMilli(have.value - m)), to: target.value })
+  const there = props.places.find((p) =>
     to.value.mode === 'cell' ? p.cell?.id === to.value.cell?.id : p.description?.text.toLowerCase() === to.value.desc.toLowerCase(),
   )
   const thereNow = toMilli(there?.quantity ?? '0') ?? 0

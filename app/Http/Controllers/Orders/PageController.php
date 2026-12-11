@@ -122,8 +122,6 @@ final class PageController
                     ])->all(),
             ],
             'remaining' => in_array($order->status, Order::INVOICED, true) ? $this->remaining->list($order->id) : [],
-            // the form of O3 picks an active supplier (the order's own stays, archived or not)
-            'suppliers' => in_array($order->status, Order::EDITABLE, true) ? self::activeSuppliers($order->supplier_id) : [],
         ]);
     }
 
@@ -198,17 +196,24 @@ final class PageController
                 ->map(fn (Supplier $s) => ['id' => $s->id, 'name' => $s->name, 'is_active' => $s->is_active, ...($manages ? [
                     'country' => $s->country, 'phone' => $s->phone, 'email' => $s->email, 'note' => $s->note, 'orders' => $s->orders_count,
                 ] : [])])->all(),
-            // the new order's form (O2) offers the active ones only
-            'activeSuppliers' => self::activeSuppliers(null),
-            // the filters' counts (the design's dropdowns: a number beside each status and supplier)
+            // the filters' counts (the design's dropdowns): each filter's options counted under the search and the other filters
             'counts' => [
-                'status' => Order::query()->groupBy('status')->selectRaw('status, count(*) as n')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all(),
-                'supplier' => Order::query()->whereNotNull('supplier_id')->groupBy('supplier_id')->selectRaw('supplier_id, count(*) as n')->pluck('n', 'supplier_id')->map(fn ($n) => (int) $n)->all(),
-                'all' => Order::query()->count(),
+                'status' => $this->facet($filters, 'status'),
+                'supplier' => $this->facet($filters, 'supplier', 'supplier_id'),
+                'scenario' => $this->facet($filters, 'scenario', 'scenario_id'),
             ],
             // the general «Մնացած» button's count (O10)
             'remainingCount' => $this->remaining->query()->count(),
         ];
+    }
+
+    /** @param array{q: string, status: ?string, supplier: ?int, scenario: ?int} $filters @return array<string|int, int> a filter's value => its orders under the other filters */
+    private function facet(array $filters, string $key, ?string $column = null): array
+    {
+        $column ??= $key;
+
+        return $this->search([...$filters, $key => null])->whereNotNull($column)->groupBy($column)
+            ->selectRaw("{$column} as v, count(*) as n")->pluck('n', 'v')->map(fn ($n) => (int) $n)->all();
     }
 
     /** @param array{q: string, status: ?string, supplier: ?int, scenario: ?int} $filters @return Builder<Order> */

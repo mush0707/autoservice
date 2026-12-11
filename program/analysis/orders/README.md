@@ -5,7 +5,7 @@ The phases of [../../pages-process.md](../../pages-process.md), each approved by
 | # | Phase | State | Where |
 |---|---|---|---|
 | 1 | The request | written 2026-12-11 | D-AS-4 in [../../decisions.md](../../decisions.md) |
-| 2 | Design examples found + ChatGPT's advice | stopped (D-AS-6) — waits for the owner's answers below; AS-005 | the gallery (an artifact), `gallery/` |
+| 2 | Design examples found + ChatGPT's advice | stopped (D-AS-5) — waits for the owner's answers below; AS-005 | the gallery (an artifact), `gallery/` |
 | 3 | The data | the owner's invoice standard (he will send it) — a sample invoice, read by the system | `data/` |
 | 4 | The database | after 2 | `db.md` |
 | 5 | The scenarios | after 4 | `scenarios.md` |

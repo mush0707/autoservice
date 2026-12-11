@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "stopped",
-  "state_note": "stopped by the owner (D-AS-6): ChatGPT waits for his answers to the open questions of program/analysis/orders/README.md; one round was already sent and is set aside",
+  "state_note": "stopped by the owner (D-AS-5): ChatGPT waits for his answers to the open questions of program/analysis/orders/README.md; one round was already sent and is set aside",
   "apps": [
     "app"
   ],
@@ -27,7 +27,7 @@
   "needs": [],
   "decisions": [
     "D-AS-4",
-    "D-AS-6"
+    "D-AS-5"
   ],
   "backlog": {
     "opened": [],

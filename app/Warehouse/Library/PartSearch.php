@@ -46,6 +46,26 @@ final class PartSearch
     }
 
     /**
+     * An empty part search (D-AS-27, B-AUTO-2): the parts last touched, newest first — the later of the part's creation
+     * and the last change of its stock (an entry creates or raises a stock row; there are no movements, D-PX-968),
+     * without stock its creation. Archived parts are hidden as in a search. One query: the stock's latest time is joined
+     * as an aggregate.
+     *
+     * @return Builder<Part>
+     */
+    public function latest(int $limit): Builder
+    {
+        $touched = Stock::query()->selectRaw('part_id, max(updated_at) as stock_at')->groupBy('part_id');
+
+        return Part::query()
+            ->leftJoinSub($touched, 'touched', 'touched.part_id', '=', 'parts.id')
+            ->where('parts.is_archived', false)
+            ->orderByRaw('greatest(parts.created_at, coalesce(touched.stock_at, parts.created_at)) desc')
+            ->orderByDesc('parts.id')
+            ->limit($limit);
+    }
+
+    /**
      * «հին կոդ <old> → <current>» (D-AS-10): for each part found only by an old main code — none of its current codes
      * matches the typed code — the old code that matched.
      *

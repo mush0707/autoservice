@@ -299,6 +299,7 @@ export default {
     actions: 'Գործողություններ',
     addNew: '+ Ավելացնել նոր «{q}»',
     nothingFound: 'Ոչինչ չի գտնվել',
+    latest: 'Վերջինները',
     loadError: 'Չհաջողվեց բեռնել․ փորձեք նորից',
     chosen: 'Ընտրված է՝ {n}',
     selectAll: 'Ընտրել բոլորը',

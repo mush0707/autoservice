@@ -44,7 +44,7 @@ const supplierOptions = computed(() => [
   ...props.suppliers.map((s) => ({ value: String(s.id), label: s.is_active ? s.name : t('orders.list.archivedMark', { name: s.name }) })),
 ])
 
-/* ── the part search (B-AUTO-12, -13) ── */
+/* ── the part search (B-AUTO-12, -13; empty — the 10 latest under «Վերջինները», B-AUTO-2, D-AS-27) ── */
 interface Found { id: number; name_hy: string; name_en: string | null; oem_code: string | null; unit: string; old_code: string | null; models?: string[] }
 const partSource: AcSource = async (q, signal) => {
   const r = await fetch(`/warehouse/lookup/parts?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' }, signal })
@@ -166,7 +166,7 @@ const crumbs = computed(() =>
             <span class="badge bg-secondary-lt ms-2 tb-num">{{ form.lines.length }}</span>
           </div>
           <div class="card-body border-bottom pb-0">
-            <TAutocomplete v-model="picked" :source="partSource" :label="t('orders.form.addPart')" :placeholder="t('orders.form.partSearch')" :error="linesError" :min-chars="1">
+            <TAutocomplete v-model="picked" :source="partSource" :label="t('orders.form.addPart')" :placeholder="t('orders.form.partSearch')" :error="linesError" :empty-heading="t('ui.latest')">
               <template #item="{ item }">
                 <span class="d-flex gap-3 align-items-start w-100 text-wrap">
                   <IconPackage :size="20" class="text-secondary mt-1 flex-shrink-0" aria-hidden="true" />

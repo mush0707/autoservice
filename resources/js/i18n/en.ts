@@ -301,6 +301,7 @@ const en: typeof hy = {
     actions: 'Actions',
     addNew: '+ Add new «{q}»',
     nothingFound: 'Nothing found',
+    latest: 'Latest',
     loadError: 'Could not load; try again',
     chosen: '{n} chosen',
     selectAll: 'Select all',

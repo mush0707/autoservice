@@ -5,3 +5,4 @@ scenarios, a change's analysis — each approved by the owner before the build (
 The warehouse's first analysis is trennity's `analysis/autoservice-warehouse/`.
 
 - [warehouse/entry-and-price.md](warehouse/entry-and-price.md): entering a part (four fields) and the sale price's window with its history (D-AS-3) — for approval.
+- [orders/README.md](orders/README.md): Պատվերներ (D-AS-4) — the phases' state, the planner's readings, the open questions.

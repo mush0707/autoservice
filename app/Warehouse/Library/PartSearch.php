@@ -60,7 +60,7 @@ final class PartSearch
         return Part::query()
             ->leftJoinSub($touched, 'touched', 'touched.part_id', '=', 'parts.id')
             ->where('parts.is_archived', false)
-            ->orderByRaw('greatest(parts.created_at, coalesce(touched.stock_at, parts.created_at)) desc')
+            ->orderByRaw('greatest(parts.created_at, touched.stock_at) desc nulls last') // greatest() skips a NULL
             ->orderByDesc('parts.id')
             ->limit($limit);
     }

@@ -45,8 +45,7 @@ watch(model, (m) => {
 })
 
 const root = ref<HTMLElement | null>(null)
-// the layer stands only while the list is drawn: an empty field with nothing to offer leaves Escape to its window (B-AUTO-2)
-useOutside(root, ac.shown, () => {
+useOutside(root, ac.open, () => {
   ac.close()
   text.value = model.value?.label ?? ''
 })
@@ -56,7 +55,7 @@ function onInput(e: Event) {
   ac.search(text.value)
 }
 function onFocus() {
-  if (!ac.shown.value) ac.search(model.value ? '' : text.value)
+  if (!ac.open.value) ac.search(model.value ? '' : text.value)
 }
 function pickItem(item: AcItem) {
   if (item.disabled) {
@@ -85,7 +84,7 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault()
     if (c.kind === 'item') pickItem(c.item)
     else pickCreate()
-  } else if (e.key === 'Escape' && ac.shown.value) {
+  } else if (e.key === 'Escape' && ac.open.value) {
     e.preventDefault()
     ac.close()
     text.value = model.value?.label ?? ''

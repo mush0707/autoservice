@@ -54,8 +54,8 @@ const partSource: AcSource = async (q, signal) => {
     const why = !p.oem_code ? t('orders.form.noCode') : inOrder.has(p.id) ? t('orders.form.inOrder') : undefined
     return { value: String(p.id), label: partName(p), disabled: why, data: p } satisfies AcItem
   })
-  // the ones that can be picked first (the design's order)
-  return [...items.filter((i) => !i.disabled), ...items.filter((i) => i.disabled)]
+  // the latest keep their order, newest first (B-AUTO-2); a search puts the ones that can be picked first (the design's order)
+  return q ? [...items.filter((i) => !i.disabled), ...items.filter((i) => i.disabled)] : items
 }
 const found = (it: AcItem) => it.data as Found
 const picked = computed<AcItem | null>({

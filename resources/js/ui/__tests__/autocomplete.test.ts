@@ -210,6 +210,39 @@ describe('B-AUTO-2: an empty field (D-AS-27, AS-015)', () => {
     w.unmount()
   })
 
+  it('the first answer of an empty field is awaited unseen: no «Բեռնվում է» flash', async () => {
+    const w = mountKit(TAutocomplete, { props: { source, debounceMs: 200, emptyHeading: 'Վերջինները' } })
+    await w.get('input').trigger('focus')
+    expect(w.find('[role="listbox"]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(200)
+    await flushPromises()
+    expect(w.findAll('[role="option"]')).toHaveLength(3)
+    w.unmount()
+  })
+
+  it('Enter typed before the answer (a scanner) picks nothing — never a row of the latest', async () => {
+    const w = mountKit(TAutocomplete, { props: { source, debounceMs: 200, emptyHeading: 'Վերջինները' } })
+    const input = w.get('input')
+    await input.trigger('focus')
+    await vi.advanceTimersByTimeAsync(200)
+    await flushPromises()
+    await input.setValue('emex')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('under `minChars`, a chosen item\'s text cleared and an outside press: the chosen label comes back', async () => {
+    const w = mountKit(TAutocomplete, { props: { source, debounceMs: 0, minChars: 1, modelValue: ITEMS[3] } })
+    const input = w.get('input')
+    await input.setValue('')
+    await nextTick()
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await nextTick()
+    expect((input.element as HTMLInputElement).value).toBe('Emex')
+    w.unmount()
+  })
+
   it('the logic: nothing found is said for a typed query only; under `minChars` nothing is said', async () => {
     const ac = useAutocomplete({ source: async () => [], canCreate: ref(false), debounceMs: 0, minChars: 2 })
     ac.search('')

@@ -42,8 +42,10 @@ export function useAutocomplete(opts: AcOptions) {
   const nothingFound = computed(() => !loading.value && !error.value && !!answered.value && !items.value.length && !createRow.value)
   /** An empty field's answer: the page's heading («Վերջինները») stands over it, so it is not read as a search (B-AUTO-2). */
   const offered = computed(() => !loading.value && !error.value && answered.value === '' && items.value.length > 0)
-  /** The list is drawn only when it has something to say. */
-  const shown = computed(() => open.value && (loading.value || error.value || items.value.length > 0 || createRow.value || nothingFound.value))
+  /** The list is drawn only when it has something to say; an empty field's first answer is awaited unseen (no «Բեռնվում է» flash). */
+  const shown = computed(
+    () => open.value && ((loading.value && (!!query.value.trim() || answered.value !== null)) || error.value || items.value.length > 0 || createRow.value || nothingFound.value),
+  )
   /** Rows the cursor walks: the items, then the create row. */
   const rowCount = computed(() => items.value.length + (createRow.value ? 1 : 0))
 
@@ -58,6 +60,12 @@ export function useAutocomplete(opts: AcOptions) {
       if (my !== seq) return
       items.value = found
       answered.value = q
+      // an empty field with nothing to offer closes: no list, no layer — Escape goes to the window (B-AUTO-2, -7)
+      if (!q && !found.length) {
+        answered.value = null
+        close()
+        return
+      }
       // the cursor starts on the first item that can be picked (B-AUTO-12), else the create row, else the first row
       const first = found.findIndex((i) => !i.disabled)
       // (the create row is read as it will stand once loading ends — `createRow` waits for it)
@@ -78,6 +86,8 @@ export function useAutocomplete(opts: AcOptions) {
   function search(q: string) {
     query.value = q
     open.value = true
+    // Enter before the answer picks nothing — never the previous answer's row (a scanner's «ABC123⏎» over the latest)
+    cursor.value = -1
     if (timer) clearTimeout(timer)
     if (q.trim().length < minChars) {
       seq++

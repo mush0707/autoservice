@@ -34,6 +34,7 @@ const error = computed(() =>
 )
 /** D-AS-16, B-STOCK-25: a unit counted whole takes digits only. */
 const whole = computed(() => countsWhole(props.unit))
+const refused = ref(false) // B-FIELD-8: a refused point said until the field is left
 const zero = computed(() => toMilli(form.quantity) === 0)
 const rest = computed(() => props.others.filter((o) => o.id !== props.place?.id).map((o) => `${label(o)} · ${qty(o.quantity, props.unit)}`).join(', '))
 
@@ -63,7 +64,17 @@ function save() {
   <TModal v-model:open="open" size="sm" :title="t('wh.qty.title', { place: where })" :dirty="form.isDirty" :close-on-outside="false" :persistent="form.processing">
     <form id="tb-qty-form" class="d-flex flex-column gap-3" novalidate @submit.prevent="save">
       <div class="text-secondary">{{ t('wh.qty.lead', { place: where, qty: place ? qty(place.quantity, unit) : '' }) }}</div>
-      <TInput v-model="form.quantity" v-digits="whole" :inputmode="whole ? 'numeric' : 'decimal'" :label="t('wh.qty.label')" :error="error" autofocus>
+      <TInput
+        v-model="form.quantity"
+        v-digits="whole"
+        :inputmode="whole ? 'numeric' : 'decimal'"
+        :label="t('wh.qty.label')"
+        :error="error"
+        :hint="refused && !error ? wholeErr(unit) : undefined"
+        autofocus
+        @digits-refused="refused = true"
+        @focusout="refused = false"
+      >
         <template #append><span class="px-2">{{ unitText(unit) }}</span></template>
       </TInput>
       <div v-if="!error && place" class="form-hint" style="margin-top: -0.5rem">

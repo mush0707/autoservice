@@ -96,6 +96,20 @@ describe('the stepper of a whole unit (B-STOCK-25)', () => {
     w.unmount()
   })
 
+  it('a refused point is said under the field until the field is left (B-FIELD-8: «15» never silent)', async () => {
+    const w = mountKit(QtyStepper, { props: { modelValue: '1', unit: 'հատ', label: 'Քանակ', hint: 'Կլինի 3 հատ' } })
+    const input = w.find('input')
+    expect(w.find('.form-hint').text()).toBe('Կլինի 3 հատ')
+    before(input.element, '.')
+    await nextTick()
+    expect(w.find('[role=status]').text()).toBe('Քանակը պետք է ամբողջ թիվ լինի (հատ)')
+    expect(w.find('.invalid-feedback').exists()).toBe(false) // a note, not an error: «15» is a valid number
+    await input.trigger('blur')
+    expect(w.find('[role=status]').exists()).toBe(false)
+    expect(w.find('.form-hint').text()).toBe('Կլինի 3 հատ')
+    w.unmount()
+  })
+
   it('switching to a unit with decimals switches the refusal off', async () => {
     const w = mountKit(QtyStepper, { props: { modelValue: '1', unit: 'հատ', label: 'Քանակ' } })
     await w.setProps({ unit: 'կգ' })

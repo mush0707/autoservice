@@ -133,6 +133,7 @@ function submit() {
 const err = (k: string) => (form.errors as Record<string, string>)[k]
 /** D-AS-16: a minimum of a part counted whole is a whole number — said under the field, the save kept off. */
 const minWhole = computed(() => countsWhole(form.unit))
+const minRefused = ref(false) // B-FIELD-8: a refused point said until the field is left
 const minErr = computed(() => (fitsUnit(String(form.min_stock).replace(',', '.'), form.unit) ? err('min_stock') : wholeErr(form.unit)))
 </script>
 
@@ -198,7 +199,16 @@ const minErr = computed(() => (fitsUnit(String(form.min_stock).replace(',', '.')
 
       <div class="row g-3">
         <div class="col-sm-6">
-          <TInput v-model="form.min_stock" v-digits="minWhole" :inputmode="minWhole ? 'numeric' : 'decimal'" :label="t('wh.form.min')" :error="minErr">
+          <TInput
+            v-model="form.min_stock"
+            v-digits="minWhole"
+            :inputmode="minWhole ? 'numeric' : 'decimal'"
+            :label="t('wh.form.min')"
+            :error="minErr"
+            :hint="minRefused && !minErr ? wholeErr(form.unit) : undefined"
+            @digits-refused="minRefused = true"
+            @focusout="minRefused = false"
+          >
             <template #append><span class="px-2">{{ unit(form.unit) }}</span></template>
           </TInput>
         </div>

@@ -37,6 +37,7 @@ final class EntryRoutesTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame('6.000', Stock::query()->sole()->quantity);
+        $this->assertSame($part->id, session('flash.part_id'));
         $this->assertSame(12000, $part->fresh()->sale_price);
         // the same price the second time writes nothing
         $row = PartPriceChange::query()->sole();

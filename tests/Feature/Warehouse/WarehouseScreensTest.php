@@ -57,7 +57,7 @@ final class WarehouseScreensTest extends TestCase
 
     public function test_a_put_from_the_part_page_comes_back_to_it_with_the_new_row(): void
     {
-        $part = $this->part();
+        $part = $this->part(['sale_price' => 1000]);
         $cell = $this->aCell('A', '03', '12');
         $admin = $this->admin();
 
@@ -74,7 +74,7 @@ final class WarehouseScreensTest extends TestCase
 
     public function test_a_new_description_typed_while_placing_joins_the_library(): void
     {
-        $part = $this->part();
+        $part = $this->part(['sale_price' => 1000]);
         $admin = $this->admin();
 
         $this->actingAs($admin)->from("/warehouse/parts/{$part->id}")
@@ -135,5 +135,15 @@ final class WarehouseScreensTest extends TestCase
             ->component('Auth/Login')
             ->where('flash.type', 'info')
             ->where('flash.message', __('app.auth.signed_out')));
+    }
+
+    public function test_the_entry_window_gets_the_kinds_on_a_cell_and_the_tree_on_the_list_only_when_asked(): void
+    {
+        $this->kind();
+        $this->actingAs($this->admin())->get('/warehouse/places')->assertInertia(fn (Assert $page) => $page->has('sections', 1));
+        $this->actingAs($this->personWith(['warehouse.view', 'warehouse.stock.receive']))->get('/warehouse/places')
+            ->assertInertia(fn (Assert $page) => $page->where('sections', []));
+        $this->get('/warehouse')->assertInertia(fn (Assert $page) => $page->missing('tree')
+            ->reloadOnly('tree', fn (Assert $reload) => $reload->has('tree')));
     }
 }

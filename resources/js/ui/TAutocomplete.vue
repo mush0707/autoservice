@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** An async search field: debounced, stale answers dropped, a keyboard cursor (↑ ↓ Enter Esc), and the
- *  «+ Ավելացնել նոր …» row when the typed text is not found (emits `create`). */
+ *  «+ Ավելացնել նոր …» row when the typed text is not found (emits `create`); `createLabel` names that row by the thing
+ *  it makes («+ Նոր պահեստամաս «…»» — B-AUTO-11). */
 import { computed, onBeforeUnmount, ref, toRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconSearch, IconX } from '@tabler/icons-vue'
@@ -19,6 +20,8 @@ const props = withDefaults(
     required?: boolean
     /** Offer «+ Ավելացնել նոր «text»» when the text is not found; pressing it emits `create`. */
     canCreate?: boolean
+    /** The create row's words for the typed text (B-AUTO-11); «+ Ավելացնել նոր «…»» when not given. */
+    createLabel?: (q: string) => string
     debounceMs?: number
     minChars?: number
     id?: string
@@ -156,7 +159,7 @@ defineExpose({ ac })
               @mouseenter="ac.cursor.value = ac.items.value.length"
               @click="pickCreate"
             >
-              {{ t('ui.addNew', { q: ac.query.value.trim() }) }}
+              {{ createLabel ? createLabel(ac.query.value.trim()) : t('ui.addNew', { q: ac.query.value.trim() }) }}
             </button>
           </template>
         </div>

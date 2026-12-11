@@ -55,7 +55,7 @@ final class PriceService
             ->orderByDesc('created_at')->orderByDesc('id')->get()
             ->map(fn (PartPriceChange $c) => [
                 'id' => $c->id,
-                'at' => $c->created_at->setTimezone(self::CLOCK)->format('Y-m-d H:i'),
+                'at' => $c->created_at->setTimezone(self::CLOCK)->format('d.m.Y H:i'),
                 'who' => (string) $c->user?->name,
                 'old' => $c->old_price,
                 'new' => $c->new_price,

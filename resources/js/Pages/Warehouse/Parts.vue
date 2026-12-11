@@ -7,12 +7,13 @@
  * model, «Ակտիվ / Արխիվ» and the page live in the URL (`useListQuery`, B-PAGE-4); the server searches every code without
  * spaces or dashes (C2). States: empty library (no bar — G-UX-14, B-STATE-2), nothing found (with «Մաքրել որոնումը»),
  * a refresh keeps the rows (B-TABLE-9), a failed one says so with «Կրկին փորձել» (B-STATE-6, -7).
- * Rules carried: B-PARTS-1…11, B-FILTER-1…34 (by TFilterBar), B-SEARCH-*, B-TABLE-*, B-ROW-1…9, B-PAG-*, B-HEADER-1…3,
+ * The main button «Մուտքագրել» opens the entry (E1, B-STOCK-2, -19…22); a row's «⋯» the sale price's window (E2, B-PRICE-1).
+ * Rules carried: B-PARTS-1…11, B-ROWACT-1…3, B-FILTER-1…34 (by TFilterBar), B-SEARCH-*, B-TABLE-*, B-ROW-1…9, B-PAG-*, B-HEADER-1…3,
  * B-TABS-3, -6, B-STATE-2…11, B-PRESS-*, B-DRAWER-* (the part form), B-MODAL-* (makes, import), B-IMPORT-*.
  */
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
-import { IconArchiveOff, IconCar, IconFileImport, IconPackage, IconPlus, IconSearchOff } from '@tabler/icons-vue'
+import { IconArchiveOff, IconCar, IconCurrencyDram, IconFileImport, IconPackage, IconPackageImport, IconPlus, IconSearchOff } from '@tabler/icons-vue'
 import {
   TBadge,
   TButton,
@@ -39,13 +40,15 @@ import SectionNav from '@/warehouse/SectionNav.vue'
 import PartForm from '@/warehouse/PartForm.vue'
 import MakesModal from '@/warehouse/MakesModal.vue'
 import ImportModal from '@/warehouse/ImportModal.vue'
+import EntryModal from '@/warehouse/EntryModal.vue'
+import PriceModal from '@/warehouse/PriceModal.vue'
 import { sectionIcon } from '@/warehouse/icons'
 import { STATE_TONE, fmtQty, matchedOther, pick, splitHit, stockState } from '@/warehouse/logic'
 import { rememberList, useVisitState } from '@/warehouse/useVisitState'
 import { useWh } from '@/warehouse/useWh'
 import { listUrl } from '@/ui/logic/query'
 import { isModifiedClick } from '@/ui/navigate'
-import type { Make, Paginated, PartRow, Section } from '@/warehouse/types'
+import type { Make, Paginated, PartRow, PriceHistory, Section, TreeRow } from '@/warehouse/types'
 
 const props = defineProps<{
   filters: { q: string; section: number | null; kind: number | null; model: number | null; archived: boolean }
@@ -55,6 +58,8 @@ const props = defineProps<{
   units: string[]
   codeTypes: string[]
   lowStockCount: number
+  tree?: TreeRow[]
+  priceHistory?: PriceHistory | null
 }>()
 const { t, en, name, unit, money, can } = useWh()
 const toasts = useToasts()
@@ -182,12 +187,36 @@ const formOpen = ref(false)
 const makesOpen = ref(false)
 const importOpen = ref(false)
 const moreActions = computed<MenuAction[]>(() => [
+  ...(can('warehouse.parts.manage') && can('warehouse.stock.receive') ? [{ key: 'new', label: t('wh.parts.new'), icon: IconPlus }] : []),
   ...(can('warehouse.parts.manage') ? [{ key: 'makes', label: t('wh.parts.makes'), icon: IconCar }] : []),
   ...(can('warehouse.parts.import') ? [{ key: 'import', label: t('wh.parts.import'), icon: IconFileImport }] : []),
 ])
 function onMore(key: string) {
   if (key === 'makes') makesOpen.value = true
   if (key === 'import') importOpen.value = true
+  if (key === 'new') formOpen.value = true
+}
+
+/* ── the entry (E1) and the sale price's window (E2) ── */
+const entryOpen = ref(false)
+/** The rows the person just changed light up (B-STOCK-15, -22, B-PRICE-5). */
+const lit = ref<number[]>([])
+function entered(_stock: number | null, _place: string, partId: number | null) {
+  if (partId) lit.value = [partId]
+}
+const priceOpen = ref(false)
+const pricePart = ref<{ id: number; name: string; sale_price: number } | null>(null)
+/** B-ROWACT-1…3: the row's «⋯» — the price for the prices' key (B-PRICE-1). */
+const rowActions = computed<MenuAction[] | undefined>(() =>
+  can('warehouse.prices.manage') ? [{ key: 'price', label: t('wh.price.menu'), icon: IconCurrencyDram }] : undefined,
+)
+function onRowAction(key: string, r: RowView) {
+  if (key !== 'price') return
+  pricePart.value = { id: r.id, name: r.label, sale_price: r.sale_price }
+  priceOpen.value = true
+}
+function loadTree() {
+  router.reload({ only: ['tree'] })
 }
 </script>
 
@@ -199,7 +228,9 @@ function onMore(key: string) {
         <TButton v-if="can('warehouse.parts.import')" :icon="IconFileImport" @click="importOpen = true">{{ t('wh.parts.import') }}</TButton>
       </template>
       <TMenu v-else-if="moreActions.length" :actions="moreActions" :label="t('wh.more')" @select="onMore" />
-      <TButton v-if="can('warehouse.parts.manage')" variant="main" :icon="IconPlus" @click="formOpen = true">{{ t('wh.parts.new') }}</TButton>
+      <!-- E1 (D-AS-3): the main button enters a part; the library's «Նոր պահեստամաս» stays as a secondary one (B-BASE-6) -->
+      <TButton v-if="can('warehouse.parts.manage') && (!phone || !can('warehouse.stock.receive'))" :variant="can('warehouse.stock.receive') ? 'secondary' : 'main'" :icon="IconPlus" @click="formOpen = true">{{ t('wh.parts.new') }}</TButton>
+      <TButton v-if="can('warehouse.stock.receive')" variant="main" :icon="IconPackageImport" @click="entryOpen = true">{{ t('wh.entry.open') }}</TButton>
     </template>
 
     <div class="d-flex gap-3 align-items-start">
@@ -211,7 +242,8 @@ function onMore(key: string) {
           <TEmptyState :icon="IconPackage" :title="t('wh.parts.emptyTitle')" :text="t('wh.parts.emptyText')">
             <div class="d-flex gap-2 flex-wrap justify-content-center">
               <TButton v-if="can('warehouse.parts.import')" :icon="IconFileImport" @click="importOpen = true">{{ t('wh.parts.import') }}</TButton>
-              <TButton v-if="can('warehouse.parts.manage')" variant="main" :icon="IconPlus" @click="formOpen = true">{{ t('wh.parts.new') }}</TButton>
+              <TButton v-if="can('warehouse.parts.manage')" :variant="can('warehouse.stock.receive') ? 'secondary' : 'main'" :icon="IconPlus" @click="formOpen = true">{{ t('wh.parts.new') }}</TButton>
+              <TButton v-if="can('warehouse.stock.receive')" variant="main" :icon="IconPackageImport" @click="entryOpen = true">{{ t('wh.entry.open') }}</TButton>
             </div>
           </TEmptyState>
         </div>
@@ -257,7 +289,10 @@ function onMore(key: string) {
               :loading="visit.loading.value"
               :error="visit.error.value"
               :row-class="(r) => (r.is_archived ? 'tb-row-archived' : undefined)"
+              :actions="rowActions"
+              :flash="lit"
               @row-click="open"
+              @action="onRowAction"
               @retry="visit.retry"
             >
               <template #cell-pic="{ row }">
@@ -341,5 +376,7 @@ function onMore(key: string) {
     <PartForm v-model:open="formOpen" :sections="sections" :makes="makes" :units="units" :code-types="codeTypes" />
     <MakesModal v-model:open="makesOpen" :makes="makes" />
     <ImportModal v-model:open="importOpen" />
+    <EntryModal v-model:open="entryOpen" :sections="sections" :tree="tree ?? null" @need-tree="loadTree" @saved="entered" />
+    <PriceModal v-model:open="priceOpen" :part="pricePart" :history="priceHistory" @saved="(id) => (lit = [id])" />
   </WarehouseFrame>
 </template>

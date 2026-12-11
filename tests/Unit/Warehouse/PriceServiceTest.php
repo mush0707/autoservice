@@ -84,7 +84,7 @@ final class PriceServiceTest extends TestCase
         $rows = $this->prices()->history($part);
 
         $this->assertSame([['Արամ', 1000, 2000], ['Աննա', null, 1000]], array_map(fn ($r) => [$r['who'], $r['old'], $r['new']], $rows));
-        $this->assertSame('2026-12-11 12:05', $rows[0]['at']);
+        $this->assertSame('11.12.2026 12:05', $rows[0]['at']);
     }
 
     public function test_a_deleted_part_takes_its_history(): void

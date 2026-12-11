@@ -34,7 +34,8 @@ final class StockController
             return $this->stock->put($part, $request->place(), $request->milli());
         });
 
-        return Flash::saved($row->id);
+        // the stock row lights on the part's page, the part's row on the list (B-STOCK-15, -22)
+        return Flash::saved($row->id, ['part_id' => $row->part_id]);
     }
 
     public function update(StockUpdateRequest $request, Stock $stock): RedirectResponse

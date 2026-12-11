@@ -206,7 +206,12 @@ defineExpose({ query, typed, values, sort, page, view, flash: flasher.flash })
           @click="clickable && open(row, $event.currentTarget)"
           @keydown="onRowKey($event, row)"
         >
-          <slot name="item" :row="row" />
+          <!-- B-ROWACT-3: a phone row has one «⋯» -->
+          <div v-if="hasActions" class="d-flex gap-2 align-items-start">
+            <div class="flex-fill min-w-0"><slot name="item" :row="row" /></div>
+            <TMenu :actions="rowActions(row)" @select="emit('action', $event, row)" />
+          </div>
+          <slot v-else name="item" :row="row" />
         </div>
       </TransitionGroup>
       <div v-else key="rows" class="table-responsive">

@@ -147,6 +147,20 @@ describe('TDataTable', () => {
     w.unmount()
   })
 
+  it('B-ROWACT-3: a stacked (phone) row has its one «⋯», which never presses the row', async () => {
+    const w = mountKit(TDataTable, {
+      props: { ...base, clickable: true, stacked: true, actions: [{ key: 'price', label: 'Վաճառքի գին' }] },
+    })
+    const items = w.findAll('[role="listitem"]')
+    expect(items).toHaveLength(4)
+    await items[2]!.get('button[aria-haspopup="menu"]').trigger('click')
+    await w.get('[role="menuitem"]').trigger('click')
+    expect(w.emitted('action')![0]).toEqual(['price', rows[2]])
+    vi.advanceTimersByTime(150)
+    expect(w.emitted('row-click')).toBeUndefined()
+    w.unmount()
+  })
+
   it('B-FEEDBACK-1…4: `flash` lights the changed rows 2 s, then they fade out', async () => {
     const w = mountKit(TDataTable, { props: base })
     await w.setProps({ flash: ['2'] })

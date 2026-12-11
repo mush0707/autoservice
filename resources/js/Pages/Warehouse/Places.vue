@@ -45,12 +45,12 @@ import { useForm } from '@inertiajs/vue3'
 import WarehouseFrame from '@/warehouse/WarehouseFrame.vue'
 import LevelModal, { type LevelTarget } from '@/warehouse/LevelModal.vue'
 import CellsModal from '@/warehouse/CellsModal.vue'
-import PutModal from '@/warehouse/PutModal.vue'
+import EntryModal from '@/warehouse/EntryModal.vue'
 import { cellHome, findCells, occupancy, rackFull } from '@/warehouse/logic'
 import { isModifiedClick, pressNavigate } from '@/ui/navigate'
 import { rememberList, useVisitState } from '@/warehouse/useVisitState'
 import { useWh } from '@/warehouse/useWh'
-import type { Content, Description, TreeRack, TreeRow } from '@/warehouse/types'
+import type { Content, Description, Section, TreeRack, TreeRow } from '@/warehouse/types'
 
 const props = defineProps<{
   warehouse: { id: number; name: string; address: string | null }
@@ -59,6 +59,8 @@ const props = defineProps<{
   openCell: { id: number; full_code: string; is_active: boolean; stock: Content[] } | null
   openDescription: { id: number; text: string; stock: Content[] } | null
   lowStockCount: number
+  /** For a new part in a cell's entry window (E1, Q1 (a)); empty without the library's key. */
+  sections: Section[]
 }>()
 const { t, name, qty, can } = useWh()
 const toasts = useToasts()
@@ -623,6 +625,6 @@ const contentLine = (c: Content) => [c.part.codes[0], c.part.brand].filter(Boole
 
     <LevelModal v-model:open="levelOpen" :target="level" :rows="tree" @saved="levelSaved" />
     <CellsModal v-model:open="cellsOpen" :rack="chosenRack" :rack-code="rackCode" @saved="cellsSaved" />
-    <PutModal v-model:open="putOpen" :cell="putCell" @saved="afterPut" />
+    <EntryModal v-model:open="putOpen" :cell="putCell" :sections="sections" @saved="afterPut" />
   </WarehouseFrame>
 </template>

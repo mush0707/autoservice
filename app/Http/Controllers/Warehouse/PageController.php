@@ -34,7 +34,7 @@ final class PageController
     public function __construct(private StockQueries $stock) {}
 
     /** Scenarios C1, C2, C6, D4 (totals): the library's search with its filters. */
-    public function parts(Request $request, PartSearch $search): Response
+    public function parts(Request $request, PartSearch $search, StructureService $structure): Response
     {
         $filters = [
             'q' => mb_substr(trim((string) $request->query('q', '')), 0, 100),
@@ -53,6 +53,8 @@ final class PageController
             ...$this->library(),
             'lowStockCount' => $this->stock->lowStockCount(),
             'priceHistory' => $this->priceHistory($request, null),
+            // the entry window's place picker «Ծառից» (E1) — only when it asks
+            'tree' => Inertia::optional(fn () => $structure->tree(Warehouse::main())),
         ]);
     }
 
@@ -77,6 +79,8 @@ final class PageController
                 'stock' => $this->stock->contents('place_description_id', $description->id),
             ] : null,
             'lowStockCount' => $this->stock->lowStockCount(),
+            // a cell's entry window may add a part by its name and kind (E1, Q1 (a)) — for whom keeps the library
+            'sections' => $request->user()->hasPermission('warehouse.parts.manage') ? $this->sections() : [],
         ]);
     }
 
@@ -143,15 +147,21 @@ final class PageController
         ];
     }
 
+    /** @return list<array<string, mixed>> the library's sections with their kinds (a filter, the part form, a new part's kind) */
+    private function sections(): array
+    {
+        return PartSection::query()->orderBy('sort')->orderBy('id')->with(['kinds' => fn ($q) => $q->withCount('parts')])->get()
+            ->map(fn (PartSection $s) => [
+                'id' => $s->id, 'name_hy' => $s->name_hy, 'name_en' => $s->name_en, 'sort' => $s->sort,
+                'kinds' => $s->kinds->map(fn ($k) => ['id' => $k->id, 'name_hy' => $k->name_hy, 'name_en' => $k->name_en, 'sort' => $k->sort, 'parts' => $k->parts_count])->all(),
+            ])->all();
+    }
+
     /** @return array<string, mixed> the library's lists a filter or a form picks from */
     private function library(): array
     {
         return [
-            'sections' => PartSection::query()->orderBy('sort')->orderBy('id')->with(['kinds' => fn ($q) => $q->withCount('parts')])->get()
-                ->map(fn (PartSection $s) => [
-                    'id' => $s->id, 'name_hy' => $s->name_hy, 'name_en' => $s->name_en, 'sort' => $s->sort,
-                    'kinds' => $s->kinds->map(fn ($k) => ['id' => $k->id, 'name_hy' => $k->name_hy, 'name_en' => $k->name_en, 'sort' => $k->sort, 'parts' => $k->parts_count])->all(),
-                ])->all(),
+            'sections' => $this->sections(),
             'makes' => VehicleMake::query()->orderBy('name')->with(['models' => fn ($q) => $q->withCount('parts')])->get()
                 ->map(fn (VehicleMake $m) => [
                     'id' => $m->id, 'name' => $m->name,

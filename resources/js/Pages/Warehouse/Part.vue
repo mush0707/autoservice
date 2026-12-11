@@ -1,0 +1,270 @@
+<script setup lang="ts">
+/**
+ * One part's page (D4, C4, C5, D1–D3 — the approved design: the part as a full page, AS-003). The header: the way back to
+ * the list it came from (its filters and page kept — B-NEVER-7), the name with its state, «Խմբագրել», «⋯» (archive,
+ * delete) and the main «Տեղադրել». «Որտեղ է դրված»: every place with its quantity, «Փոխել» and «Տեղափոխել» per place, the
+ * total against the minimum; a cell opens on Տեղեր. Beside it the part's data: codes, brand, price, unit, the models it
+ * fits. A saved stock change lights its row and marks a new place «Նոր» (B-STOCK-15, B-FEEDBACK-1). Delete is refused
+ * while the part lies anywhere, with archiving offered instead (C5); `?put=1` opens «Տեղադրել» (from Քիչ մնացորդ).
+ * Rules carried: B-HEADER-1…3, B-PAGE-1…3, B-STOCK-1…18, B-PICKER-*, B-PARTFORM-*, B-CONFIRM-*, B-MODAL-*, B-FEEDBACK-1.
+ */
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { Head, Link, router } from '@inertiajs/vue3'
+import { IconArchive, IconArchiveOff, IconArrowLeft, IconBox, IconMapPin, IconMapPinOff, IconPackageImport, IconPencil, IconTrash } from '@tabler/icons-vue'
+import { TBadge, TButton, TConfirmDialog, TEmptyState, TIconButton, TMenu, TModal, useFlash, useMedia, useToasts, PHONE, TABLET, type MenuAction } from '@/ui'
+import PartForm from '@/warehouse/PartForm.vue'
+import PutModal, { type PutPart } from '@/warehouse/PutModal.vue'
+import QtyModal from '@/warehouse/QtyModal.vue'
+import MoveModal from '@/warehouse/MoveModal.vue'
+import { sectionIcon } from '@/warehouse/icons'
+import { STATE_TONE, pick, stockState, yearsText } from '@/warehouse/logic'
+import { useWh } from '@/warehouse/useWh'
+import type { Make, PartFull, Section, StockPlace, TreeRow } from '@/warehouse/types'
+
+const props = defineProps<{ part: PartFull; places: StockPlace[]; sections: Section[]; makes: Make[]; units: string[]; codeTypes: string[]; tree?: TreeRow[] }>()
+const { t, en, name, unit, qty, money, can } = useWh()
+const toasts = useToasts()
+const phone = useMedia(PHONE)
+const tablet = useMedia(TABLET)
+const desktop = computed(() => !phone.value && !tablet.value)
+
+/** Back to the list as it was (its URL is kept by the list page — B-NEVER-7). */
+const listUrl = (() => {
+  try {
+    return sessionStorage.getItem('tb.wh.list') || '/warehouse'
+  } catch {
+    return '/warehouse'
+  }
+})()
+
+const title = computed(() => name(props.part))
+const state = computed(() => stockState(props.part.total, props.part.low))
+const section = computed(() => props.sections.find((s) => s.id === props.part.section_id))
+const kind = computed(() => section.value?.kinds.find((k) => k.id === props.part.kind_id))
+const secKind = computed(() => `${pick(section.value ?? { name_hy: props.part.section }, en.value)} › ${pick(kind.value ?? { name_hy: props.part.kind }, en.value)}`)
+const otherName = computed(() => (en.value ? props.part.name_hy : props.part.name_en))
+const icon = computed(() => sectionIcon(section.value?.name_en))
+const models = computed(() => {
+  const all = props.makes.flatMap((m) => m.models.map((v) => ({ ...v, make: m.name })))
+  return props.part.models.map((m) => {
+    const v = all.find((x) => x.id === m.id)
+    return v ? `${v.make} ${v.name} · ${yearsText(v.year_from, v.year_to)}` : m.name
+  })
+})
+const placeName = (p: StockPlace) => p.cell?.full_code ?? p.description?.text ?? ''
+const rackOf = (code: string) => code.split('-').slice(0, 2).join('-')
+
+/* ── the stock windows ── */
+const putOpen = ref(false)
+const qtyOpen = ref(false)
+const moveOpen = ref(false)
+const current = ref<StockPlace | null>(null)
+const putPart = computed<PutPart>(() => ({ id: props.part.id, name: title.value, oem: props.part.oem_code, unit: props.part.unit, total: props.part.total }))
+const lit = useFlash()
+const fresh = ref<number | null>(null)
+function saved(id: number | null) {
+  if (!id) return
+  fresh.value = id
+  void nextTick(() => lit.flash([id]))
+}
+function loadTree() {
+  router.reload({ only: ['tree'] })
+}
+function change(p: StockPlace) {
+  current.value = p
+  qtyOpen.value = true
+}
+function move(p: StockPlace) {
+  current.value = p
+  moveOpen.value = true
+}
+onMounted(() => {
+  if (new URLSearchParams(window.location.search).get('put') === '1' && can('warehouse.stock.receive')) putOpen.value = true
+})
+
+/* ── edit, archive, delete ── */
+const formOpen = ref(false)
+const refusedOpen = ref(false)
+const confirmDelete = ref(false)
+const deleting = ref(false)
+const actions = computed<MenuAction[]>(() =>
+  can('warehouse.parts.manage')
+    ? [
+        props.part.is_archived
+          ? { key: 'unarchive', label: t('wh.part.unarchive'), icon: IconArchiveOff }
+          : { key: 'archive', label: t('wh.part.archive'), icon: IconArchive },
+        { key: 'delete', label: t('wh.delete'), icon: IconTrash, danger: true },
+      ]
+    : [],
+)
+function setArchived(v: boolean) {
+  router.put(`/warehouse/parts/${props.part.id}/archived`, { is_archived: v }, {
+    preserveScroll: true,
+    onSuccess: () => {
+      refusedOpen.value = false
+      toasts.show('success', t(v ? 'wh.part.archivedToast' : 'wh.part.unarchivedToast', { name: title.value }))
+    },
+  })
+}
+function onAction(key: string) {
+  if (key === 'archive') setArchived(true)
+  else if (key === 'unarchive') setArchived(false)
+  else if (key === 'delete') {
+    if (props.places.length) refusedOpen.value = true
+    else confirmDelete.value = true
+  }
+}
+function destroy() {
+  deleting.value = true
+  const n = title.value
+  router.delete(`/warehouse/parts/${props.part.id}`, {
+    onSuccess: () => toasts.show('success', t('wh.part.deleted', { name: n })),
+    onError: (e) => {
+      confirmDelete.value = false
+      if (e.part) toasts.show('danger', e.part)
+    },
+    onFinish: () => (deleting.value = false),
+  })
+}
+const placesList = computed(() => props.places.map(placeName).join(', '))
+</script>
+
+<template>
+  <Head :title="title" />
+  <div class="page-header d-print-none">
+    <div class="container-xl">
+      <div class="d-flex flex-wrap align-items-end gap-3">
+        <div class="flex-fill min-w-0" style="flex-basis: 260px">
+          <ol class="breadcrumb breadcrumb-arrows mb-1" aria-label="breadcrumb">
+            <li class="breadcrumb-item"><Link href="/">{{ t('nav.home') }}</Link></li>
+            <li class="breadcrumb-item"><Link :href="listUrl">{{ t('wh.title') }}</Link></li>
+            <li class="breadcrumb-item"><Link :href="listUrl">{{ t('wh.tabs.parts') }}</Link></li>
+          </ol>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h2 class="page-title lh-sm">{{ title }}</h2>
+            <TBadge :tone="STATE_TONE[state]">{{ t(`wh.state.${state}`) }}</TBadge>
+            <TBadge v-if="part.is_archived" tone="gray">{{ t('wh.state.archived') }}</TBadge>
+          </div>
+        </div>
+        <div class="btn-list flex-nowrap" :class="{ 'w-100': phone }">
+          <TIconButton :icon="IconArrowLeft" :label="t('wh.back')" @click="router.visit(listUrl)" />
+          <TButton v-if="can('warehouse.parts.manage')" :icon="IconPencil" @click="formOpen = true">{{ t('wh.edit') }}</TButton>
+          <TMenu v-if="actions.length" :actions="actions" :label="t('wh.more')" @select="onAction" />
+          <TButton v-if="can('warehouse.stock.receive')" variant="main" class="flex-fill" :icon="IconPackageImport" @click="putOpen = true">{{ t('wh.put') }}</TButton>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <div class="container-xl">
+      <div class="d-flex gap-3 align-items-start" :class="desktop ? 'flex-row' : 'flex-column'">
+        <div class="card flex-fill min-w-0" :class="{ 'w-100': !desktop }" style="flex-basis: 460px">
+          <div class="card-header">
+            <h3 class="card-title">{{ t('wh.part.where') }}</h3>
+            <span class="ms-auto text-secondary tb-num">{{ t('wh.nPlaces', { n: places.length }) }}</span>
+          </div>
+          <div v-if="places.length" class="table-responsive">
+            <table class="table table-vcenter card-table mb-0">
+              <thead>
+                <tr>
+                  <th style="width: 52%">{{ t('wh.part.place') }}</th>
+                  <th class="text-end" style="width: 18%">{{ t('wh.part.qty') }}</th>
+                  <th class="text-end" style="width: 30%"><span class="visually-hidden">{{ t('ui.actions') }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="p in places" :key="p.id" :class="lit.cls(p.id)">
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="avatar avatar-sm tb-wh-avatar"><component :is="p.cell ? IconBox : IconMapPin" :size="16" aria-hidden="true" /></span>
+                      <div class="min-w-0">
+                        <Link v-if="p.cell" :href="`/warehouse/places?cell=${p.cell.id}`" class="font-monospace fw-medium">{{ p.cell.full_code }}</Link>
+                        <Link v-else-if="p.description" :href="`/warehouse/places?description=${p.description.id}`" class="fw-medium text-reset">{{ p.description.text }}</Link>
+                        <div class="text-secondary small">{{ p.cell ? t('wh.part.rack', { code: rackOf(p.cell.full_code) }) : t('wh.part.outside') }}</div>
+                      </div>
+                      <TBadge v-if="fresh === p.id" tone="green">{{ t('wh.newBadge') }}</TBadge>
+                    </div>
+                  </td>
+                  <td class="text-end tb-num fw-bold text-nowrap">{{ qty(p.quantity, part.unit) }}</td>
+                  <td class="text-end">
+                    <div class="btn-list justify-content-end flex-nowrap">
+                      <TButton v-if="can('warehouse.stock.adjust')" size="sm" @click="change(p)">{{ t('wh.part.change') }}</TButton>
+                      <TButton v-if="can('warehouse.stock.move')" size="sm" @click="move(p)">{{ t('wh.part.move') }}</TButton>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th class="text-start">{{ t('wh.part.total') }} <span class="text-secondary fw-normal">· {{ t('wh.part.min') }} {{ qty(part.min_stock, part.unit) }}</span></th>
+                  <td class="text-end tb-num fw-bold text-nowrap">{{ qty(part.total, part.unit) }}</td>
+                  <td class="text-end"><TBadge :tone="STATE_TONE[state]">{{ t(`wh.state.${state}`) }}</TBadge></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <TEmptyState v-else :icon="IconMapPinOff" :title="t('wh.part.noPlaces')" :text="t('wh.part.noPlacesText')">
+            <TButton v-if="can('warehouse.stock.receive')" variant="main" @click="putOpen = true">{{ t('wh.put') }}</TButton>
+          </TEmptyState>
+        </div>
+
+        <div class="card min-w-0" :class="{ 'w-100': !desktop }" style="flex: 0 1 380px">
+          <div class="card-body d-flex flex-column gap-3">
+            <div class="d-flex gap-3 align-items-center">
+              <span class="avatar avatar-xl tb-wh-avatar" :style="part.image_url ? { backgroundImage: `url(${part.image_url})` } : undefined">
+                <component :is="icon" v-if="!part.image_url" :size="36" aria-hidden="true" />
+              </span>
+              <div class="min-w-0">
+                <div class="text-secondary small">{{ secKind }}</div>
+                <div v-if="otherName" class="fw-medium">{{ otherName }}</div>
+              </div>
+            </div>
+            <div class="datagrid" style="--tblr-datagrid-item-width: 9rem">
+              <div class="datagrid-item"><div class="datagrid-title">{{ t('wh.part.oem') }}</div><div class="datagrid-content font-monospace">{{ part.oem_code || '—' }}</div></div>
+              <div class="datagrid-item"><div class="datagrid-title">{{ t('wh.part.brand') }}</div><div class="datagrid-content">{{ part.brand || '—' }}</div></div>
+              <div class="datagrid-item"><div class="datagrid-title">{{ t('wh.part.price') }}</div><div class="datagrid-content tb-num">{{ money(part.sale_price) }}</div></div>
+              <div class="datagrid-item"><div class="datagrid-title">{{ t('wh.part.unit') }}</div><div class="datagrid-content">{{ unit(part.unit) }}</div></div>
+            </div>
+            <div>
+              <div class="datagrid-title mb-1">{{ t('wh.part.otherCodes') }}</div>
+              <div v-for="c in part.codes" :key="c.code" class="d-flex gap-2 align-items-baseline">
+                <span class="font-monospace">{{ c.code }}</span><span class="text-secondary small">{{ t(`wh.codeTypes.${c.type}`) }}</span>
+              </div>
+              <div v-if="!part.codes.length" class="text-secondary">{{ t('wh.part.noCodes') }}</div>
+            </div>
+            <div>
+              <div class="datagrid-title mb-2">{{ t('wh.part.fits') }}</div>
+              <div class="d-flex flex-wrap gap-1">
+                <span v-for="m in models" :key="m" class="badge bg-blue-lt">{{ m }}</span>
+                <span v-if="!models.length" class="text-secondary">{{ t('wh.part.noModels') }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <PartForm v-model:open="formOpen" :part="part" :placed="places.length > 0" :sections="sections" :makes="makes" :units="units" :code-types="codeTypes" />
+  <PutModal v-model:open="putOpen" :part="putPart" :places="places" :tree="tree ?? null" @need-tree="loadTree" @saved="saved" />
+  <QtyModal v-model:open="qtyOpen" :place="current" :part-name="title" :unit="part.unit" :others="places" @saved="saved" />
+  <MoveModal v-model:open="moveOpen" :place="current" :part-name="title" :unit="part.unit" :tree="tree ?? null" @need-tree="loadTree" @saved="saved" />
+
+  <TModal v-model:open="refusedOpen" size="sm" status="danger" :title="t('wh.part.refusedTitle')">
+    <p>{{ t('wh.part.refusedText', { name: title, places: placesList }) }}</p>
+    <p class="text-secondary mb-0">{{ t('wh.part.refusedHint') }}</p>
+    <template #footer="{ close }">
+      <TButton @click="close">{{ t('wh.close') }}</TButton>
+      <TButton v-if="!part.is_archived" variant="main" :icon="IconArchive" @click="setArchived(true)">{{ t('wh.part.archive') }}</TButton>
+    </template>
+  </TModal>
+  <TConfirmDialog
+    v-model:open="confirmDelete"
+    :title="t('wh.part.deleteTitle', { name: title })"
+    :text="t('wh.part.deleteText')"
+    :confirm-label="t('wh.delete')"
+    :loading="deleting"
+    @confirm="destroy"
+  />
+</template>

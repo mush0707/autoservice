@@ -83,8 +83,11 @@ final class PageController
         return Inertia::render('Warehouse/LowStock', ['parts' => $parts, 'lowStockCount' => count($parts)]);
     }
 
-    /** Scenarios C4, D4: one part — its fields for the edit form, every place it lies with the quantity, the total. */
-    public function part(Part $part): Response
+    /**
+     * Scenarios C4, D4: one part — its fields for the edit form, every place it lies with the quantity, the total.
+     * `tree` (the place picker's «Ծառից», D1 / D3 — AS-003) comes only when the page asks for it (a partial reload).
+     */
+    public function part(Part $part, StructureService $structure): Response
     {
         $part->load(['kind:id,section_id,name_hy', 'kind.section:id,name_hy', 'codes', 'models.make']);
         $where = $this->stock->placesOf($part);
@@ -100,6 +103,7 @@ final class PageController
             ],
             'places' => $where['places'],
             ...$this->library(),
+            'tree' => Inertia::optional(fn () => $structure->tree(Warehouse::main())),
         ]);
     }
 

@@ -4,6 +4,7 @@ namespace App\Warehouse\Import;
 
 use App\Models\Part;
 use App\Models\PartCode;
+use App\Models\PartCodeChange;
 use App\Models\PartKind;
 use App\Models\PartSection;
 use App\Models\VehicleModel;
@@ -176,7 +177,9 @@ final class PartsImporter
             return 'new';
         }
 
-        $changed = $this->addCodes($part, $codes);
+        // a code the part left through K1 stays an old code (found by the history), never one of its codes again
+        $old = PartCodeChange::query()->where('part_id', $part->id)->whereNotNull('old_code_norm')->pluck('old_code_norm')->all();
+        $changed = $this->addCodes($part, array_diff_key($codes, array_flip($old)));
         if ($model !== null && ! $part->models()->whereKey($model->id)->exists()) {
             $part->models()->attach($model->id);
             $changed = true;
@@ -197,6 +200,10 @@ final class PartsImporter
         $ofBrand = fn () => Part::query()->whereRaw("lower(coalesce(brand, '')) = ?", [mb_strtolower((string) $brand)]);
         if ($norms !== []) {
             $ids = PartCode::query()->whereIn('code_norm', $norms)->distinct()->pluck('part_id')->all();
+            if ($ids === []) {
+                // a code the part had before K1 changed it (D-AS-10): the row is still that part, never a duplicate
+                $ids = PartCodeChange::query()->whereIn('old_code_norm', $norms)->distinct()->pluck('part_id')->all();
+            }
             $holders = $ids === [] ? collect() : $ofBrand()->whereKey($ids)->orderBy('id')->get();
             if ($holders->count() > 1) {
                 throw new ImportRowError('its codes belong to several parts: '.$holders->pluck('name_hy')->implode(', '));

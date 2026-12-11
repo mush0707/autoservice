@@ -49,9 +49,12 @@ export function useAutocomplete(opts: AcOptions) {
       const found = await opts.source(q, ctrl.signal)
       if (my !== seq) return
       items.value = found
-      // the cursor starts on the first item that can be picked (B-AUTO-12), else the first row
+      // the cursor starts on the first item that can be picked (B-AUTO-12), else the create row, else the first row
       const first = found.findIndex((i) => !i.disabled)
-      cursor.value = first >= 0 ? first : found.length || createRow.value ? 0 : -1
+      // (the create row is read as it will stand once loading ends — `createRow` waits for it)
+      const q2 = q.trim().toLocaleLowerCase('hy')
+      const create = opts.canCreate.value && !!q2 && !found.some((i) => i.label.trim().toLocaleLowerCase('hy') === q2)
+      cursor.value = first >= 0 ? first : create ? found.length : found.length ? 0 : -1
     } catch (e) {
       if (my !== seq || (e as Error)?.name === 'AbortError') return
       items.value = []

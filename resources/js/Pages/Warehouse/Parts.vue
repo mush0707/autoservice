@@ -83,7 +83,8 @@ const defs = computed<FilterDef[]>(() => [
   // B-CODE-9: the parts without their main code, with the count
   { key: 'code', label: t('wh.parts.codeFilter'), options: [{ value: 'none', label: t('wh.code.none'), count: props.noCodeCount }] },
 ])
-const list = useListQuery(() => defs.value, { only: ['parts', 'filters', 'flash'] })
+// the «Կոդ չկա» count follows the other filters, so it comes back with the list (B-CODE-9)
+const list = useListQuery(() => defs.value, { only: ['parts', 'filters', 'flash', 'noCodeCount'] })
 const visit = useVisitState('/warehouse')
 const sectionNow = computed(() => Number(list.values.value.section?.[0]) || null)
 const kindNow = computed(() => Number(list.values.value.kind?.[0]) || null)

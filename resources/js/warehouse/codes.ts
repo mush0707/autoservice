@@ -30,15 +30,18 @@ export function looksLikeCode(text: string): boolean {
 }
 
 /** A part as `lookup/parts` answers it — what the holder's search reads. */
-export interface FoundPart { id: number; name_hy: string; name_en: string | null; brand: string | null; old_code?: string | null }
+export interface FoundPart { id: number; name_hy: string; name_en: string | null; brand: string | null; oem_code?: string | null; old_code?: string | null }
 
 /**
  * B-PARTFORM-6, B-CODE-4: the part of the same brand that holds `code` now (not one that held it once — `old_code`), for the
  * refusal's link; null when none is found.
  */
-export function pickHolder(found: FoundPart[], brand: string | null, except: number | null): FoundPart | null {
+export function pickHolder(found: FoundPart[], brand: string | null, except: number | null, code = ''): FoundPart | null {
   const b = (brand ?? '').trim().toLocaleLowerCase('en')
-  return found.find((p) => p.id !== except && !p.old_code && (p.brand ?? '').trim().toLocaleLowerCase('en') === b) ?? null
+  const same = found.filter((p) => p.id !== except && !p.old_code && (p.brand ?? '').trim().toLocaleLowerCase('en') === b)
+  // the search matches a part of a code: the part whose main code is the refused one first
+  const norm = codeNorm(code)
+  return same.find((p) => norm !== '' && codeNorm(p.oem_code ?? '') === norm) ?? same[0] ?? null
 }
 
 /** Asks `lookup/parts` for the holder of a refused code (B-PARTFORM-6); null on no answer. */
@@ -46,7 +49,7 @@ export async function findHolder(code: string, brand: string | null, except: num
   try {
     const r = await fetch(`/warehouse/lookup/parts?q=${encodeURIComponent(code)}`, { headers: { Accept: 'application/json' } })
     const data = (await r.json()) as { data: FoundPart[] }
-    return pickHolder(data.data, brand, except)
+    return pickHolder(data.data, brand, except, code)
   } catch {
     return null
   }

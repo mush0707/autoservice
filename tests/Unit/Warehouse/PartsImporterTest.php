@@ -6,7 +6,9 @@ use App\Models\Part;
 use App\Models\PartCodeChange;
 use App\Models\PartKind;
 use App\Models\PartPriceChange;
+use App\Models\User;
 use App\Models\VehicleModel;
+use App\Warehouse\Code\CodeService;
 use App\Warehouse\Import\PartsImporter;
 use Database\Seeders\PartsLibrarySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -112,6 +114,20 @@ final class PartsImporterTest extends TestCase
 
         $this->assertNull($part->fresh()->oem_code);
         $this->assertSame(0, PartCodeChange::query()->count());
+    }
+
+    public function test_a_row_with_a_code_the_part_left_is_still_that_part_never_a_duplicate(): void
+    {
+        $this->import(true);
+        $hood = Part::query()->where('name_en', 'Hood')->sole();
+        app(CodeService::class)->change($hood, 'T-2', User::factory()->create());
+
+        $again = $this->import(true);
+
+        $this->assertSame(0, $again['new']);
+        $this->assertSame(1, Part::query()->where('name_en', 'Hood')->count());
+        $this->assertSame('T-2', $hood->fresh()->oem_code);
+        $this->assertSame(['T2'], $hood->codes()->pluck('code_norm')->all());
     }
 
     public function test_materials_and_accessories_go_into_their_sections(): void

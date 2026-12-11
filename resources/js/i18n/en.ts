@@ -258,6 +258,7 @@ const en: typeof hy = {
       field: 'Code',
       change: 'Change',
       add: 'Add a code',
+      partNoCode: 'This part has no code: give it one first («Add a code» on its page), then enter it',
       addMain: 'Give it a code',
       give: 'Give it a code →',
       current: 'Current code',

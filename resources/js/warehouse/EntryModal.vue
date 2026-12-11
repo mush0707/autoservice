@@ -16,6 +16,7 @@ import { router, useForm } from '@inertiajs/vue3'
 import { IconArrowBackUp } from '@tabler/icons-vue'
 import { TAutocomplete, TButton, TInput, TModal, TSelect, useToasts, type AcItem, type AcSource } from '@/ui'
 import { pressNavigate } from '@/ui/navigate'
+import { afterPress } from '@/ui/motion'
 import { formatMoney } from '@/ui/logic/money'
 import { useGuard } from '@/stores/guard'
 import PlacePicker, { type PlaceValue } from './PlacePicker.vue'
@@ -58,6 +59,8 @@ const clientErr = ref<Partial<Record<'part' | 'place' | 'quantity' | 'price' | '
 const holder = ref<FoundPart | null>(null)
 
 const part = computed<EntryPart | null>(() => props.part ?? chosen.value)
+/** B-STOCK-23: a part fixed by its page that has no code is not entered — said under it, the save refused before the server. */
+const fixedNoCode = computed(() => !!props.part && !props.part.oem)
 const isNew = computed(() => !!newPart.value)
 const current = computed(() => (isNew.value ? 0 : (part.value?.sale_price ?? 0)))
 const priceInfo = computed(() => entryPrice(part.value ? current.value : null, isNew.value))
@@ -114,7 +117,8 @@ async function giveCode(item: AcItem) {
   const id = (JSON.parse(item.value) as { id: number }).id
   if (dirty.value && !(await guard.ask())) return
   open.value = false
-  router.visit(`/warehouse/parts/${id}?code=1`)
+  // B-PRESS-4: the 150 ms of the chosen state before the page, as every navigation
+  afterPress(() => router.visit(`/warehouse/parts/${id}?code=1`))
 }
 const partItem = computed<AcItem | null>({
   get: () => chosen.value?.item ?? null,
@@ -173,7 +177,7 @@ function submit() {
   const n = newPart.value
   const c = priceCheck.value
   clientErr.value = {
-    part: p || n ? undefined : t('wh.putWin.partRequired'),
+    part: fixedNoCode.value ? t('wh.code.partNoCode') : p || n ? undefined : t('wh.putWin.partRequired'),
     name: n && !n.name_hy.trim() ? t('wh.form.nameRequired') : undefined,
     kind: n && !n.kind_id ? t('wh.form.kindRequired') : undefined,
     code: n && !n.oem_code.trim() ? t('wh.code.required') : undefined,
@@ -227,6 +231,9 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
         <div class="form-label">{{ t('wh.putWin.part') }}</div>
         <div class="fw-medium">{{ props.part.name }}</div>
         <div class="font-monospace text-secondary small">{{ props.part.oem ?? '—' }} · {{ t('wh.putWin.now', { qty: qty(props.part.total, props.part.unit) }) }}</div>
+        <div v-if="fixedNoCode || clientErr.part || err('part_id')" class="invalid-feedback d-block" role="alert">
+          {{ fixedNoCode ? t('wh.code.partNoCode') : clientErr.part || err('part_id') }}
+        </div>
       </div>
       <Transition v-else name="tb-swap" mode="out-in">
         <div v-if="newPart" key="new" class="d-flex flex-column gap-2">

@@ -78,6 +78,15 @@ describe('useAutocomplete', () => {
     expect(ac.current()).toEqual({ kind: 'item', item: off[0] })
   })
 
+  it('B-AUTO-12: when nothing found can be picked, the cursor starts on the create row', async () => {
+    const off: AcItem[] = [{ value: 'a', label: 'Autoplus', disabled: 'Կոդ չկա', action: 'Տալ կոդ' }]
+    const ac = useAutocomplete({ source: async () => off, canCreate: ref(true), debounceMs: 0 })
+    ac.search('auto')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+    expect(ac.current()).toEqual({ kind: 'create', label: 'auto' })
+  })
+
   it('a failing source shows the error, not a stale list', async () => {
     const ac = useAutocomplete({ source: async () => Promise.reject(new Error('x')), canCreate: ref(true), debounceMs: 0 })
     ac.search('a')

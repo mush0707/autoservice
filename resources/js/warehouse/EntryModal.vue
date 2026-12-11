@@ -156,8 +156,9 @@ function submit() {
       quantity: d.quantity.trim().replace(',', '.'),
       cell_id: place.value.mode === 'cell' ? place.value.cell?.id : undefined,
       description: place.value.mode === 'desc' ? place.value.desc : undefined,
-      // without the prices' key the price is never sent (B-STOCK-21)
-      sale_price: canPrice.value && c.value !== null ? c.value : undefined,
+      // sent only when the person changed it or must give it: an untouched prefill never undoes another person's change
+      // made meanwhile; without the prices' key it is never sent (B-STOCK-21)
+      sale_price: canPrice.value && c.value !== null && (c.changed || priceRequired.value) ? c.value : undefined,
     }))
     .post('/warehouse/stock', {
       preserveScroll: true,
@@ -244,7 +245,7 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
       />
 
       <!-- 4. the sale price -->
-      <div v-if="canPrice" style="max-width: 300px">
+      <div v-if="canPrice" class="tb-field-short">
         <TInput
           v-model="form.price"
           id="entry-price"

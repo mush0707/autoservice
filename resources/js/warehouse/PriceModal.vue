@@ -119,7 +119,7 @@ function save() {
         <div class="form-label">{{ t('wh.price.current') }}</div>
         <div class="h2 m-0 tb-num">{{ current ? formatMoney(current) : '—' }}</div>
       </div>
-      <form v-if="canEdit" id="tb-price-form" novalidate style="max-width: 300px" @submit.prevent="save">
+      <form v-if="canEdit" id="tb-price-form" class="tb-field-short" novalidate @submit.prevent="save">
         <TInput
           v-model="form.price"
           id="price-new"
@@ -143,7 +143,7 @@ function save() {
           <TButton size="sm" @click="load()">{{ t('wh.retry') }}</TButton>
         </div>
         <div v-else-if="rows && !rows.length" class="text-secondary">{{ t('wh.price.empty') }}</div>
-        <div v-else-if="rows" class="table-responsive" style="max-height: 320px">
+        <div v-else-if="rows" class="table-responsive tb-price-history">
           <table class="table table-sm table-vcenter mb-0" :aria-label="t('wh.price.historyTitle')">
             <thead>
               <tr>

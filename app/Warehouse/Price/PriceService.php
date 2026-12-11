@@ -21,11 +21,14 @@ final class PriceService
     /** The service's own clock (the shop is in Yerevan): the database keeps the moment, this only says how it reads. */
     public const CLOCK = 'Asia/Yerevan';
 
-    /** The person's price for the part, in whole drams; null when it was the same and nothing was written. */
-    public function change(Part $part, int $drams, User $by): ?PartPriceChange
+    /**
+     * The person's price for the part, in whole drams; null when it was the same and nothing was written. `$field` is the
+     * form's field a refusal lands on (`price` in the price window, `sale_price` in the entry — G-UX-05).
+     */
+    public function change(Part $part, int $drams, User $by, string $field = 'price'): ?PartPriceChange
     {
         if ($drams < 0 || $drams > self::MAX) {
-            throw Refusal::on('price', 'price_whole');
+            throw Refusal::on($field, 'price_whole');
         }
 
         return DB::transaction(function () use ($part, $drams, $by) {

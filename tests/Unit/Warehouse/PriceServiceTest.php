@@ -68,6 +68,12 @@ final class PriceServiceTest extends TestCase
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('price', $e->errors());
         }
+        try {
+            $this->prices()->change($part, -1, User::factory()->create(), 'sale_price');
+            $this->fail('Expected a refusal.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('sale_price', $e->errors());
+        }
         $this->assertSame(100, $part->fresh()->sale_price);
     }
 

@@ -141,4 +141,17 @@ final class EntryRoutesTest extends TestCase
         $this->post('/warehouse/stock', ['part_id' => $free->id, 'quantity' => '1', 'cell_id' => $cell->id])->assertSessionHasNoErrors();
         $this->assertSame([10000, 0], [$part->fresh()->sale_price, PartPriceChange::query()->count()]);
     }
+
+    public function test_a_hand_made_request_without_the_prices_key_never_writes_a_price(): void
+    {
+        $part = $this->part(['sale_price' => 10000]);
+        $cell = $this->aCell();
+        $this->actingAs($this->personWith(['warehouse.view', 'warehouse.stock.receive']));
+
+        // an unknown part is refused on its field, not with 403; an explicit empty new part is no new part
+        $this->post('/warehouse/stock', ['part_id' => 999999, 'quantity' => '1', 'cell_id' => $cell->id, 'sale_price' => '5'])->assertSessionHasErrors('part_id');
+        $this->post('/warehouse/stock', ['part_id' => $part->id, 'new_part' => null, 'quantity' => '1', 'cell_id' => $cell->id])->assertSessionHasNoErrors();
+        $this->assertSame(0, PartPriceChange::query()->count());
+    }
+
 }

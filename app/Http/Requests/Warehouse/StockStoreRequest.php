@@ -17,14 +17,15 @@ final class StockStoreRequest extends PlaceRequest
     public function authorize(): bool
     {
         $user = $this->user();
-        if ($this->has('new_part') && ! $user->hasPermission('warehouse.parts.manage')) {
+        if ($this->filled('new_part') && ! $user->hasPermission('warehouse.parts.manage')) {
             return false;
         }
         if ($this->filled('sale_price') && ! $user->hasPermission('warehouse.prices.manage')) {
             // the price shown read-only may come back unchanged; any other number is a price change
             $current = $this->filled('part_id') ? Part::query()->whereKey((int) $this->input('part_id'))->value('sale_price') : 0;
 
-            return (string) $this->input('sale_price') === (string) $current;
+            // an unknown part is the rules' refusal on its field (422), not a 403
+            return $current === null || (string) $this->input('sale_price') === (string) $current;
         }
 
         return true;
@@ -76,8 +77,12 @@ final class StockStoreRequest extends PlaceRequest
         return $new ? ['name_hy' => (string) $new['name_hy'], 'kind_id' => (int) $new['kind_id']] : null;
     }
 
+    /** The price to write — never for a person without the prices' key (only the unchanged price got past authorize()). */
     public function salePrice(): ?int
     {
+        if (! $this->user()->hasPermission('warehouse.prices.manage')) {
+            return null;
+        }
         $price = $this->validated('sale_price');
 
         return $price === null ? null : (int) $price;

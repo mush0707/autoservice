@@ -752,3 +752,12 @@
     min-height: 44px;
   }
 }
+
+/* AS-006: a short money field (the entry's and the price window's price) and the price history's scroll inside its window
+   (B-MODAL-3: the head and the foot stay). */
+.tb-field-short {
+  max-width: 300px;
+}
+.tb-price-history {
+  max-height: 320px;
+}

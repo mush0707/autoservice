@@ -11,3 +11,4 @@ The warehouse's first analysis is trennity's `analysis/autoservice-warehouse/`.
 - [orders/db.md](orders/db.md): Պատվերներ' phase 4 — the database (suppliers, orders, the invoice over several orders, the damaged, the unplaced stock) — approved (D-AS-12).
 - [orders/scenarios.md](orders/scenarios.md): Պատվերներ' phase 5 — the scenarios O1–O12 and the routes — approved (D-AS-13).
 - [orders/data/](orders/data/): Պատվերներ' phase 3 — the owner's invoice standard (the PO contract) and the DPL kept with it (D-AS-9).
+- [clients-service/README.md](clients-service/README.md): Հաճախորդներ and Տեխսպասարկում (D-AS-20, -23) — the phases' state, the readings, the open questions.

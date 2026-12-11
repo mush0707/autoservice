@@ -1,0 +1,9 @@
+{
+  "id": "AS-013", "title": "A window's ✕ always at the right end of its header", "kind": "ticket", "zb": "D-AS-22", "repo": "autoservice", "type": "refactoring",
+  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
+  "state_note": "written by the planner on D-AS-22; waits for AS-012 to land", "apps": ["app"], "screens": ["warehouse", "orders"], "complexity": 2,
+  "report": null, "source": null, "needs": ["AS-012"], "decisions": ["D-AS-22"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["every window's ✕ at the right end of its header"]},
+  "engineering": {"done": [], "planned": ["TModal / TSidePanel / TConfirmDialog headers", "a B-MODAL rule (G-UX-24)"]},
+  "updated_at": "2026-12-12 03:07 +04:00"
+}

@@ -132,15 +132,28 @@ export function codesText(codes: string[]): string {
   return `${codes[0]} … ${codes[codes.length - 1]}`
 }
 
-export type QtyError = 'invalid' | 'positive' | 'tooMuch' | 'same' | null
+/** D-AS-16 (B-STOCK-10): the units counted in whole numbers only — `App\Models\Part::WHOLE_UNITS`. */
+export const WHOLE_UNITS: readonly string[] = ['հատ', 'հավաքածու']
+
+export const countsWhole = (unit: string | null | undefined): boolean => WHOLE_UNITS.includes(unit ?? '')
+
+/** A quantity fits its unit: any (three decimals) for լ, կգ, մ; a whole number for «հատ», «հավաքածու». */
+export function fitsUnit(value: string, unit: string | null | undefined): boolean {
+  const m = toMilli(value)
+  return m === null || !countsWhole(unit) || m % 1000 === 0
+}
+
+export type QtyError = 'invalid' | 'whole' | 'positive' | 'tooMuch' | 'same' | null
 
 /**
  * B-STOCK-10, -11, -13: add > 0; set ≥ 0 and not the same number; move > 0 and ≤ the source's quantity — the unit's
- * precision (three decimals) kept. `have` is the place's quantity now (thousandths).
+ * precision kept: three decimals, a whole number for «հատ», «հավաքածու» (`unit` — D-AS-16). `have` is the place's
+ * quantity now (thousandths).
  */
-export function qtyError(mode: 'add' | 'set' | 'move', value: string, have = 0): QtyError {
+export function qtyError(mode: 'add' | 'set' | 'move', value: string, have = 0, unit?: string | null): QtyError {
   const m = toMilli(value)
   if (m === null) return 'invalid'
+  if (!fitsUnit(value, unit)) return 'whole'
   if (mode === 'set') return m === have ? 'same' : null
   if (m <= 0) return 'positive'
   if (mode === 'move' && m > have) return 'tooMuch'

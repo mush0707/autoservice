@@ -151,8 +151,12 @@ final class PageController
                     'quantity' => Quantity::human(Quantity::toMilli($l->quantity)), 'unit_price' => $l->unit_price, 'amount' => $l->amount,
                     'case_no' => $l->case_no, 'package_no' => $l->package_no, 'remark' => $l->remark,
                     'is_ignored' => $l->is_ignored,
-                    'reason' => ! $l->is_ignored ? null : ($l->order_id === null
-                        ? __('app.orders.ignored.order_not_ours') : __('app.orders.ignored.code_unmatched', ['order' => $l->order?->number])),
+                    'reason' => ! $l->is_ignored ? null : match (true) {
+                        $l->order_id === null => __('app.orders.ignored.order_not_ours'),
+                        // D-AS-16 (B-INVOICE-11): the row's part is known and counted whole, its quantity is not — that is the reason
+                        $l->part !== null && ! Quantity::fits(Quantity::toMilli($l->quantity), $l->part->unit) => __('app.orders.ignored.quantity_whole', ['unit' => __('app.units.'.$l->part->unit)]),
+                        default => __('app.orders.ignored.code_unmatched', ['order' => $l->order?->number]),
+                    },
                     'order' => $l->order ? ['id' => $l->order->id, 'number' => $l->order->number] : null,
                     'part' => $l->part ? ['id' => $l->part->id, 'name_hy' => $l->part->name_hy, 'name_en' => $l->part->name_en, 'oem_code' => $l->part->oem_code, 'unit' => $l->part->unit] : null,
                     'damaged' => isset($damaged[$l->id]) ? Quantity::human($damaged[$l->id]->sum(fn (DamagedItem $d) => Quantity::toMilli($d->quantity))) : null,

@@ -13,7 +13,12 @@ return [
     ],
 
     // The warehouse (AS-002): its refusals on the field the person acts on (G-UX-05), its flash notes, its form fields.
+    // the parts' units as a person reads them (a refusal names its unit — D-AS-16)
+    'units' => ['հատ' => 'pcs', 'լ' => 'L', 'կգ' => 'kg', 'մ' => 'm', 'հավաքածու' => 'sets'],
     'warehouse' => [
+        // D-AS-16, B-STOCK-10: a fraction for a part counted in whole units
+        'qty_whole' => 'The quantity must be a whole number (:unit)',
+        'unit_fraction' => 'The unit cannot become «:unit»: one of this part\'s quantities holds a fraction (in stock, an order or an invoice).',
         'row_taken' => 'Row «:code» is already in this warehouse. Choose another code.',
         'rack_taken' => 'Rack «:code» is already in row «:row». Choose another code.',
         'cell_taken' => 'Cell «:code» already exists. Choose another code.',
@@ -35,7 +40,8 @@ return [
         'import_no_code' => 'The code is required: the new row has no oem_code.',
         'no_place' => 'No place',
         'no_brand' => 'no brand',
-        'part_in_orders' => 'The part cannot be deleted: an order or an invoice names it. Archive it instead.',
+        'part_in_orders' => 'The part cannot be deleted: an order or an invoice names it (:refs). Archive it instead.',
+        'invoice_ref' => 'invoice :number',
         'part_holds_stock' => 'The part cannot be deleted: it still lies in :positions places. Archive it, or take its stock out first.',
         'kind_taken' => 'The kind «:name» is already in this section.',
         'section_taken' => 'The section «:name» already exists.',
@@ -140,6 +146,7 @@ return [
             'code_not_in_order' => 'This code is not in :order · ignored',
             'code_unmatched' => 'This code does not fit one line of :order · ignored',
             'code_ambiguous' => 'This code fits two lines of :order · ignored',
+            'quantity_whole' => 'The quantity must be a whole number (:unit) · ignored',
         ],
         'v' => [
             'email' => '«:attribute»: write an e-mail, e.g. name@mail.am.',

@@ -145,6 +145,11 @@ describe('the damaged and the receive summary (B-INVOICE-6, -7)', () => {
     expect(damagedProblem('-1', '5')).toBe('invalid')
     expect(damagedProblem('0.0001', '5')).toBe('invalid')
     expect(damagedProblem('a', '5')).toBe('invalid')
+    // D-AS-16: a fraction of a part counted whole; litres keep their decimals
+    expect(damagedProblem('1.5', '5', 'հատ')).toBe('whole')
+    expect(damagedProblem('1.5', '5', 'հավաքածու')).toBe('whole')
+    expect(damagedProblem('1.5', '5', 'լ')).toBeNull()
+    expect(damagedProblem('2', '5', 'հատ')).toBeNull()
   })
   it('sums the good and the damaged of the counted rows; the ignored count nowhere', () => {
     const rows = [
@@ -182,9 +187,14 @@ describe('the remaining, picked within one supplier (B-REMAIN-4…6)', () => {
     expect(initialPicks(lines.slice(0, 1))).toEqual({ 1: { on: false, quantity: '2' } })
   })
   it('sums the picked lines and refuses a quantity that is not above 0', () => {
+    const litres = [lines[0]!, { ...lines[1]!, part: { ...lines[1]!.part, unit: 'լ' } }]
     const picks = { ...initialPicks(lines), 1: { on: true, quantity: '2' }, 2: { on: true, quantity: '1.5' } }
-    expect(pickedSummary(lines.slice(0, 2), picks)).toEqual({ lines: 2, units: 3500, invalid: 0, payload: [{ line_id: 1, quantity: '2' }, { line_id: 2, quantity: '1.5' }] })
-    expect(pickedSummary(lines.slice(0, 2), { ...picks, 2: { on: true, quantity: '0' } }).invalid).toBe(1)
+    expect(pickedSummary(litres, picks)).toEqual({ lines: 2, units: 3500, invalid: 0, payload: [{ line_id: 1, quantity: '2' }, { line_id: 2, quantity: '1.5' }] })
+    expect(pickedSummary(litres, { ...picks, 2: { on: true, quantity: '0' } }).invalid).toBe(1)
+  })
+  it('refuses a fraction for a part counted in whole units (D-AS-16)', () => {
+    const picks = { ...initialPicks(lines), 1: { on: true, quantity: '1.5' }, 2: { on: true, quantity: '1' } }
+    expect(pickedSummary(lines.slice(0, 2), picks)).toEqual({ lines: 2, units: 1000, invalid: 1, payload: [{ line_id: 2, quantity: '1' }] })
   })
 })
 

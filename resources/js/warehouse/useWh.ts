@@ -18,8 +18,10 @@ export function useWh() {
   }
   const name = (p: { name_hy: string; name_en?: string | null }) => pick(p, en.value)
   const qty = (q: string | number, u: string) => `${fmtQty(q)} ${unit(u)}`
+  /** D-AS-16, B-STOCK-25: «Քանակը պետք է ամբողջ թիվ լինի (հատ)» — the server's words for the same refusal. */
+  const wholeErr = (u: string) => t('wh.putWin.qtyWhole', { unit: unit(u) })
   const money = (n: number | null | undefined) => (n ? formatMoney(n) : '—')
   const can = (key: string) => page.props.auth.user?.permissions.includes(key) ?? false
   const flash = computed(() => (page.props.flash ?? null) as Flash | null)
-  return { t, en, unit, name, qty, money, can, flash }
+  return { t, en, unit, name, qty, wholeErr, money, can, flash }
 }

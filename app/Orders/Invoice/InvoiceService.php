@@ -160,6 +160,7 @@ final class InvoiceService
                 if ($bad < 0 || $bad > $have) {
                     throw Refusal::on("damaged.{$row->id}", 'damaged_above', ['max' => Quantity::human($have)]);
                 }
+                Quantity::refuseFraction($bad, $parts[$row->part_id]->unit, "damaged.{$row->id}"); // D-AS-16
                 if ($have - $bad > 0) {
                     $this->stock->put($parts[$row->part_id], Place::none(), $have - $bad);
                 }
@@ -207,6 +208,7 @@ final class InvoiceService
             'reason' => $m['reason'] === null ? null : __('app.orders.ignored.'.$m['reason'], [
                 'order' => $m['order']?->number ?? $m['other']?->number ?? '', 'number' => $m['row']->orderNo,
                 'status' => $m['other'] ? __('app.orders.status.'.$m['other']->status) : '',
+                'unit' => $m['part_id'] && isset($parts[$m['part_id']]) ? __('app.units.'.$parts[$m['part_id']]->unit) : '',
             ]),
         ];
 

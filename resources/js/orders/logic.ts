@@ -5,7 +5,7 @@
  * summary (B-INVOICE-6…8), the remaining's picking within one supplier (B-REMAIN-*). Quantities are the server's text
  * («140», «2.5») counted in thousandths through the warehouse's helpers.
  */
-import { fmtQty, fromMilli, toMilli } from '@/warehouse/logic'
+import { fitsUnit, fmtQty, fromMilli, toMilli } from '@/warehouse/logic'
 import type { BadgeTone } from '@/ui'
 import type { Change, InvoiceStatus, OrderStatus, Preview, PreviewOrder, PreviewRow, RemainingLine } from './types'
 
@@ -157,27 +157,29 @@ export function previewGroups(p: Preview): PreviewGroup[] {
   return out
 }
 
-/** B-INVOICE-6: a damaged quantity's problem — empty is 0; negative, beyond three decimals or above the row's is refused. */
-export type DamagedProblem = 'invalid' | 'over' | null
-export function damagedProblem(value: string | undefined, rowQty: string): DamagedProblem {
+/** B-INVOICE-6: a damaged quantity's problem — empty is 0; negative, beyond three decimals or above the row's is refused;
+ *  a fraction for a part counted whole (`unit` — D-AS-16) is `whole`. */
+export type DamagedProblem = 'invalid' | 'whole' | 'over' | null
+export function damagedProblem(value: string | undefined, rowQty: string, unit?: string | null): DamagedProblem {
   const v = String(value ?? '').trim()
   if (v === '') return null
   const m = toMilli(v)
   if (m === null) return 'invalid'
+  if (!fitsUnit(v, unit)) return 'whole'
   if (m > (toMilli(rowQty) ?? 0)) return 'over'
   return null
 }
 
 /** B-INVOICE-7: «Պահեստ կմտնի 187 · Վթարված 3» — the good and the damaged of the rows that count, in thousandths; a row
  *  with a problem counts as all good until fixed (the save stays off — B-INVOICE-6). */
-export function receiveSummary(rows: { id: number; quantity: string; is_ignored: boolean }[], damaged: Record<number, string>): { good: number; bad: number; problems: number } {
+export function receiveSummary(rows: { id: number; quantity: string; is_ignored: boolean; part?: { unit: string } | null }[], damaged: Record<number, string>): { good: number; bad: number; problems: number } {
   let good = 0
   let bad = 0
   let problems = 0
   for (const r of rows) {
     if (r.is_ignored) continue
     const q = toMilli(r.quantity) ?? 0
-    const p = damagedProblem(damaged[r.id], r.quantity)
+    const p = damagedProblem(damaged[r.id], r.quantity, r.part?.unit)
     const d = p ? 0 : (toMilli(damaged[r.id] || '0') ?? 0)
     if (p) problems++
     bad += d
@@ -216,7 +218,7 @@ export function initialPicks(lines: RemainingLine[]): Record<number, RemainPick>
 }
 
 /** B-REMAIN-6: the foot's «Նշված է 2 տող · 3 միավոր» and what «Ստեղծել նոր պատվեր» sends. A picked quantity that is not
- *  above 0 keeps the button off (`invalid`). */
+ *  above 0, or a fraction of a part counted whole (D-AS-16), keeps the button off (`invalid`). */
 export function pickedSummary(lines: RemainingLine[], picks: Record<number, RemainPick>): { lines: number; units: number; invalid: number; payload: { line_id: number; quantity: string }[] } {
   let units = 0
   let invalid = 0
@@ -225,7 +227,7 @@ export function pickedSummary(lines: RemainingLine[], picks: Record<number, Rema
     const p = picks[l.id]
     if (!p?.on) continue
     const m = toMilli(p.quantity)
-    if (!m || m <= 0) {
+    if (!m || m <= 0 || !fitsUnit(p.quantity, l.part.unit)) {
       invalid++
       continue
     }

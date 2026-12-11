@@ -41,8 +41,9 @@ watch(open, (o) => {
   clientErr.value = {}
 })
 const have = computed(() => toMilli(props.place?.quantity ?? '0') ?? 0)
-const problem = computed(() => qtyError('move', form.quantity, have.value))
+const problem = computed(() => qtyError('move', form.quantity, have.value, props.unit))
 const qtyErr = computed(() => {
+  if (problem.value === 'whole') return undefined // the stepper says it (D-AS-16, B-STOCK-25)
   if (problem.value === 'tooMuch') return t('wh.move.tooMuch', { place: from.value, qty: qty(props.place?.quantity ?? '0', props.unit), max: fmtQty(props.place?.quantity) })
   if (problem.value) return t('wh.putWin.qtyPositive')
   return form.errors.quantity

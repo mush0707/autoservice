@@ -48,7 +48,7 @@ final class StockServiceTest extends TestCase
 
     public function test_putting_in_the_same_place_again_adds_to_it(): void
     {
-        $part = $this->part();
+        $part = $this->part(['unit' => 'լ']);
         $cell = $this->aCell();
         $this->stock()->put($part, Place::cell($cell), 2000);
         $this->stock()->put($part, Place::cell($cell), 500);
@@ -76,7 +76,7 @@ final class StockServiceTest extends TestCase
 
     public function test_setting_a_quantity_changes_it_and_zero_removes_the_place(): void
     {
-        $row = $this->lay($this->part(), $this->aCell(), '3');
+        $row = $this->lay($this->part(['unit' => 'լ']), $this->aCell(), '3');
 
         $this->stock()->set($row, 1250);
         $this->assertSame('1.250', $row->fresh()->quantity);

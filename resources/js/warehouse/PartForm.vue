@@ -2,7 +2,8 @@
 /**
  * A part's add / edit (C3, C4) — the side panel of the approved design (620 px, the whole width on a phone; B-DRAWER-*).
  * B-PARTFORM-1…7: the names, the section → kind (dependent selects), the OEM code, the brand, the other codes (repeatable,
- * each with a bordered remove), the unit (locked while the part lies anywhere), the minimum,
+ * each with a bordered remove), the unit (locked while the part lies anywhere), the minimum (digits only for a unit counted
+ * whole — D-AS-16, B-STOCK-25),
  * the picture's URL with its preview, the models it fits (a searchable multi-select grouped by make). The stock is never
  * edited here (B-PARTFORM-5), nor the price: the entry and the price window set it (B-PARTFORM-1 as amended by AS-006,
  * D-AS-3). A code another part of the same brand holds comes back on its field; the panel names that
@@ -15,16 +16,16 @@ import { useForm } from '@inertiajs/vue3'
 import { pressNavigate } from '@/ui/navigate'
 import { IconPencil, IconPhoto, IconPlus, IconTrash } from '@tabler/icons-vue'
 import { useGuard } from '@/stores/guard'
-import { TBadge, TButton, TIconButton, TInput, TMultiSelect, TSegmented, TSelect, TSidePanel, useToasts, type MsGroup, type SegmentedOption } from '@/ui'
+import { TBadge, TButton, TIconButton, TInput, TMultiSelect, TSegmented, TSelect, TSidePanel, useToasts, vDigits, type MsGroup, type SegmentedOption } from '@/ui'
 import { findHolder } from './codes'
-import { pick } from './logic'
+import { countsWhole, fitsUnit, pick } from './logic'
 import { useWh } from './useWh'
 import type { Make, PartFull, Section } from './types'
 
 const props = defineProps<{ part?: PartFull | null; sections: Section[]; makes: Make[]; units: string[]; codeTypes: string[]; placed?: boolean }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ 'change-code': [] }>()
-const { t, en, unit, name } = useWh()
+const { t, en, unit, name, wholeErr } = useWh()
 const guard = useGuard()
 const toasts = useToasts()
 
@@ -103,6 +104,7 @@ function submit() {
     oem_code: props.part || form.oem_code.trim() ? undefined : t('wh.code.required'),
   }
   if (clientErr.value.name_hy || clientErr.value.kind_id || clientErr.value.oem_code) return
+  if (!fitsUnit(String(form.min_stock).replace(',', '.'), form.unit)) return // D-AS-16: said under the minimum
   holder.value = null
   const opts = {
     preserveScroll: true,
@@ -129,6 +131,9 @@ function submit() {
   else form.post('/warehouse/parts', opts)
 }
 const err = (k: string) => (form.errors as Record<string, string>)[k]
+/** D-AS-16: a minimum of a part counted whole is a whole number — said under the field, the save kept off. */
+const minWhole = computed(() => countsWhole(form.unit))
+const minErr = computed(() => (fitsUnit(String(form.min_stock).replace(',', '.'), form.unit) ? err('min_stock') : wholeErr(form.unit)))
 </script>
 
 <template>
@@ -193,7 +198,7 @@ const err = (k: string) => (form.errors as Record<string, string>)[k]
 
       <div class="row g-3">
         <div class="col-sm-6">
-          <TInput v-model="form.min_stock" inputmode="decimal" :label="t('wh.form.min')" :error="err('min_stock')">
+          <TInput v-model="form.min_stock" v-digits="minWhole" :inputmode="minWhole ? 'numeric' : 'decimal'" :label="t('wh.form.min')" :error="minErr">
             <template #append><span class="px-2">{{ unit(form.unit) }}</span></template>
           </TInput>
         </div>

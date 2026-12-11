@@ -14,6 +14,22 @@ class Part extends Model
 {
     public const UNITS = ['հատ', 'լ', 'կգ', 'մ', 'հավաքածու'];
 
+    /** D-AS-16: the units counted in whole numbers only — every quantity of such a part (B-STOCK-10); լ, կգ, մ keep three decimals. */
+    public const WHOLE_UNITS = ['հատ', 'հավաքածու'];
+
+    /** Every table that keeps a quantity of a part, with its quantity columns (the minimum is the part's own). */
+    public const QUANTITY_COLUMNS = [
+        'stock' => ['quantity'],
+        'order_lines' => ['quantity', 'confirmed_quantity'],
+        'invoice_lines' => ['quantity'],
+        'damaged_items' => ['quantity'],
+    ];
+
+    public static function countsWhole(?string $unit): bool
+    {
+        return in_array($unit, self::WHOLE_UNITS, true);
+    }
+
     protected $attributes = ['unit' => 'հատ', 'sale_price' => 0, 'min_stock' => '0.000', 'is_archived' => false];
 
     protected function casts(): array

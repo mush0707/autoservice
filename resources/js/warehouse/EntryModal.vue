@@ -181,11 +181,12 @@ function submit() {
     name: n && !n.name_hy.trim() ? t('wh.form.nameRequired') : undefined,
     kind: n && !n.kind_id ? t('wh.form.kindRequired') : undefined,
     code: n && !n.oem_code.trim() ? t('wh.code.required') : undefined,
-    quantity: qtyError('add', form.quantity) ? t('wh.putWin.qtyPositive') : undefined,
+    // the stepper says a fraction of a whole unit itself (D-AS-16); here it only keeps the save off
+    quantity: qtyError('add', form.quantity, 0, unitNow.value) === 'whole' ? undefined : qtyError('add', form.quantity) ? t('wh.putWin.qtyPositive') : undefined,
     place: placeLabel.value ? undefined : t('wh.putWin.placeRequired'),
     price: !canPrice.value || !c.error ? undefined : c.error === 'required' ? t('wh.entry.priceRequired') : t('wh.entry.priceInvalid'),
   }
-  if (Object.values(clientErr.value).some(Boolean)) return
+  if (Object.values(clientErr.value).some(Boolean) || qtyError('add', form.quantity, 0, unitNow.value)) return
   const where = placeLabel.value
   const label = n ? n.name_hy.trim() : p!.name
   const changed = canPrice.value && c.changed && c.value !== null

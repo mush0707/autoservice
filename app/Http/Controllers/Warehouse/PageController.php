@@ -11,6 +11,7 @@ use App\Models\Warehouse;
 use App\Models\WarehouseCell;
 use App\Warehouse\Code\CodeService;
 use App\Warehouse\Library\PartSearch;
+use App\Warehouse\Library\PartService;
 use App\Warehouse\Places\DescriptionLibrary;
 use App\Warehouse\Price\PriceService;
 use App\Warehouse\Quantity;
@@ -130,6 +131,8 @@ final class PageController
                 'model_ids' => $part->models->pluck('id')->all(),
             ],
             'places' => $where['places'],
+            // B-PARTS-12: the orders / invoices naming the part — «Ջնջել» then offers archiving with that reason, no confirm
+            'deleteRefused' => ($refs = PartService::namedIn($part->id)) === null ? null : __('app.warehouse.part_in_orders', ['refs' => $refs]),
             ...$this->library(),
             'tree' => Inertia::optional(fn () => $structure->tree(Warehouse::main())),
             'priceHistory' => $this->priceHistory($request, $part),

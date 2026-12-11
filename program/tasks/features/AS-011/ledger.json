@@ -1,0 +1,9 @@
+{
+  "id": "AS-011", "title": "The password's eye shows the state", "kind": "ticket", "zb": "D-AS-18", "repo": "autoservice", "type": "features",
+  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
+  "state_note": "written by the planner on D-AS-18; not started", "apps": ["app"], "screens": ["login"], "complexity": 1,
+  "report": null, "source": null, "needs": [], "decisions": ["D-AS-18"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["the login's eye: open while the password is visible, crossed while hidden"]},
+  "engineering": {"done": [], "planned": ["Login.vue icon swap, a Vitest, one B-FIELD rule"]},
+  "updated_at": "2026-12-12 02:48 +04:00"
+}

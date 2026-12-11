@@ -80,16 +80,24 @@ function setOne(key: string, v: string[]) {
 /* ── the search: debounced 300 ms, Enter at once; the URL's value wins when it changes from outside (Back) ── */
 const typed = ref(search.value)
 let searchTimer: ReturnType<typeof setTimeout> | null = null
+/** The last value this bar sent: only a change from outside (Back, «Մաքրել» elsewhere) rewrites the field. */
+let sent = search.value
 watch(search, (v) => {
-  if (v !== typed.value.trim()) typed.value = v
+  if (v === sent) return
+  sent = v
+  typed.value = v
 })
+function send() {
+  if (searchTimer) clearTimeout(searchTimer)
+  sent = typed.value.trim()
+  search.value = sent
+}
 function onType() {
   if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => (search.value = typed.value.trim()), 300)
+  searchTimer = setTimeout(send, 300)
 }
 function searchNow() {
-  if (searchTimer) clearTimeout(searchTimer)
-  search.value = typed.value.trim()
+  send()
 }
 const searchInput = ref<HTMLInputElement | null>(null)
 function clearSearch() {

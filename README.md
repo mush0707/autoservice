@@ -28,7 +28,7 @@ php artisan migrate --seed         # the access tables, the account sos.harutyun
 php artisan as:import-parts        # TR-693's parts / materials / accessories: a dry run with its report…
 php artisan as:import-parts --apply   # …then the import (idempotent; the folder: WAREHOUSE_IMPORT_DIR or config/warehouse.php)
 npm install && npm run build       # or `npm run dev` beside the server for hot reload
-php artisan serve                  # http://127.0.0.1:8000 → the login → the shell → /ui (the kit)
+php artisan serve                  # http://127.0.0.1:8000 → the login → the shell; the kit at /ui, by its address only (D-AS-2)
 ```
 
 The container keeps its data in memory: after it stops, run `bin/test-db start && php artisan migrate --seed` again.

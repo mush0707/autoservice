@@ -9,7 +9,6 @@ const en: typeof hy = {
     service: 'Service',
     clients: 'Clients',
     menu: 'Menu',
-    kit: 'UI kit',
   },
   account: {
     menu: 'Account menu',
@@ -21,8 +20,7 @@ const en: typeof hy = {
   },
   page: {
     soon: 'This section is not ready yet',
-    soonText: 'The pages of «{name}» will be here. For now only the UI kit is ready.',
-    openKit: 'Open the UI kit',
+    soonText: 'The pages of «{name}» will be here.',
     homeTitle: 'Home',
     homeText: 'The shell is ready: the side menu, the page header, the account, the theme and the language.',
   },

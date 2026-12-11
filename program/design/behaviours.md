@@ -615,4 +615,4 @@ documents or movements — D-PX-968). These rules build on the generic ones abov
 | `AppLayout` | B-PAGE-7, -8, B-NAV-1…6 |
 | **The page's own job** | its route, its props, its data states; naming the objects in confirms (B-CONFIRM-2); `flash` / `motionKeys` after a confirmed change; `dirty` on its windows; `useUnsavedGuard` on its forms (and `release()` after a save); dependent filters (B-FILTER-14); bringing the list's top into view after a filter, a sheet's apply or a page change (B-FILTER-25, -31, B-PAG-3); the focus on a new page and back on its row (B-PAGE-3, B-ROW-6); the bulk bar (B-BULK-*); the warehouse's blocks (§ 15) built from the kit |
 
-The `/ui` page shows each of these live with its rule ids beside it.
+The `/ui` page shows each of these live with its rule ids beside it; no page links to it — it is opened by its address (D-AS-2).

@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done 2026-12-11, ready to land (dry run clean): the gallery of 12 found screens, recommended Cin7 Core + Zoho Inventory, ChatGPT asked on D-AS-6 (one round); for the owner's pick",
+  "state_note": "landed on main by the planner, clean; the ChatGPT rounds kept in /home/mush/projects/.work/runs/AS-005-chatgpt/",
   "apps": [
     "app"
   ],

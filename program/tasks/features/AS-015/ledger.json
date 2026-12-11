@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-015; the dry-run merge onto main (dcc4572) clean; waits for the planner to land",
+  "state_note": "landed on main 26fe7a5; built",
   "apps": [
     "app"
   ],
@@ -70,5 +70,5 @@
     ],
     "planned": []
   },
-  "updated_at": "2026-12-12 03:55 +04:00"
+  "updated_at": "2026-12-12 03:53 +04:00"
 }

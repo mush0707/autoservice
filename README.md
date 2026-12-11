@@ -49,7 +49,8 @@ app/Http/Middleware/         HandleInertiaRequests (shared props), RequirePermis
 app/Access/AccessSync.php    config/permissions.php → the permissions table, all given to the role admin
 app/Warehouse/               the warehouse's rules (AS-002): Structure (rows → racks → cells, KKTK's repaired), Places (the
                              descriptions' library), Library (parts, codes per brand, the search, the seed Catalogue),
-                             Stock (put / set / move, totals, low stock), Import (as:import-parts); Text, Quantity, Refusal
+                             Stock (put / set / move, totals, low stock), Price (the sale price and its history, AS-006),
+                             Import (as:import-parts); Text, Quantity, Refusal
 app/Http/Controllers/Warehouse/  the warehouse's pages, actions (back with `flash`) and lookups; Requests/Warehouse their forms
 app/Console/Commands/        as:import-parts
 config/permissions.php       every permission key a route names
@@ -86,10 +87,10 @@ The server of the warehouse page (scenarios `trennity/analysis/autoservice-wareh
 
 | Inertia page | Route | Props |
 |---|---|---|
-| `Warehouse/Parts` | `GET /warehouse?q=&section=&kind=&model=&archived=` | `filters`, `parts` (25 a page: names, codes, models, `total`, `low`), `sections` → `kinds`, `makes` → `models`, `units`, `codeTypes`, `lowStockCount` |
-| `Warehouse/Places` | `GET /warehouse/places?cell=&description=` | `warehouse`, `tree` (rows → racks → cells with `parts`, a cell with `quantity`), `descriptions` (with `parts`), `openCell`, `openDescription`, `lowStockCount` |
+| `Warehouse/Parts` | `GET /warehouse?q=&section=&kind=&model=&archived=` | `filters`, `parts` (25 a page: names, codes, models, `total`, `low`), `sections` → `kinds`, `makes` → `models`, `units`, `codeTypes`, `lowStockCount`; when asked (a partial reload): `tree`, `priceHistory` (the part named by the `X-Price-Part` header) |
+| `Warehouse/Places` | `GET /warehouse/places?cell=&description=` | `warehouse`, `tree` (rows → racks → cells with `parts`, a cell with `quantity`), `descriptions` (with `parts`), `openCell`, `openDescription`, `lowStockCount`, `sections` (for whom keeps the library: a new part in a cell's entry) |
 | `Warehouse/LowStock` | `GET /warehouse/low-stock` | `parts` (below their minimum, the furthest first: `total`, `min_stock`, `short`), `lowStockCount` |
-| `Warehouse/Part` | `GET /warehouse/parts/{part}` | `part` (its fields, `codes` besides the OEM one, `model_ids`, `total`), `places` (each with its quantity), the library's lists |
+| `Warehouse/Part` | `GET /warehouse/parts/{part}` | `part` (its fields, `codes` besides the OEM one, `model_ids`, `total`), `places` (each with its quantity), the library's lists; when asked: `tree`, `priceHistory` |
 
 An action (`POST` / `PUT` / `DELETE` under `/warehouse/…`, `php artisan route:list --path=warehouse`) answers back to
 the page with the shared prop `flash` (`type`, `message`, and what it made: `id`, the cells `created` / `skipped`, the
@@ -97,7 +98,7 @@ import's `report`); a refusal lands on its field as a validation error, in HY or
 carries, so the page shows them beside the button: `part` (a part that still lies somewhere is not deleted) and `apply`
 (the import's files are missing). The JSON lookups:
 `/warehouse/lookup/descriptions?q=` (10, prefix first, the most used first), `/warehouse/lookup/parts?q=` (20, by name or
-any code), `/warehouse/lookup/cells?q=` (20 usable cells, «a0312» finds A-03-12).
+any code, with the sale price and where each lies), `/warehouse/lookup/cells?q=` (20 usable cells, «a0312» finds A-03-12).
 
 The rules: a row, a rack or a cell is switched off, never deleted, and not while stock lies there (the reason counts the
 cells and positions); a code change that would relabel stock is refused; a code is unique among the parts of one brand
@@ -105,14 +106,26 @@ cells and positions); a code change that would relabel stock is refused; a code 
 in integers (`App\Warehouse\Quantity`), never below zero, every change in one transaction; a description is the same
 place whatever its case or spaces.
 
+### The entry and the sale price (AS-006, D-AS-3)
+
+`program/analysis/warehouse/entry-and-price.md` (E1, E2, C3 / C4 changed). **The entry** is `POST /warehouse/stock`
+(`warehouse.stock.receive`): the part (`part_id`) or a new one by its name and kind (`new_part.{name_hy, kind_id}` —
+needs `warehouse.parts.manage`, made with unit «հատ» and no codes), the quantity added to the place, the place, and the
+sale price (`sale_price`, whole drams; required for a new part or one at 0; a different number needs
+`warehouse.prices.manage`) — the three writes in one transaction. **The price window** is `PUT /warehouse/parts/{part}/price`
+(`warehouse.prices.manage`). Every change of a price writes one `part_price_changes` row (who, when, old → new, `null` old
+for the first price) with the part's row locked (`App\Warehouse\Price\PriceService`); the same price writes nothing; the
+history reads in Asia/Yerevan time. The library's part form no longer carries the price; the import sets none.
+
 ### The screens (AS-003)
 
 Built on the approved design «Car service: Login and Warehouse» (D-PX-975) from the kit (`resources/js/ui/`) under the
 behaviours law; the pages are `resources/js/Pages/Warehouse/{Parts,Places,LowStock,Part}.vue`, their pieces
-`resources/js/warehouse/` (the part form, the makes and the import windows, the place picker, the stock windows, the
-section card; `logic.ts` is the page logic Vitest reads). What a screen keeps where: the list's search, section, kind,
+`resources/js/warehouse/` (the part form, the makes and the import windows, the place picker, the stock windows — the
+entry `EntryModal` and the price window `PriceModal` since AS-006 — the section card; `logic.ts` and `entry.ts` are the
+page logic Vitest reads). What a screen keeps where: the list's search, section, kind,
 model, archive and page in the URL (`useListQuery`); the opened cell or description in the URL (`?cell=`,
-`?description=` — the server sends it); `?put=1` on a part opens its put window; the part page's `tree` comes only when
+`?description=` — the server sends it); `?put=1` on a part opens its entry window; the part page's `tree` comes only when
 the picker asks for it («Ծառից», a partial reload). The import reads the server's folder (`config/warehouse.php`); its
 dry run and apply are the same request with `apply` false / true.
 

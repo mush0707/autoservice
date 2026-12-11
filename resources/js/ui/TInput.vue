@@ -14,6 +14,8 @@ const props = withDefaults(
     autocomplete?: string
     icon?: Component
     id?: string
+    /** The field a window focuses on open (B-MODAL-6; not on touch — B-FORM-3). */
+    autofocus?: boolean
   }>(),
   { type: 'text' },
 )
@@ -28,6 +30,7 @@ const uid = props.id ?? useId()
       <input
         :id="uid"
         v-model="model"
+        :autofocus="autofocus || undefined"
         :type="type"
         class="form-control"
         :class="{ 'is-invalid': error }"

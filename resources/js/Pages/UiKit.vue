@@ -1,5 +1,6 @@
 <script setup lang="ts">
-/** /ui — every component of the kit in its states, light / dark, HY / EN: the owner's place to look at the kit. */
+/** /ui — every component of the kit in its states, light / dark, HY / EN: the owner's place to look at the kit; each
+ *  card names the behaviour rules it carries (program/design/behaviours.md), and § «Վարքագծեր» shows them live (AS-001). */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Head } from '@inertiajs/vue3'
@@ -51,6 +52,8 @@ import {
   type TableFilter,
 } from '@/ui'
 import { stockLevel } from '@/ui/logic/stock'
+import BehaviourDemos from '@/kit/BehaviourDemos.vue'
+import RuleIds from '@/kit/RuleIds.vue'
 import { MAKE_GROUPS, PARTS, SECTION_LABEL, supplierSource, TX, warehouseTree, type Part } from '@/kit/demo'
 
 const { t, locale } = useI18n()
@@ -70,6 +73,7 @@ onMounted(() => window.addEventListener('resize', onResize))
 onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 
 const sections = computed(() => [
+  ['behaviours', L.value === 'en' ? 'Behaviours' : 'Վարքագծեր'],
   ['buttons', x('buttons')],
   ['fields', x('fields')],
   ['autocomplete', x('autocomplete')],
@@ -248,9 +252,12 @@ watch(L, () => (unit.value = ''))
           </nav>
         </div>
 
+        <BehaviourDemos />
+
         <!-- Buttons -->
         <div id="buttons" class="col-12">
           <TCard :title="x('buttons')" :subtitle="x('buttonsNote')">
+            <template #actions><RuleIds :ids="['B-BUTTON-1', 'B-BUTTON-6', 'B-ICON-1', 'B-ICON-2', 'B-PRESS-1']" /></template>
             <div class="tb-kit-row mb-3">
               <TButton variant="main" :icon="IconDeviceFloppy">{{ x('save') }}</TButton>
               <TButton>{{ x('cancel') }}</TButton>
@@ -281,6 +288,7 @@ watch(L, () => (unit.value = ''))
         <!-- Fields -->
         <div id="fields" class="col-12 col-lg-6">
           <TCard :title="x('fields')">
+            <template #actions><RuleIds :ids="['B-FIELD-1', 'B-FIELD-2', 'B-FIELD-3', 'B-FEEDBACK-5']" /></template>
             <TInput v-model="name" :label="x('partName')" :placeholder="x('partNamePh')" required />
             <TInput v-model="oem" :label="x('oem')" :hint="x('oemHint')" :error="oemError" required />
             <TSelect v-model="unit" :label="x('unit')" :placeholder="x('unitPh')" :options="unitOptions" required />
@@ -296,6 +304,7 @@ watch(L, () => (unit.value = ''))
         <!-- Autocomplete + MultiSelect -->
         <div id="autocomplete" class="col-12 col-lg-6">
           <TCard :title="`${x('autocomplete')} · ${x('multiselect')}`">
+            <template #actions><RuleIds :ids="['B-AUTO-2', 'B-AUTO-6', 'B-AUTO-9', 'B-AUTO-10', 'B-MULTI-1', 'B-MULTI-3']" /></template>
             <TAutocomplete
               v-model="supplier"
               :source="source"
@@ -313,6 +322,7 @@ watch(L, () => (unit.value = ''))
         <!-- Segmented -->
         <div id="segmented" class="col-12 col-lg-6">
           <TCard :title="x('segmented')" :subtitle="x('segmentedNote')">
+            <template #actions><RuleIds :ids="['B-TABS-7', 'B-TABS-8', 'B-PRESS-2']" /></template>
             <TSegmented v-model="segStock" :label="x('colState')" :options="segOptions" />
             <div class="mt-3">
               <TSegmented v-model="tableState" :label="x('table')" :options="tableStates" />
@@ -323,6 +333,7 @@ watch(L, () => (unit.value = ''))
         <!-- Filter dropdowns -->
         <div id="filters" class="col-12 col-lg-6">
           <TCard :title="x('filter')" :subtitle="x('filterNote')">
+            <template #actions><RuleIds :ids="['B-FILTER-4', 'B-FILTER-5', 'B-FILTER-11', 'B-FILTER-13']" /></template>
             <div class="tb-kit-row">
               <TFilterDropdown v-model="fSection" :name="x('section')" :options="sectionOptions" />
               <TFilterDropdown v-model="fBrand" :name="x('brand')" :options="brandOptions" multiple />
@@ -333,7 +344,7 @@ watch(L, () => (unit.value = ''))
 
         <!-- Data table -->
         <div id="table" class="col-12">
-          <h3 class="mb-2">{{ x('table') }}</h3>
+          <h3 class="mb-2">{{ x('table') }} <RuleIds :ids="['B-TABLE-3', 'B-TABLE-5', 'B-ROW-1', 'B-ROW-2', 'B-ROW-4', 'B-STATE-2', 'B-STATE-3', 'B-SEARCH-4']" /></h3>
           <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
             <span class="text-secondary">{{ x('tableNote') }}</span>
             <TSegmented v-model="tableState" :label="x('table')" :options="tableStates" size="sm" />
@@ -372,12 +383,13 @@ watch(L, () => (unit.value = ''))
         <div id="tree" class="col-12 col-lg-6">
           <TCard :title="x('tree')" :subtitle="x('treeNote')">
             <template #actions>
-              <div class="btn-list">
+              <div class="btn-list align-items-center">
+                <RuleIds :ids="['B-TREE-2', 'B-TREE-5', 'B-TREE-10', 'B-TREE-11', 'B-PLACES-5']" />
                 <TButton size="sm" @click="treeRef?.expandAll(true)">{{ x('expandAll') }}</TButton>
                 <TButton size="sm" @click="treeRef?.expandAll(false)">{{ x('collapseAll') }}</TButton>
               </div>
             </template>
-            <TTree ref="treeRef" v-model="cell" :nodes="tree" :label="x('tree')" :default-expanded="['1', '1-1']" />
+            <TTree ref="treeRef" v-model="cell" :nodes="tree" :label="x('tree')" :default-expanded="['1', '1-1']" storage-key="ui-demo" />
             <p class="mt-3 mb-0 text-secondary">{{ x('chosenCell') }}: <TCodeText v-if="cell" :code="cell" /></p>
           </TCard>
         </div>
@@ -385,6 +397,7 @@ watch(L, () => (unit.value = ''))
         <!-- Badges + stock state + card -->
         <div id="badges" class="col-12 col-lg-6">
           <TCard :title="x('badges')">
+            <template #actions><RuleIds :ids="['B-BADGE-1', 'B-BADGE-2', 'B-PARTS-9']" /></template>
             <div class="tb-kit-row mb-3">
               <TBadge>gray</TBadge>
               <TBadge tone="blue">blue</TBadge>
@@ -419,6 +432,7 @@ watch(L, () => (unit.value = ''))
         <!-- Tabs -->
         <div id="tabs" class="col-12 col-lg-6">
           <TCard :title="x('tabs')">
+            <template #actions><RuleIds :ids="['B-TABS-2', 'B-TABS-6']" /></template>
             <TTabs v-model="tab" :tabs="tabs" :label="x('tabs')">
               <p class="m-0 text-secondary">{{ x('tabText') }}: <strong class="text-body">{{ tabs.find((tb) => tb.key === tab)?.label }}</strong></p>
             </TTabs>
@@ -428,6 +442,7 @@ watch(L, () => (unit.value = ''))
         <!-- Windows -->
         <div id="windows" class="col-12 col-lg-6">
           <TCard :title="x('windows')">
+            <template #actions><RuleIds :ids="['B-MODAL-1', 'B-MODAL-12', 'B-DRAWER-8', 'B-CONFIRM-2', 'B-CONFIRM-5']" /></template>
             <div class="tb-kit-row">
               <TButton @click="modalOpen = true">{{ x('openModal') }}</TButton>
               <TButton @click="modalLgOpen = true">{{ x('openModalLg') }}</TButton>
@@ -440,6 +455,7 @@ watch(L, () => (unit.value = ''))
         <!-- Toasts -->
         <div id="toasts" class="col-12 col-lg-6">
           <TCard :title="x('toasts')">
+            <template #actions><RuleIds :ids="['B-TOAST-1', 'B-TOAST-4', 'B-TOAST-8']" /></template>
             <div class="tb-kit-row">
               <TButton @click="toasts.show('success', x('toastOk'))">success</TButton>
               <TButton @click="toasts.show('info', x('toastInfo'))">info</TButton>
@@ -451,7 +467,7 @@ watch(L, () => (unit.value = ''))
 
         <!-- States -->
         <div id="states" class="col-12">
-          <h3 class="mb-2">{{ x('states') }}</h3>
+          <h3 class="mb-2">{{ x('states') }} <RuleIds :ids="['B-STATE-1', 'B-STATE-4', 'B-STATE-10']" /></h3>
           <div class="row g-3">
             <div class="col-12 col-md-4">
               <TCard>
@@ -464,10 +480,11 @@ watch(L, () => (unit.value = ''))
               <TCard><TErrorState :retrying="retrying" @retry="retry" /></TCard>
             </div>
             <div class="col-12 col-md-4">
-              <TCard><TSkeleton variant="card" :lines="4" /></TCard>
+              <TCard><TSkeleton variant="card" :lines="4" :delay="0" /></TCard>
             </div>
             <div class="col-12">
               <TCard :title="x('pagination')">
+            <template #actions><RuleIds :ids="['B-PAG-2', 'B-PAG-5']" /></template>
                 <TPagination v-model:page="page" :pages="12" :total="231" :from="(page - 1) * 20 + 1" :to="Math.min(page * 20, 231)" />
               </TCard>
             </div>
@@ -477,6 +494,7 @@ watch(L, () => (unit.value = ''))
         <!-- Codes, money, width -->
         <div id="codes" class="col-12">
           <TCard :title="x('codes')">
+            <template #actions><RuleIds :ids="['B-NUMBER-2', 'B-FIELD-5', 'B-BASE-1']" /></template>
             <div class="tb-kit-row mb-3">
               <TCodeText code="04152-YZZA1" copyable />
               <TCodeText code="0 986 494 524" />

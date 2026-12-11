@@ -20,6 +20,8 @@ vi.mock('@inertiajs/vue3', async (importOriginal) => {
     router: {
       post: (url: string, data?: unknown) => visits.post.push({ url, data }),
       visit: (url: string) => visits.visit.push(url),
+      get: (url: string) => visits.visit.push(url),
+      on: () => () => {},
     },
   }
 })
@@ -57,10 +59,13 @@ describe('the kit page /ui', () => {
       signIn('/ui')
       const UiKit = (await import('@/Pages/UiKit.vue')).default
       const w = await render(UiKit, locale)
-      for (const id of ['buttons', 'fields', 'autocomplete', 'segmented', 'filters', 'table', 'tree', 'badges', 'tabs', 'windows', 'toasts', 'states', 'codes'])
+      for (const id of ['behaviours', 'buttons', 'fields', 'autocomplete', 'segmented', 'filters', 'table', 'tree', 'badges', 'tabs', 'windows', 'toasts', 'states', 'codes'])
         expect(w.find(`#${id}`).exists(), id).toBe(true)
       expect(w.find('table').exists()).toBe(true)
       expect(w.findAll('.btn-main').length).toBeGreaterThan(0)
+      // AS-001: the behaviours live, each card with its rule ids; the filter bar of the law
+      expect(w.findAll('.tb-rule').length).toBeGreaterThan(40)
+      expect(w.find('#behaviours [role="search"]').exists()).toBe(true)
       expect(w.text()).toContain(locale === 'hy' ? 'Պահեստամասի անունը' : 'Part name')
       w.unmount()
     })

@@ -489,3 +489,44 @@
 .navbar-vertical .nav-link.router-link-active {
   font-weight: 600;
 }
+
+/* ── Kit page: the behaviours' demos (AS-001) ─────────────────────── */
+.tb-kit-token {
+  display: grid;
+  grid-template-columns: 11rem 4rem 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+}
+.tb-kit-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--tblr-bg-surface-secondary);
+}
+.tb-kit-dot {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--tblr-primary);
+  transition-property: transform;
+  transition-timing-function: var(--ease-standard);
+}
+.tb-kit-dot.is-on {
+  transform: translateX(calc(var(--distance-lg) * 4));
+}
+.tb-kit-tile {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: 8px;
+  background: var(--tblr-bg-surface);
+  color: inherit;
+  text-align: left;
+  font-weight: 500;
+}

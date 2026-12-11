@@ -68,10 +68,12 @@ tests/Unit/Warehouse/        the warehouse's rules; tests/Feature/Warehouse/ its
 tests/Unit/Orders/           the orders' rules; tests/Feature/Orders/ their routes, pages, refusals and the warehouse's no-place stock
 resources/views/app.blade.php  the one HTML page Inertia mounts into
 resources/js/app.ts          createInertiaApp: the pages, the default layout, Pinia, i18n
-resources/js/Pages/          the Inertia pages (Auth/Login, Home, Section, UiKit, Warehouse/*, Orders/* — interim until AS-009)
+resources/js/Pages/          the Inertia pages (Auth/Login, Home, Section, UiKit, Warehouse/*, Orders/{Index,Form,Show,Invoice})
 resources/js/Layouts/        the shell: AppLayout (Tabler's vertical sidebar), PageHeader, AccountMenu, nav.ts
 resources/js/ui/             the UI kit (thin components over Tabler's markup, listed in ui/index.ts; their logic in ui/logic/);
                              it carries the behaviours law: v-press, the overlay stack, TFilterBar + useListQuery, the guard
+resources/js/orders/          the orders' windows and logic (AS-009): ImportModal, Activate / Cancel, Remaining(All)Modal,
+                             SuppliersModal, StatusBadge, RemainingButton; logic.ts (status → actions, steps, money, sums)
 resources/js/i18n/           HY and EN
 resources/css/app.css        our rules over Tabler (PX-20, -22, -23, -24, G-UX-01, -09, -16, -19)
 resources/css/motion.css     the motion tokens and every transition class (program/design/behaviours.md § 0)
@@ -149,19 +151,25 @@ model, archive and page in the URL (`useListQuery`); the opened cell or descript
 the picker asks for it («Ծառից», a partial reload). The import reads the server's folder (`config/warehouse.php`); its
 dry run and apply are the same request with `apply` false / true.
 
-## The orders (AS-008)
+## The orders (AS-008, AS-009)
 
-The server of Պատվերներ (`program/analysis/orders/scenarios.md` O1–O12, the tables of `program/analysis/orders/db.md`
-§§ 1–4, approved D-AS-12, -13). Its screens are AS-009's: until then `resources/js/Pages/Orders/*.vue` only print their
-props. Sample data on the dev database: `php artisan db:seed --class=OrdersDemoSeeder` (suppliers, orders in every status,
-the owner's DPL sample read as an invoice).
+Պատվերներ (`program/analysis/orders/scenarios.md` O1–O12, the tables of `program/analysis/orders/db.md` §§ 1–4, approved
+D-AS-12, -13): the server (AS-008) and the screens to the approved design D-AS-14 (AS-009 — the law's B-ORDER, B-INVOICE,
+B-REMAIN, B-FILE, B-STOCK-24 in `program/design/behaviours.md` § 15). Sample data on the dev database: `php artisan db:seed
+--class=OrdersDemoSeeder` (suppliers, orders in every status, three invoices, and the active order the owner's DPL sample
+`program/analysis/orders/data/dpl-sample.xls` names — enter it from «Մուտքագրել ինվոյս»).
 
 | Inertia page | Route | Props |
 |---|---|---|
-| `Orders/Index` | `GET /orders?q=&status=&supplier=&scenario=` | `filters`, `orders` (25 a page, newest first: number, scenario, supplier, status, `supplier_order_no`, `invoice`, `lines_count`, `remaining_count`, date), `statuses`, `scenarios`, `suppliers` (all, for the filter and the window), `activeSuppliers` (the new order's form), `remainingCount` |
+| `Orders/Index` | `GET /orders?q=&status=&supplier=&scenario=` | `filters`, `orders` (25 a page, newest first: number, scenario, supplier, status, `supplier_order_no`, `invoice`, `lines_count`, `remaining_count`, date), `statuses`, `scenarios`, `suppliers` (all, for the filter and the window), `activeSuppliers` (the new order's form), `remainingCount`, `counts` (the filters' numbers: per status, per supplier, all) |
+| `Orders/Form` | `GET /orders/new`, `GET /orders/{order}/edit` (`orders.manage`; a status past `waiting` goes back to the order) | `order` (null for a new one; the header and `lines` with the part and its models), `suppliers` (the active ones and the order's own), `scenarios` |
 | `Orders/Index` + `remaining` | `GET /orders/remaining?supplier=` | the same, and `remaining` (`supplier`, `lines`: order, part, ordered, confirmed, remaining) — the general «Մնացած» (O10) |
-| `Orders/Show` | `GET /orders/{order}` | `order` (the header, `lines` with confirmed / remaining / `carried_to` / the invoice's `price`, `history` who · when · from → to, `files`), `remaining` (O9), `suppliers` (the edit's, in draft / waiting) |
-| `Orders/Invoice` | `GET /orders/invoices/{invoice}` | `invoice` (number, supplier, currency, status, `orders`, every row — `is_ignored` with its `reason`, `damaged` —, `totals` of the rows that count) |
+| `Orders/Show` | `GET /orders/{order}` | `order` (the header, `lines` with confirmed / remaining / `carried_to` / the invoice's `price` / `damaged` and the part's models, `history` who · when · from → to, `files`), `remaining` (O9), `suppliers` (the edit's, in draft / waiting) |
+| `Orders/Invoice` | `GET /orders/invoices/{invoice}` | `invoice` (number, supplier, currency, status, `history` (one who · when per step), `size`, `orders`, every row — `is_ignored` with its `reason`, `damaged` —, `totals` of the rows that count) |
+
+The screens open their windows over the list without changing the URL (B-BASE-13): O9 and O10 read `/orders/remaining` by a
+partial reload (`only: ['remaining']`, `preserveUrl`); a direct visit to `/orders/remaining` opens O10 at once. The order's
+part search is the warehouse's `GET /warehouse/lookup/parts` (it now sends each part's `models`).
 
 The actions answer back with `flash` (a new order and a saved invoice open their own page). **The invoice** (O7): `POST
 /orders/invoices/preview` with `file` answers the page back with `flash.type` `preview` and `flash.preview` (the number

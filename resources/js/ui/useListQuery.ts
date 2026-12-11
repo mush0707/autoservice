@@ -3,11 +3,11 @@ import { router, usePage } from '@inertiajs/vue3'
 import { listUrl, parseQuery, type FilterDef, type FilterValues, type ListState } from './logic/query'
 
 /**
- * A list page's search / filters / sort / page, read from and written to its URL through Inertia (B-FILTER-29…46,
+ * A list page's search / filters / sort / page, read from and written to its URL through Inertia (B-FILTER-28…32,
  * B-PAGE-4): the URL is the one truth — Back / Forward rebuild the controls from it. A search replaces the history
- * entry (B-FILTER-29); every other committed change pushes one (B-FILTER-30…36). Every change but a page change goes
+ * entry (B-FILTER-29); every other committed change pushes one (B-FILTER-29). Every change but a page change goes
  * back to page 1 (B-SEARCH-6). The page keeps its state and scroll (`preserveState`, `preserveScroll`); `only` names the
- * props a partial reload brings (the rows, the totals — B-FILTER-41).
+ * props a partial reload brings (the rows, the totals — B-FILTER-31).
  */
 export function useListQuery(defs: () => readonly FilterDef[], opts: { only?: string[] } = {}) {
   const page = usePage()

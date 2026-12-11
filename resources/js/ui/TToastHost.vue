@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /** The toasts of `useToasts()`, mounted once by the app (B-TOAST-*): bottom right (above the bottom on a phone), one
- *  per kind, at most three; in from 16 px below, out 8 px down, the others move to their place (B-TOAST-10, -11);
- *  a replaced toast keeps its slot and only its content fades in (B-TOAST-12); hover / focus pauses it; it never
- *  takes the focus (B-TOAST-7); its close is bordered with a 44 px target on touch (B-TOAST-5). */
+ *  per kind, at most three; in from 16 px below, out 8 px down, the others move to their place (B-TOAST-8);
+ *  a replaced toast keeps its slot and only its content fades in (B-TOAST-9); hover / focus pauses it; it never
+ *  takes the focus (B-TOAST-6); its close is bordered with a 44 px target on touch (B-TOAST-5). */
 import { useI18n } from 'vue-i18n'
 import { IconAlertTriangle, IconCircleCheck, IconInfoCircle, IconX } from '@tabler/icons-vue'
 import { useToasts, type ToastKind } from '@/stores/toasts'

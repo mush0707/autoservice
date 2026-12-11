@@ -3,7 +3,7 @@
  * One node of TTree. Expanding and choosing are two controls (B-TREE-1, -2): the bordered chevron opens / closes the
  * branch and never chooses; the label chooses (or opens the node's page). The chevron turns 90° in --motion-base; a
  * small branch (≤ 8 children) fades into its final space, a larger one appears at once — never a height animation
- * (B-TREE-10…14). The label presses with a tint (B-PRESS-2).
+ * (B-TREE-10…12). The label presses with a tint (B-PRESS-2).
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -16,7 +16,7 @@ const emit = defineEmits<{ select: [id: string]; toggle: [id: string] }>()
 const { t } = useI18n()
 const hasKids = computed(() => !!props.node.children?.length)
 const isOpen = computed(() => props.expanded.has(props.node.id))
-/** B-TREE-13: only a small branch fades in. */
+/** B-TREE-11: only a small branch fades in. */
 const SMALL_BRANCH = 8
 const branchName = computed(() => ((props.node.children?.length ?? 0) <= SMALL_BRANCH ? 'tb-branch' : 'tb-none'))
 

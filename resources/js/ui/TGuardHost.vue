@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** The unsaved-changes confirm (B-GUARD-3): mounted once by the app; the only layer allowed above a window
- *  besides a destructive confirm (B-MODAL-12). «Մնալ» is the safe answer and takes the focus (B-CONFIRM-5). */
+/** The unsaved-changes confirm (B-GUARD-1): mounted once by the app; the only layer allowed above a window
+ *  besides a destructive confirm (B-MODAL-10). «Մնալ» is the safe answer and takes the focus (B-CONFIRM-5). */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGuard } from '@/stores/guard'

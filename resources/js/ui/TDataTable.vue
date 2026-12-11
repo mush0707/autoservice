@@ -3,10 +3,10 @@
  * A list on Tabler's card table: a search, filter chips (PX-20), sort by header, pages, and the states
  * loading (skeleton) / error (retry) / empty / empty under a filter. G-UX-14: with no rows and nothing filtered,
  * no toolbar — only the empty state and its action (B-STATE-2). A row press tints the row and opens it after 150 ms
- * (`row-click`, G-UX-13, B-ROW-2); its menu sits apart (G-UX-08, B-ROW-4). Motion (B-ROW-9…13, B-TABLE-11): the
+ * (`row-click`, G-UX-13, B-ROW-2); its menu sits apart (G-UX-08, B-ROW-4). Motion (B-ROW-7…9, B-TABLE-11): the
  * content fades in after the skeleton; a row the person created fades in and one removed fades out, but a search,
  * a filter, a sort or a page change replaces the rows at once; `flash` (row keys) lights the rows the person just
- * changed for 2 s (B-FEEDBACK-1…4). The search is debounced 300 ms (B-SEARCH-4).
+ * changed for 2 s (B-FEEDBACK-1, -2). The search is debounced 300 ms (B-SEARCH-4).
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -86,7 +86,7 @@ const hasActions = computed(() => !!props.actions)
 
 watch([query, values], () => (page.value = 1), { deep: true })
 
-/* B-ROW-12: rows come and go with a fade only when the rows themselves changed (a create, a delete);
+/* B-ROW-7…9: rows come and go with a fade only when the rows themselves changed (a create, a delete);
  * a search / filter / sort / page change swaps them at once. */
 const quiet = ref(false)
 watch(

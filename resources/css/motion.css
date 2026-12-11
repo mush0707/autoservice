@@ -32,7 +32,7 @@
   --distance-lg: 24px;
   --scale-press: 0.97;
   --scale-modal: 0.98;
-  /* Tints (B-HOVER-2, B-FEEDBACK-2): theme-relative mixes, never a fixed black overlay */
+  /* Tints (B-HOVER-2, B-FEEDBACK-1): theme-relative mixes, never a fixed black overlay */
   --tint-hover: color-mix(in srgb, var(--tblr-body-color) 4%, transparent);
   --tint-press: color-mix(in srgb, var(--tblr-body-color) 8%, transparent);
   --tint-row-hover: color-mix(in srgb, var(--tblr-primary) 5%, transparent);
@@ -130,7 +130,7 @@ tr.tb-press-tint.is-pressed > td {
   transform: translateY(calc(-1 * var(--distance-xs)));
 }
 
-/* A centred modal and its backdrop, concurrently (B-MODAL-14…16) */
+/* A centred modal and its backdrop, concurrently (B-MODAL-12) */
 .tb-modal-enter-active {
   transition: opacity var(--motion-slow) var(--ease-enter);
 }
@@ -172,7 +172,7 @@ tr.tb-press-tint.is-pressed > td {
   z-index: 1070;
 }
 
-/* A side panel from the end: 24 px and a fade, never across the whole screen; the backdrop fades with it (B-DRAWER-9) */
+/* A side panel from the end: 24 px and a fade, never across the whole screen; the backdrop fades with it (B-DRAWER-8) */
 .tb-side-enter-active .offcanvas,
 .tb-sheet-enter-active .tb-sheet {
   transition: opacity var(--motion-slow) var(--ease-enter), transform var(--motion-slow) var(--ease-enter);
@@ -194,7 +194,7 @@ tr.tb-press-tint.is-pressed > td {
   opacity: 0;
   transform: translateX(var(--distance-lg)) !important;
 }
-/* The phone filter sheet and every full-height phone surface: from the bottom (B-FILTER-51, B-DRAWER-10) */
+/* The phone filter sheet and every full-height phone surface: from the bottom (B-FILTER-27, B-DRAWER-8) */
 .tb-sheet-enter-from .tb-sheet,
 .tb-sheet-leave-to .tb-sheet {
   opacity: 0;
@@ -221,7 +221,7 @@ tr.tb-press-tint.is-pressed > td {
   transition-property: transform;
 }
 
-/* A toast: up 16 px in, down 8 px out; the others move to their new place (B-TOAST-10, -11) */
+/* A toast: up 16 px in, down 8 px out; the others move to their new place (B-TOAST-8) */
 .tb-toast-enter-active {
   transition: opacity var(--motion-base) var(--ease-enter), transform var(--motion-base) var(--ease-enter);
 }
@@ -243,7 +243,7 @@ tr.tb-press-tint.is-pressed > td {
   transition: transform var(--motion-base) var(--ease-standard);
 }
 
-/* Local content: tabs' panel, a picker's body, skeleton → content, a conditional section (B-TABS-10, B-STATE-13) */
+/* Local content: tabs' panel, a picker's body, skeleton → content, a conditional section (B-TABS-6, B-STATE-11, B-MODAL-11) */
 .tb-swap-enter-active {
   transition: opacity var(--motion-base) var(--ease-enter), transform var(--motion-base) var(--ease-enter);
 }
@@ -258,7 +258,7 @@ tr.tb-press-tint.is-pressed > td {
   opacity: 0;
 }
 
-/* A chip, a selected value, an inline error: a fade, no scale (B-FILTER-49, B-FIELD-11) */
+/* A chip, a selected value, an inline error: a fade, no scale (B-FILTER-33, B-FEEDBACK-5) */
 .tb-chip-enter-active {
   transition: opacity var(--motion-fast) var(--ease-enter);
 }
@@ -270,7 +270,7 @@ tr.tb-press-tint.is-pressed > td {
   opacity: 0;
 }
 
-/* A row created or removed by the person (not by a search / filter / page change): a fade (B-ROW-10, -11) */
+/* A row created or removed by the person (not by a search / filter / page change): a fade (B-ROW-7, -8) */
 .tb-row-enter-active {
   transition: opacity var(--motion-base) var(--ease-enter);
 }
@@ -282,7 +282,7 @@ tr.tb-press-tint.is-pressed > td {
   opacity: 0;
 }
 
-/* A selection bar (B-BULK-13) */
+/* A selection bar (B-BULK-4) */
 .tb-bar-enter-active {
   transition: opacity var(--motion-base) var(--ease-enter), transform var(--motion-base) var(--ease-enter);
 }
@@ -295,7 +295,7 @@ tr.tb-press-tint.is-pressed > td {
   transform: translateY(var(--distance-sm));
 }
 
-/* A small tree branch fades into its final space; never its height (B-TREE-10, -14) */
+/* A small tree branch fades into its final space; never its height (B-TREE-11, -12) */
 .tb-branch-enter-active {
   transition: opacity var(--motion-base) var(--ease-enter), transform var(--motion-base) var(--ease-enter);
 }
@@ -310,7 +310,7 @@ tr.tb-press-tint.is-pressed > td {
   opacity: 0;
 }
 
-/* The page's content region on its first entry only (B-PAGE-8); never on Back or a partial reload */
+/* The page's content region on its first entry only (B-PAGE-7); never on a partial reload (B-PAGE-8) */
 .tb-page-enter {
   animation: tb-page-in var(--motion-base) var(--ease-enter) both;
 }
@@ -356,7 +356,7 @@ tr.tb-flash-out > td {
   }
 }
 
-/* ── Chevrons: a disclosure turns 90° (tree) or 180° (dropdown) in --motion-base (B-TREE-12) ───────────── */
+/* ── Chevrons: a disclosure turns 90° (tree) or 180° (dropdown) in --motion-base (B-TREE-10) ───────────── */
 .tb-chevron {
   transition: transform var(--motion-base) var(--ease-standard);
 }

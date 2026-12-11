@@ -1,7 +1,7 @@
-/** The unsaved-changes guard's logic (B-GUARD-*, B-FORM-9), kept apart so it is tested alone. */
+/** The unsaved-changes guard's logic (B-GUARD-*, B-FORM-8), kept apart so it is tested alone. */
 
 /** A value as the guard compares it: text trimmed with its inner spaces folded, empty text = null, lists sorted
- *  when their order does not matter (B-FORM-9: a field brought back to its first value is clean again). */
+ *  when their order does not matter (B-FORM-8: a field brought back to its first value is clean again). */
 export function normalize(v: unknown): unknown {
   if (typeof v === 'string') {
     const s = v.trim().replace(/\s+/g, ' ')

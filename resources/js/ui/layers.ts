@@ -1,8 +1,8 @@
 /**
- * The overlay stack (B-LAYER-*, B-BASE-13/14): every window and popover over the page registers here, so that
+ * The overlay stack (B-LAYER-1…3, B-BASE-9, -10): every window and popover over the page registers here, so that
  * Escape closes only the uppermost one, Tab stays inside the uppermost trapping one, the page's scroll is locked
  * while a window is open, and focus goes back to the opener (or its nearest survivor) on close.
- * The limit B-MODAL-12: a modal never opens another modal — the only layer allowed above a modal is a confirm.
+ * The limit B-MODAL-10: a modal never opens another modal — the only layer allowed above a modal is a confirm.
  */
 
 export type LayerKind = 'modal' | 'panel' | 'sheet' | 'confirm' | 'popover'
@@ -22,7 +22,7 @@ const WINDOW_KINDS: readonly LayerKind[] = ['modal', 'panel', 'sheet', 'confirm'
 
 /**
  * May a layer of `kind` open above the current stack? A popover opens anywhere; a confirm opens anywhere;
- * a window (modal / panel / sheet) never opens above another window (B-MODAL-12, B-DRAWER-*).
+ * a window (modal / panel / sheet) never opens above another window (B-MODAL-10, B-DRAWER-*).
  */
 export function canStack(stack: readonly Pick<Layer, 'kind'>[], kind: LayerKind): boolean {
   if (kind === 'popover' || kind === 'confirm') return true
@@ -54,7 +54,7 @@ function onKey(e: KeyboardEvent) {
   const layer = top()
   if (!layer) return
   if (e.key === 'Escape') {
-    // One press closes one layer (B-BASE-13); nothing under it hears the key.
+    // One press closes one layer (B-BASE-9); nothing under it hears the key.
     e.stopImmediatePropagation()
     e.preventDefault()
     layer.dismiss()
@@ -95,10 +95,10 @@ function sync() {
   }
 }
 
-/** Opens a layer; returns its id. In development, a window over a window is reported (B-MODAL-12). */
+/** Opens a layer; returns its id. In development, a window over a window is reported (B-MODAL-10). */
 export function pushLayer(kind: LayerKind, dismiss: () => void, panel: () => HTMLElement | null = () => null): number {
   if (!canStack(stack, kind) && import.meta.env?.DEV) {
-    console.warn(`[kit] B-MODAL-12: a ${kind} opened above another window; use a confirm or replace the window's body`)
+    console.warn(`[kit] B-MODAL-10: a ${kind} opened above another window; use a confirm or replace the window's body`)
   }
   const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
   const layer: Layer = { id: ++seq, kind, dismiss, panel, opener: opener && opener !== document.body ? opener : null }
@@ -109,7 +109,7 @@ export function pushLayer(kind: LayerKind, dismiss: () => void, panel: () => HTM
 
 /**
  * Closes a layer: focus goes back to its opener; when the opener is gone (a deleted row), to `fallback`,
- * else to the page's main heading (B-BASE-14). `restoreFocus: false` when the close itself navigates.
+ * else to the page's main heading (B-BASE-10). `restoreFocus: false` when the close itself navigates.
  */
 export function popLayer(id: number, opts: { restoreFocus?: boolean; fallback?: HTMLElement | null } = {}): void {
   const i = stack.findIndex((l) => l.id === id)

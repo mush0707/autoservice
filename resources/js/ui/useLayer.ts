@@ -1,7 +1,7 @@
 import { nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
 import { popLayer, pushLayer, type LayerKind } from './layers'
 
-/** A coarse pointer (a tablet, a phone): a window does not focus a text field on open, so no keyboard jumps up (B-FORM-4). */
+/** A coarse pointer (a tablet, a phone): a window does not focus a text field on open, so no keyboard jumps up (B-FORM-3). */
 function coarse(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
 }
@@ -9,7 +9,7 @@ function coarse(): boolean {
 /**
  * A window over the page (B-MODAL-6, B-DRAWER-4): registers on the overlay stack (Escape closes only the
  * uppermost layer, Tab stays inside, the page's scroll is locked), focuses its `[autofocus]` element or itself on
- * open, and returns focus to the opener on close (B-BASE-14). `canEsc` false keeps it open (a busy confirm).
+ * open, and returns focus to the opener on close (B-BASE-10). `canEsc` false keeps it open (a busy confirm).
  */
 export function useLayer(
   open: Ref<boolean>,

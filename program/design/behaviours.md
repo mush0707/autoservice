@@ -1,0 +1,617 @@
+# Behaviours and motion — the law of every block
+
+The car service's interaction law (D-PX-974, AS-001 / trennity TR-701): what opens after what, what closes and when,
+where the focus goes, what is kept, how a filter looks on the web and on a phone, and how every element appears, hides
+and answers a press. Worked out in three rounds with ChatGPT (the raw answers: `trennity/runs/TR-701.work/ans1.txt`,
+`ans2.txt`, `ans3.txt` in zipup-board) and cut to our rules (`trennity/design/rules.md`: G-UX-01…22, PX-18, -20, -22…-25).
+Where a ChatGPT proposal contradicted our rules, ours won; the pushback and its answers are in `ans2.txt` § 0.
+
+**Who reads it.** Every front change (`CLAUDE.md` rule 9): a ticket names the rule ids it touches, the reviewer fails a
+diff that breaks one (`program/review/README.md` § Behaviours). **The kit carries it** (`resources/js/ui/`, § 17): a page
+that uses the kit gets the behaviour; a page never re-implements one the kit gives (B-ARCH-1). A rule changes only by an
+amendment to this file in the ticket that needs it, named in its report (B-ARCH-6).
+
+**How to read a row.** `Id` — cited in tickets, code comments and reviews, never renumbered. `Rule` — what happens.
+`Numbers` — the values (only tokens of § 0). `Web · tablet · phone` — the difference (`=` when the same at every width;
+desktop ≥ 1100 px, tablet 600–1099 px, phone < 600 px — B-BASE-1). `Why` — one line. `Limit` — what must never happen.
+Visible texts are written in Armenian, as the person sees them.
+
+## 0. Tokens — the only values a page may use
+
+Defined once in `resources/css/motion.css` (CSS variables) and `resources/js/ui/motion.ts` (the same numbers for script);
+the test `resources/js/ui/__tests__/law.test.ts` keeps this table, the CSS and the script in step. Under
+`prefers-reduced-motion: reduce` every duration, distance and the press / modal scales collapse (B-MOTION-12).
+
+| Token | Value | Reduced | Used for |
+|---|---|---|---|
+| `--motion-instant` | 0ms | 0ms | a state that must not move: a number, a focus ring, a disabled state |
+| `--motion-press` | 80ms | 0ms | the press-in of `v-press` |
+| `--motion-fast` | 120ms | 0ms | every exit; a dropdown / menu / tooltip entry; hover; the press release; a chip; a field's border |
+| `--motion-base` | 200ms | 0ms | local entries: tabs' content, a row, a toast, the segmented pill, a chevron, a branch, the page's content |
+| `--motion-slow` | 220ms | 0ms | an overlay's entry: modal, side panel, the phone filter sheet |
+| `--motion-settle` | 300ms | 0ms | the fade-out of a success highlight; **the ceiling** of any one transition |
+| `--motion-spin` | 800ms | static | a pending spinner's turn (repeating) |
+| `--motion-pulse` | 1600ms | static | one skeleton pulse (three at most, then still) |
+| `--delay-navigation` | 150ms | 0ms | the chosen state shown before a page opens (G-UX-13) |
+| `--delay-tooltip` | 500ms | 500ms | a tooltip waits this long on hover / focus |
+| `--delay-loading` | 200ms | 200ms | a skeleton or a spinner appears only after this wait |
+| `--hold-highlight` | 2000ms | 2000ms | a just-changed row stays lit, then fades over `--motion-settle` |
+| toast holds | success 4000ms · info 5000ms · warning / danger 8000ms | same | how long a toast stays (paused on hover / focus) |
+| `--ease-standard` | cubic-bezier(0.2, 0, 0.2, 1) | — | a state change, a move in place |
+| `--ease-enter` | cubic-bezier(0.16, 1, 0.3, 1) | — | a surface arriving (decelerates) |
+| `--ease-exit` | cubic-bezier(0.4, 0, 1, 1) | — | a surface leaving (accelerates) |
+| `--ease-linear` | linear | — | a spinner, a determinate progress bar |
+| `--distance-xs` | 4px | 0px | a dropdown, a tooltip, tabs' content, a branch, the page's content, an inline error |
+| `--distance-sm` | 8px | 0px | a toast leaving, a selection bar |
+| `--distance-md` | 16px | 0px | a toast arriving |
+| `--distance-lg` | 24px | 0px | a side panel, the phone sheet |
+| `--scale-press` | 0.97 | 1 | a pressed button, icon button, tile, chip |
+| `--scale-modal` | 0.98 | 1 | a modal's entry and exit |
+| tints | hover 4% · press 8% (body colour); row hover 5% · row press 14% · selected 10% (primary); success 14% | same | theme-relative mixes, never a fixed black overlay (B-HOVER-2) |
+
+## 1. Never — the limits a page author is most likely to break
+
+| Id | Never |
+|---|---|
+| B-NEVER-1 | Never a touch target under 44 × 44 px (also while pressed or animating); never zoom switched off, never a phone field's text under 16 px (G-UX-01, G-UX-09). |
+| B-NEVER-2 | Never pressability that shows only on hover: every button has a border, a fill or a tint at rest; every ✕ and ⓘ has a border (G-UX-03, -16, -18). |
+| B-NEVER-3 | Never two main actions in one choice; never a destructive action without a confirm that names its object (PX-24, G-UX-17). |
+| B-NEVER-4 | Never a preview between a row and its page: the chosen state for 150 ms, then the page (PX-10, G-UX-13). |
+| B-NEVER-5 | Never a search / filter bar over a list that is empty with nothing filtered; never hidden while a filter or a search is on (G-UX-14). |
+| B-NEVER-6 | Never a window over a window: only a confirm may stand above one; a small window is centred above every bar at every width (G-UX-19). |
+| B-NEVER-7 | Never unsaved data lost without the guard's question; never `history.pushState` from a page; never a list that loses its filters, page or scroll on return. |
+| B-NEVER-8 | Never stock below zero, never an unconfirmed stock change shown as done, never the same change sent twice. |
+| B-NEVER-9 | Never a breakpoint, a device colour, a duration, an easing or a behaviour of a page's own: only § 0's tokens and the kit. |
+| B-NEVER-10 | Never an action delayed for an animation (the 150 ms before a navigation is the one deliberate wait), never input blocked by one, never reduced motion ignored. |
+| B-NEVER-11 | Never a transition over 300 ms, more than eight animated elements in view, more than one large surface moving; never a list's layout or an operational number animated. |
+| B-NEVER-12 | Never decorative colour, blinking, a ripple, a bounce, a staggered list, a shake or a motion that loops (a spinner and three skeleton pulses excepted). |
+
+## 2. Shared ground — B-BASE
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-BASE-1 | The widths are PX-23's, and only they. | desktop ≥ 1100 · tablet 600–1099 · phone < 600 px | at the low end of a range controls wrap, never shrink | one set of numbers for the whole project | no page invents a breakpoint |
+| B-BASE-2 | Touch targets: the hit area itself, not the drawn icon; a control drawn smaller gets an invisible extension (`.tb-hit`). | 44 × 44 min; frequent warehouse controls 48; a quantity stepper 56 | the extension applies on any coarse pointer, at any width | gloves, standing between racks | never under 44 on touch |
+| B-BASE-3 | Independent touch controls keep a gap. | 8 px; 12 px between a stepper's buttons and its field | = | a glove presses two things | never under 8 px |
+| B-BASE-4 | Everything pressable is pressable-looking at rest (G-UX-03). | border, fill or tint | a ghost / text-only button never on a phone | the person never guesses | hover is never the only cue |
+| B-BASE-5 | A choice that opens a page shows its chosen state first, then the page opens (G-UX-13). | `--delay-navigation` 150 ms; 0 under reduced motion | = | the person sees what was pressed | no other action waits |
+| B-BASE-6 | One main action per choice, filled in the strongest contrast; the others bordered; a destructive one outlined in danger (PX-24, G-UX-17). | — | = | the next step is obvious | never two filled buttons side by side |
+| B-BASE-7 | Armenian labels are long: a control grows with its label; widths are never fitted to English. | +40 % room | a phone's main button takes its own full-width row when its label does not fit | HY is the default language | no fixed width cut to an English label |
+| B-BASE-8 | Zoom and text selection stay on. | — | = | reading small codes | `user-scalable=no` never |
+| B-BASE-9 | Escape closes only the uppermost layer; one press never closes two. | — | = | layers close in the order they opened | a dropdown inside a modal closes alone |
+| B-BASE-10 | Closing a layer returns the focus to its opener; when the opener is gone (a deleted row), to the nearest survivor, else the page's heading. | — | = | the keyboard never lands on `body` | focus is never lost |
+| B-BASE-11 | A route change closes every transient layer (a dropdown, a menu, the phone menu). | — | = | nothing floats over the wrong page | a dirty form asks the guard first (B-GUARD-3) |
+| B-BASE-12 | Every change sent to the server has a pending state, server-side validation and protection against a second send. | the button pending at once | = | a double press is common with gloves | never two requests for one press |
+| B-BASE-13 | Overlays add no history entry and never change the URL; Back means navigation. | — | = | Inertia owns the history | no page calls `history.pushState` |
+| B-BASE-14 | The kit owns closing, focus, navigation feedback and touch sizes; a page declares states, never its own versions. | — | = | one behaviour everywhere | a page that re-implements one fails the review |
+
+## 3. Motion — B-MOTION
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-MOTION-1 | A single non-repeating transition on a working screen stays under the ceiling. | ≤ `--motion-settle` 300 ms | = | a tool used all day | never longer |
+| B-MOTION-2 | Only § 0's tokens: durations, delays, holds, easings, distances, scales. A delay or a hold is never a transition's duration. | § 0 | = | one rhythm | a literal ms in a component is a review failure |
+| B-MOTION-3 | Four easings: standard, enter, exit, linear. No spring, bounce, elastic or overshoot. | § 0 | = | a control stops where expected | no `cubic-bezier` of a page's own |
+| B-MOTION-4 | Surfaces arrive from a short distance, never across the screen. | 4 / 8 / 16 / 24 px | the phone sheet and a side panel 24 px | a 600 px slide distracts | never more than 24 px |
+| B-MOTION-5 | An overlay enters in `--motion-slow` with `--ease-enter` and leaves in `--motion-fast` with `--ease-exit`; a popover enters and leaves in `--motion-fast`. | 220 / 120 ms | = | arrival is read, departure is not | an exit never longer than its entry |
+| B-MOTION-6 | The parts of one overlay (its backdrop, its panel) move together, never one after another. | total = the longest part | = | a window opens in one step | no sequence |
+| B-MOTION-7 | No animation delays a save, a stock change, a selection, a validation or a request. | 0 ms wait | = | the work goes first | only B-BASE-5's 150 ms |
+| B-MOTION-8 | No animation locks input; the locks that exist are functional (a window's trap, a pending save). | — | = | the person can act while things move | never `pointer-events: none` on a page for a transition |
+| B-MOTION-9 | At most eight independently animated elements in view; nested ones count; one animated group beats many children. | ≤ 8 | = | calm | over budget → the secondary effects are dropped |
+| B-MOTION-10 | At most one large surface (a modal, a panel, the sheet) moves at a time; its backdrop does not count. | 1 | = | the eye follows one thing | never two windows animating |
+| B-MOTION-11 | No stagger in lists, trees, tables or forms. | — | = | the data must look stable | never a cascade |
+| B-MOTION-12 | Reduced motion: every duration, distance and scale collapses; fades, slides, the press scale, the pulse and the spinner's turn are gone; colours, the press tint, focus, selection and validation stay; script timings read it too (the navigation wait becomes 0). | tokens → 0 | = | the person asked for stillness | never a tiny non-zero duration as a fake zero |
+| B-MOTION-13 | Nothing loops except a pending spinner (stops with its operation) and the skeleton pulse (three cycles, then still). | spin 800 ms · pulse 1600 ms × 3 | = | stillness when the person stops | no infinite animation |
+| B-MOTION-14 | No blinking, flashing, bouncing, shaking, ripples, confetti, parallax, particles, hover lift or zoom. | — | = | PX-09, PX-13: a calm room | never |
+| B-MOTION-15 | Never animate height, max-height, width, margin, padding, grid tracks or top / left; the segmented pill's and a progress bar's width are the only width animations. | — | = | layout animation janks a tablet | a list's layout never moves |
+| B-MOTION-16 | Position moves by `transform`, appearance by `opacity`; nothing else animates but colours. | — | = | 60 fps on the storekeeper's tablet | no animated blur, filter or large shadow |
+| B-MOTION-17 | A transition names its properties. | — | = | `all` animates what nobody meant | never `transition: all` |
+| B-MOTION-18 | A press never moves a control away from the pointer and never shrinks its hit area. | scale on the surface, not the wrapper | = | a glove misses a moving target | never under 44 px while pressed |
+| B-MOTION-19 | Focus moves, focus rings and `aria-` states never wait for an animation's end. | 0 ms | = | the keyboard is never late | no `transitionend`-gated focus |
+| B-MOTION-20 | A quick second change interrupts and retargets the running animation; animations never queue. | — | = | twenty stepper presses, one state | no queued motion |
+| B-MOTION-21 | Correctness never depends on `transitionend`: a zero-duration or interrupted transition completes too. | — | = | reduced motion and fast hands | no state set only in an animation callback |
+| B-MOTION-22 | No artificial minimum loading time: a fast operation may finish without a skeleton or a spinner ever showing. | `--delay-loading` 200 ms | = | no flash | never a spinner held to be seen |
+| B-MOTION-23 | Back, a scroll restore, a resize or a partial reload never replays an entrance. | — | = | entrances mark a first arrival | never on a re-render |
+| B-MOTION-24 | `will-change` only on what is moving now, never on every row or button. | — | = | memory of a tablet | no permanent layer promotion |
+| B-MOTION-25 | A parent and its children never compound movements: when the page's content slides, its header and tabs only fade. | — | = | one movement per arrival | no slide inside a slide |
+| B-MOTION-26 | Motion never carries information that no static state, text or icon carries too. | — | = | reduced motion loses nothing | never meaning by motion alone |
+
+## 4. Press, hover, focus — B-PRESS, B-HOVER, B-FOCUS
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-PRESS-1 | A button, an icon button, a navigable tile or card, a chip's ✕ presses to a scale (`v-press`), with its own tint (main: the fill darkens / lightens; secondary: neutral; danger: danger). | `--scale-press` 0.97 | = | a discrete control answers physically | the surface scales, never the hit wrapper |
+| B-PRESS-2 | A table row, a tree row, a dropdown / autocomplete option, a tab, a nav item, a segmented option presses with a tint only (`v-press.tint`). | row press 14 % primary | = | a scaled row makes its text swim | rows never scale |
+| B-PRESS-3 | The press comes in `--motion-press` and leaves in `--motion-fast`; a very short press stays visible at least `--motion-press`. | 80 / 120 ms | = | a quick tap is still seen | the action is never delayed by it |
+| B-PRESS-4 | A press that opens a page keeps its chosen state 150 ms, then the visit runs (`afterPress`, `pressNavigate`). | `--delay-navigation` | = | G-UX-13 | 0 under reduced motion |
+| B-PRESS-5 | Enter / Space show the same press as a pointer; a held key repeats nothing. | — | = | the keyboard is a first-class hand | one activation per press |
+| B-PRESS-6 | A disabled or busy control is not pressed and has no hover. | — | = | nothing answers that cannot act | never a press on `disabled` / `aria-busy` |
+| B-PRESS-7 | A local action (save, a stock change, a checkbox, opening a dropdown) runs at once; its feedback runs beside it. | 0 ms | = | the work goes first | only navigation waits |
+| B-PRESS-8 | Pointer-down starts the feedback, the click acts; a pointer that leaves or is cancelled clears the press. | — | = | a drag away is a change of mind | never an action on pointer-down |
+| B-PRESS-9 | No ripple, radial wave, expanding circle, click particle or cursor-following effect. | — | = | B-MOTION-14 | never |
+| B-PRESS-10 | A modified click (Ctrl / ⌘ / Shift / Alt, a middle button) and the context menu are the browser's: never delayed, never intercepted. | — | = | a new tab must work | `pressNavigate` lets them through |
+| B-HOVER-1 | Hover exists only with a fine pointer that hovers (a desktop mouse). | `(hover: hover) and (pointer: fine)` | web only | a touch has no hover; a stuck hover lies | never the only cue |
+| B-HOVER-2 | Hover changes colour only: a theme-relative tint, a border, a text colour. | `--motion-fast`; hover 4 %, row hover 5 % | web only | stillness | never a size, a position, a scale, an elevation or a weight |
+| B-HOVER-3 | A card never floats on hover (no lift, no bigger shadow, no zoom). | — | = | a working surface stays put | never `translateY` on hover |
+| B-HOVER-4 | A tooltip waits on hover or focus and leaves at once; it never stays over a window that opened. | `--delay-tooltip` 500 ms; in `--motion-fast` + 4 px | web only; a touch never depends on a tooltip | the name of an icon, not an instruction | a touch control has a visible label or a labelled menu |
+| B-FOCUS-1 | The keyboard focus is a ring at once (`:focus-visible`), apart from hover and selection. | 2 px, offset 2 px, primary colour, 0 ms | = | the keyboard sees where it is | never removed without a replacement |
+| B-FOCUS-2 | A field also changes its border while it holds the focus. | `--motion-fast` | = | where the typing goes | — |
+| B-FOCUS-3 | The ring keeps 3 : 1 against its surroundings in both themes; it is never clipped by an overflow, scaled away by a press or hidden under a sticky bar. | ≥ 3 : 1 | = | WCAG 2.4.7 | never clipped |
+| B-FOCUS-4 | A disabled control uses the muted tokens; a whole section is never greyed by opacity. | instant | = | the reason stays readable | — |
+| B-FOCUS-5 | Disabled ≠ pending: a pending button shows its activity, a disabled one its unavailability. | — | = | the person knows whether to wait | — |
+| B-FOCUS-6 | State priority: disabled → pending → pressed → selected → hover → rest; the focus ring is its own layer over all of them. | — | = | one look per state | — |
+
+## 5. Numbers and feedback — B-NUMBER, B-FEEDBACK
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-NUMBER-1 | An operational number (a stock, a count, a price, a total, a page count) changes to its new value at once. | `--motion-instant` | = | an intermediate number is a lie about stock | no count-up, flip, roll or slide |
+| B-NUMBER-2 | Every quantity, price, count and code uses tabular figures; a cell keeps its width when the digits change. | `.tb-num` | = | columns stay aligned | — |
+| B-NUMBER-3 | A number typed in a field gets no success colour; success is for a confirmed change only. | — | = | the server decides | — |
+| B-NUMBER-4 | A number changed by a background refresh (not the person's own action) changes without a highlight. | — | = | a highlight means «you did this» | never a highlight for someone else's change |
+| B-NUMBER-5 | A badge's number never pulses, bounces or grows. | — | = | B-MOTION-14 | — |
+| B-FEEDBACK-1 | A row (or a value) the person just changed and the server confirmed lights up in the success tint (`flash`). | `--tint-success` 14 % | = | where the change landed | text never turns green |
+| B-FEEDBACK-2 | The light holds, then fades; a second change of the same row restarts it. | `--hold-highlight` 2000 ms + `--motion-settle` 300 ms | = | seen, then gone | never blinking |
+| B-FEEDBACK-3 | A move lights both places at once (from and to), never one after the other. | — | = | one change, one moment | no sequence |
+| B-FEEDBACK-4 | More than eight rows changed at once: no row lights; a toast sums it up. | > 8 rows | = | B-MOTION-9 | — |
+| B-FEEDBACK-5 | A field's error: the border turns danger and the message fades in under it in space already kept. | `--motion-fast` | = | the field says what to fix (G-UX-05) | no shake, no flash, no moving field |
+| B-FEEDBACK-6 | On a failed submit the first invalid field takes the focus and scrolls into view without an animated scroll. | — | = | the next step is shown | the entered values stay |
+| B-FEEDBACK-7 | A save that closes its window or leaves its page does so at once after the server's answer; no success check is held for show. | 0 ms | = | the work goes first | — |
+| B-FEEDBACK-8 | A save that leaves the form open shows «Պահպանված է» with a still check in the button for 2 s or until the next edit. | `--hold-highlight` | = | the person sees it took | the button keeps its width |
+| B-FEEDBACK-9 | A failed save gives the button back at once, keeps every value and says why on the field or above the form. | — | = | nothing typed is lost | never the whole form red |
+| B-FEEDBACK-10 | An uncertain stock change (the answer did not come) shows a «checking» state, never a guessed success or failure. | — | = | stock is money | never an optimistic quantity |
+
+## 6. The application — B-PAGE, B-HEADER, B-NAV, B-TABS
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-PAGE-1 | Every meaningful screen has a route (a part, a cell, an edit page). | — | = | a link can be shared and reopened | no screen reachable only by clicks |
+| B-PAGE-2 | A new page starts at the top; Back restores the list's scroll. | — | = | the person returns where they were | no animated scroll restore |
+| B-PAGE-3 | On a new page the focus goes to its main region; back on a list, to the row the person came from where it still exists. | — | = | the keyboard keeps its place | — |
+| B-PAGE-4 | The search, the filters, the sort, the page and a content tab live in the URL; a window's state does not. | `useListQuery` | = | Back, reload, a shared link | one state, one URL |
+| B-PAGE-5 | A list's state belongs to its history entry, never to a global store shared by lists. | — | = | two lists never fight | — |
+| B-PAGE-6 | The content takes the width it is given; one column on a phone. | page padding 24 / 20 / 16 px | desktop wide · tablet narrower · phone one column | PX-07: no empty space | no horizontal page scroll at 390 px |
+| B-PAGE-7 | A new page's content region fades in and rises 4 px; the sidebar, the top bar and the background stay still. | `--motion-base`, `--ease-enter`, 4 px | = | arrival without movement of the frame | the shell never moves |
+| B-PAGE-8 | The same page reloaded in part (a filter, a list page, a save) never replays its entrance. | — | = | B-MOTION-23 | keyed by the page component only |
+| B-HEADER-1 | The header: the breadcrumb or back, the title, an optional line, the main action. | — | = | the same place on every page | — |
+| B-HEADER-2 | At most one main and two secondary actions in view; the rest in a bordered «⋯» menu. | 1 + 2 | = | calm | the main action is never hidden in a menu |
+| B-HEADER-3 | The title and the actions share a row on a desktop; they wrap on a tablet; on a phone the main action takes its own full-width row when its label does not fit. | — | as said | B-BASE-7 | the title is never truncated to keep one line |
+| B-HEADER-4 | The header scrolls away with the page; only a task's own controls may stick. | — | = | room for the data | — |
+| B-NAV-1 | The sidebar on a desktop; on a tablet and a phone (< 992 px, Tabler's) it folds under the top bar's menu button. | Tabler's vertical layout | as said | one navigation, the theme's | no hover-only navigation |
+| B-NAV-2 | A nav item opens its page after its 150 ms pressed state; a modified click opens a new tab. | B-PRESS-4, -10 | = | G-UX-13 | no preview |
+| B-NAV-3 | The current section is drawn by its tint and `aria-current`, derived from the route. | — | = | where am I | never kept in a store |
+| B-NAV-4 | The phone menu closes on a choice, Escape, a route change. | — | tablet · phone | nothing floats over the new page | — |
+| B-NAV-5 | Every window and sheet stands above the navigation and its bars. | z-order § B-LAYER | = | G-UX-19 | never under a bar |
+| B-NAV-6 | Resizing between widths is immediate: no animated sidebar or content width. | 0 ms | = | B-MOTION-15 | never |
+| B-TABS-1 | Tabs switch content sections; a segmented control switches a choice inside one context. | — | = | two different jobs | never chips that look like buttons (PX-22) |
+| B-TABS-2 | ← → move between tabs, Home / End to the ends; the chosen tab is the only one in the Tab order. | — | = | the ARIA tabs pattern | — |
+| B-TABS-3 | A content tab that is a section of the page lives in the URL (a history entry); a local segmented choice does not unless it is a committed filter. | — | = | Back returns to the tab | — |
+| B-TABS-4 | Switching a tab never drops unsaved changes silently (the guard asks). | B-GUARD-3 | = | — | never |
+| B-TABS-5 | At most five tabs on a desktop, three on a phone; more scroll sideways inside their track with a visible cue. | 5 / 3 | as said | Armenian labels | the track scrolls, the page never |
+| B-TABS-6 | The new tab's content fades in and rises 4 px; the old one leaves at once; the tab bar itself does not move. | `--motion-base`, 4 px | = | content changes, the frame stays | never a slide between tabs |
+| B-TABS-7 | The segmented control's chosen pill slides to its new place and width; the labels never move or change weight. | `--motion-base`, `--ease-standard` | = | PX-22 | the track's own width never animates |
+| B-TABS-8 | A segmented control holds two to five choices; a row too wide for a phone scrolls inside its track. | 2–5 | phone scrolls | PX-22 | — |
+
+## 7. Lists — B-TOOLBAR, B-SEARCH, B-FILTER, B-TABLE, B-ROW, B-ROWACT, B-PAG, B-BULK
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-TOOLBAR-1 | The bar's order: the search, the filters, the sort, then the list's secondary actions at the end. | — | = | the same reading order everywhere | — |
+| B-TOOLBAR-2 | Controls wrap to a second or third line rather than shrink. | — | tablet wraps · phone: search full width, then the «Ֆիլտրեր» button | targets keep 44 px | never a shrunk control |
+| B-TOOLBAR-3 | The bar exists once the list has a row, and stays while a filter or a search is on, also with zero results (G-UX-14). | — | = | the person can clear what hides the rows | never over a first-run empty list |
+| B-TOOLBAR-4 | The bar stays during a load; results that arrive never move or remove the focused control. | — | = | typing is never interrupted | — |
+| B-TOOLBAR-5 | The bar appears with its list; wrapping and reflow are instant. | — | = | B-MOTION-15 | — |
+| B-SEARCH-1 | The parts search reaches the names (HY / EN), every code (spaces and dashes ignored), the brand, the fitting models, the section and the kind. | — | = | the person types what is on the box | — |
+| B-SEARCH-2 | The placeholder names what is searched: «Փնտրել պահեստամաս» / «Որոնել…». | — | = | G-UX-07 | a placeholder is never the field's only label |
+| B-SEARCH-3 | Width: 280–360 px inline; full width on a phone; its text 16 px on a phone. | 280–360 px | desktop / tablet inline · phone full width | G-UX-09 | — |
+| B-SEARCH-4 | The search runs 300 ms after the last key; Enter runs it at once; nothing is sent while an IME composes. | 300 ms | = | one request per thought | never a request per key |
+| B-SEARCH-5 | A non-empty search shows a bordered ✕; it clears and runs at once and keeps the focus in the field. | `--motion-fast` fade | = | G-UX-16 | the ✕ is never bare |
+| B-SEARCH-6 | A new search goes back to page 1 and keeps the filters and the sort. | — | = | the first results first | — |
+| B-SEARCH-7 | An exact code match ranks above a partial one, a partial code above a name. | — | = | the code is the strongest signal | — |
+| B-SEARCH-8 | A table's search shows its results in the table, not in a dropdown of suggestions. | — | = | one place for results | — |
+| B-SEARCH-9 | Escape closes a layer first; it never wipes the search text. | — | = | B-BASE-9 | — |
+| B-SEARCH-10 | A late answer to an older search never overwrites a newer one (`latestOnly`). | — | = | the screen shows what was asked last | never |
+| B-FILTER-1 | On a desktop at most three filters stand inline beside the search; the rest sit under «Այլ ֆիլտրեր». | 3 | desktop | the bar stays one calm line | never more than three inline |
+| B-FILTER-2 | The parts list's inline filters: the car model, the section, the place; under «Այլ ֆիլտրեր»: the kind, the brand, the stock state, the archive. | — | = | the most used first | — |
+| B-FILTER-3 | On a tablet at most two filters inline (the model, the section); the place moves under «Այլ ֆիլտրեր». | 2 | tablet | Armenian labels at 48 px | — |
+| B-FILTER-4 | A filter chip reads its chosen value in place of its name («Արխիվացված», «BYD Song Plus», «A-03 +2»), with the «on» look; the name stays in the tooltip and `aria-label` (PX-20). | — | = | the bar says what is applied | — |
+| B-FILTER-5 | «+2» is plain text inside the chip, never a count badge. | — | = | PX-20 | no badge beside a filter |
+| B-FILTER-6 | Under the bar one removable chip per chosen value («Բաժին: Արգելակներ ✕»), values from «Այլ ֆիլտրեր» too; a default value makes no chip. | — | web: under the bar · phone: above the list | what is applied is always in view | — |
+| B-FILTER-7 | A chip's ✕ is bordered with a 44 px hit area on touch; removing a chip never opens its dropdown; the focus moves to the next chip's ✕, else «Մաքրել ֆիլտրերը», else the search. | 24 px drawn, 44 px hit | = | G-UX-01, -16 | focus never lost |
+| B-FILTER-8 | Chips wrap; more than six show six and a bordered «Ցույց տալ ևս N». | 6 | = | the list stays in view | — |
+| B-FILTER-9 | «Մաքրել ֆիլտրերը» stands at the end of the chips only while a filter is off its default; it resets the filters, keeps the search and the sort. | — | = | one press back to everything | never shown with nothing to clear |
+| B-FILTER-10 | The archive filter defaults to the active records; its options «Ակտիվ», «Արխիվացված», «Բոլորը»; the default makes no chip and no URL parameter. | — | = | archived parts hide by default (C2) | — |
+| B-FILTER-11 | A single-choice dropdown commits and closes on a pick; a multiple one commits each toggle and stays open. | — | web | fewer presses | — |
+| B-FILTER-12 | A filter dropdown closes on Escape, an outside press, its chip pressed again, a route change; what was committed stays. | — | web | B-BASE-9 | — |
+| B-FILTER-13 | On open the focus goes to the chosen option (or the first); ↑ ↓ move; on close it returns to the chip. | — | web | the keyboard path | — |
+| B-FILTER-14 | Dependent filters (section → kind): changing the section drops only the kinds that no longer belong, in the same commit. | — | = | no impossible filter | never two requests |
+| B-FILTER-15 | «Այլ ֆիլտրեր» is a panel of the remaining filters, each a titled group of options. | 320–400 px wide, ≤ 60 dvh, scrolls inside | web | one more press, not one per filter | no dropdown inside a dropdown |
+| B-FILTER-16 | Several values of one filter mean OR; different filters mean AND. | — | = | the expected logic | — |
+| B-FILTER-17 | On a phone the «Ֆիլտրեր» button opens a full-height sheet above every bar; the button has the «on» look while a filter is on. | 100 dvh | phone | one hand, one place for every filter | never a cramped inline bar on a phone |
+| B-FILTER-18 | The sheet's head (title, bordered ✕) and foot («Մաքրել ֆիլտրերը», «Կիրառել · N») stay; only its body scrolls; its options are full-width rows. | rows 48 px, text 16 px | phone | gloves | — |
+| B-FILTER-19 | The sheet edits a draft copy: the list, the chips and the URL do not change until «Կիրառել». | — | phone | the person composes, then applies | never a request per tap |
+| B-FILTER-20 | The draft's result count is asked 250 ms after the last change; a late answer is dropped (B-SEARCH-10). | 250 ms | phone | the button tells what «Կիրառել» will show | — |
+| B-FILTER-21 | The main button reads «Կիրառել · 86» and changes with the draft; while counting it reads «Կիրառել» with a small spinner. | — | phone | PX-24's main CTA | — |
+| B-FILTER-22 | «Կիրառել» always works: a count that fails or is slow never blocks it; zero is a valid result («Կիրառել · 0»). | — | phone | filtering is never held hostage | never disabled for a count |
+| B-FILTER-23 | «Մաքրել ֆիլտրերը» inside the sheet resets the draft only. | — | phone | — | the list changes only on «Կիրառել» |
+| B-FILTER-24 | ✕, Escape and Back drop the draft without a question; reopening starts from what is applied. | — | phone | filters are cheap to redo | never a guard over a filter draft |
+| B-FILTER-25 | «Կիրառել» commits the draft in one visit, closes the sheet, returns the focus to «Ֆիլտրեր» and the list to its top. | one push | phone | one step | — |
+| B-FILTER-26 | The sheet does not close on an outside press or a swipe. | — | phone | a stray touch never loses a draft | — |
+| B-FILTER-27 | The sheet rises 24 px with a fade; it leaves 24 px down. | in `--motion-slow` / out `--motion-fast`, 24 px | phone | B-MOTION-4 | — |
+| B-FILTER-28 | The URL, the visible list and the chips always describe the same committed query; a draft never leaks into them. | — | = | one truth | never mixed |
+| B-FILTER-29 | A search replaces the history entry; a filter, a chip's removal, «Մաքրել», «Կիրառել», a sort, a page each push one. | replace / push | = | Back walks the person's steps, not their keystrokes | — |
+| B-FILTER-30 | The URL is canonical: `q`, the filters in their order (`key` or `key[]`), `sort`, `page`; defaults, empty values and page 1 are left out; several values in their options' order. | `/warehouse/parts?q=…&section=4&places[]=31&sort=name&page=2` | = | one state, one URL | — |
+| B-FILTER-31 | A same-page query keeps the page's state and scroll (`preserveState`, `preserveScroll`), reloads only the list's props (`only`), then scrolls to the list where the law says. | — | = | the page never jumps | — |
+| B-FILTER-32 | Back / Forward rebuild the controls from the URL; remembered defaults never overwrite it. | — | = | the URL is the truth | — |
+| B-FILTER-33 | A filter's chip text changes at once on commit; a chip fades in and out; its neighbours wrap at once. | `--motion-fast` | = | B-MOTION-15 | no rolling text, no animated width |
+| B-FILTER-34 | A filter change never animates the list: the rows are kept while loading and replaced at once. | — | = | B-ROW-6 | no cascade |
+| B-TABLE-1 | A real `<table>` on a desktop and a tablet: headings, `aria-sort`, keyboard sorting. | — | desktop · tablet | screen readers and the keyboard | — |
+| B-TABLE-2 | Rows and headings have a minimum height. | row 48 / 64 px; heading 40 / 48 px | desktop / tablet; phone: record rows | PX-09's 48 px row; gloves | — |
+| B-TABLE-3 | Text left; quantities and prices right with tabular figures; status and actions in their own aligned columns. | — | = | scanning | — |
+| B-TABLE-4 | The default sort is stable, the id the last tie-breaker. | — | = | rows never swap on refresh | — |
+| B-TABLE-5 | A sortable heading shows its sort affordance at rest; the active direction is explicit (↑ / ↓). | — | = | G-UX-03 | — |
+| B-TABLE-6 | A long list keeps its heading in view while it scrolls. | sticky | desktop · tablet where the height allows | the columns stay named | — |
+| B-TABLE-7 | On a phone a table becomes record rows: the most important first (name, code, quantity with unit, place, one action). | — | phone | eight columns never fit 390 px | never a squeezed table |
+| B-TABLE-8 | A column hidden on a smaller width stays reachable on the record's page. | — | tablet · phone | nothing lost | — |
+| B-TABLE-9 | A refresh keeps the rows while loading; a skeleton only on a first load. | — | = | B-STATE-6 | never the whole table replaced by a skeleton for a query |
+| B-TABLE-10 | A row's main action is never behind a horizontal scroll. | — | = | gloves | — |
+| B-TABLE-11 | The table's content fades in once after its skeleton; an ordinary refresh does not animate. | `--motion-base` | = | arrival only | — |
+| B-ROW-1 | A navigable row looks pressable at rest (a hover tint on a desktop, a chevron or a link look), and is a row the keyboard reaches (Tab, Enter / Space). | — | = | G-UX-03 | — |
+| B-ROW-2 | A press on its content tints it and opens its page after 150 ms (G-UX-13). | B-PRESS-4 | = | PX-10 | no preview |
+| B-ROW-3 | When the destination is a page, prefer a real link so a new tab and the context menu work. | — | = | B-PRESS-10 | — |
+| B-ROW-4 | A checkbox, the «⋯» and any other control inside a row stop the row's press (G-UX-08). | — | = | one press, one action | never both |
+| B-ROW-5 | Selecting text in a row does not open it. | — | web | codes are copied | — |
+| B-ROW-6 | Returning from a record restores the list's filters, page, scroll and the row's focus. | — | = | the person continues | — |
+| B-ROW-7 | A row the person created fades in, then lights up (B-FEEDBACK-1). | `--motion-base` | = | where it landed | — |
+| B-ROW-8 | A row the person removed fades out; the others close the gap at once. | `--motion-fast` | = | the removal is seen | no animated reflow |
+| B-ROW-9 | Rows appearing or disappearing through a search, a filter, a sort or a page change are replaced at once. | 0 ms | = | the result, not a show | never an animated re-order |
+| B-ROWACT-1 | One frequent action stands inline; two or more secondary ones go into a bordered «⋯» menu. | — | = | the stock change is one press away | — |
+| B-ROWACT-2 | In the warehouse the frequent row action is the stock change; edit, archive, history are secondary. | — | = | the storekeeper's job | — |
+| B-ROWACT-3 | At most two visible action controls per row; a phone row has one «⋯». | 2 / 1 | desktop · tablet 2 · phone 1 | calm rows | — |
+| B-ROWACT-4 | The «⋯» opens an anchored menu at least 200 px wide; touch items 48 px high. | 200 px, 48 px | = | gloves | — |
+| B-ROWACT-5 | On a phone, when the menu does not fit under its button, it opens as a small centred choice window (G-UX-19), never a bottom sheet. | — | phone | G-UX-19 | never a bottom sheet |
+| B-ROWACT-6 | On open the focus goes to the first enabled item; ↑ ↓ move; Enter picks; Escape closes. | — | = | the keyboard path | — |
+| B-ROWACT-7 | A pick closes the menu before its window opens. | — | = | B-MODAL-12 | never a menu behind a window |
+| B-ROWACT-8 | The menu closes on an outside press, Escape, a route change or a pick. | — | = | — | — |
+| B-ROWACT-9 | No action exists only on hover or a long press. | — | = | touch | never |
+| B-ROWACT-10 | The menu drops 4 px with a fade; it leaves the same way. | `--motion-fast`, 4 px | = | B-MOTION-5 | — |
+| B-PAG-1 | Pages, not infinite scroll, for the warehouse's working lists. | desktop 50 (25 / 50 / 100) · tablet 25 · phone 20 per page | as said | an exact place in a long list | no infinite scroll in the parts table |
+| B-PAG-2 | A desktop shows «1–20՝ 57-ից», the pages (first, last, current ± 1) and the arrows; a phone «Նախորդ · 3 / 12 · Հաջորդ». | — | desktop · phone | — | — |
+| B-PAG-3 | A page change goes into the URL, brings the list's top into view and the focus to the list. | — | = | B-PAGE-4 | — |
+| B-PAG-4 | When a change removes the last row of a page, the nearest page with rows opens. | — | = | never an empty page 5 | — |
+| B-PAG-5 | One page → no pagination. | — | = | calm | — |
+| B-PAG-6 | «Բեռնել ևս» only under a list with rows and more of the same list (G-UX-20); its new rows fade in as one group. | `--motion-fast` | = | G-UX-20 | never under an empty state |
+| B-BULK-1 | Selection by visible checkboxes, the first column; a phone enters selection by a bordered «Ընտրել». | — | desktop · tablet column · phone button | no hidden gestures | no long-press selection |
+| B-BULK-2 | The header checkbox selects the current page only; partial is drawn as indeterminate. | — | = | no silent thousands | — |
+| B-BULK-3 | The first selection brings a bar: the count, the allowed actions, a bordered ✕. | — | desktop above the table · tablet / phone a bottom bar | the actions follow the selection | — |
+| B-BULK-4 | The bar rises with a fade and leaves the same way; its space is kept so the last row stays reachable; its count changes at once. | `--motion-base` in / `--motion-fast` out; 8 px (16 px touch) | = | B-MOTION-15 | no animated page height |
+| B-BULK-5 | The selection survives a refresh of the same query and clears on a search, a filter, a sort, a page or a route change; it is never in the URL. | — | = | a selection means these rows | — |
+| B-BULK-6 | A bulk confirm names the action and the count; a partial failure keeps the failed rows selected with their reason. | — | = | B-CONFIRM-2 | — |
+| B-BULK-7 | At most 100 rows per bulk action; more goes through the import / a batch. | 100 | = | a mistake stays small | «Ընտրել բոլորը» never selects other pages silently |
+
+## 8. Data blocks — B-TREE, B-CARD, B-BADGE
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-TREE-1 | Opening a branch and choosing a node are two different controls. | — | = | a press never does both | — |
+| B-TREE-2 | A node with children has its own bordered chevron button that opens / closes it; the label chooses (or opens the node's page). | chevron 28 px (36 px touch, 44 px hit) | = | G-UX-03, -08 | the chevron never chooses |
+| B-TREE-3 | Indentation per level. | 22 px | = | the depth reads at a glance | — |
+| B-TREE-4 | Node height. | 40 px desktop · 48 px tablet / phone | as said | gloves | — |
+| B-TREE-5 | Keyboard: ↑ ↓ through the visible nodes, → opens (or enters), ← closes (or goes to the parent), Home / End, Enter chooses. | — | = | the ARIA tree pattern | — |
+| B-TREE-6 | Closing a branch that holds the focus moves the focus to its parent. | — | = | focus never lost | — |
+| B-TREE-7 | Open branches are remembered across returns; the chosen node comes from the route or the picker. | `storageKey` | = | B-PLACES-5 | — |
+| B-TREE-8 | A branch that loads shows a local loading line; the rest of the tree stays usable. | after `--delay-loading` | = | — | never the whole tree blocked |
+| B-TREE-9 | Opening a node never chooses it or opens its page. | — | = | B-TREE-1 | never |
+| B-TREE-10 | The chevron turns 90° (closed → right, open → down) around its centre. | `--motion-base`, `--ease-standard` | = | the link between the control and the branch | — |
+| B-TREE-11 | A small branch (≤ 8 children) fades in 4 px into its final space; a larger one appears at once. | `--motion-base`; ≤ 8 | = | B-MOTION-9 | — |
+| B-TREE-12 | A branch's height is never animated; its space is kept at once. | — | = | B-MOTION-15 | never `max-height` |
+| B-TREE-13 | A node's label presses with a tint. | B-PRESS-2 | = | — | rows never scale |
+| B-CARD-1 | An informational card is not pressable and does not look it. | — | = | G-UX-03 inverse | never a card that looks clickable and is not |
+| B-CARD-2 | A navigable card has a border or tint and a navigation sign; it opens its page after its press (B-PRESS-4) and scales like a tile. | `--scale-press` | = | PX-10 | no preview |
+| B-CARD-3 | A card's padding. | 20 px desktop · 16 px tablet / phone | as said | density vs. gloves | — |
+| B-CARD-4 | A card's second actions are bordered buttons apart from its press area (G-UX-08). | — | = | one press, one meaning | — |
+| B-CARD-5 | Cards are flat: shadows only for what floats (PX-09); one surface, no box in a box (PX-18). | — | = | calm | no hover lift |
+| B-BADGE-1 | A badge tells a state, never an action. | — | = | — | a badge is never secretly pressable |
+| B-BADGE-2 | Colours by meaning: grey archived / info, amber low stock, red none / error, green only for a meaningful success. | — | = | PX-09 | never colour alone: a word goes with it |
+| B-BADGE-3 | Badge text size. | 12 px desktop · 13 px touch | as said | legibility | — |
+| B-BADGE-4 | A quantity, a tree count or a filter's value is plain text, not a badge. | — | = | badges keep their meaning | — |
+| B-BADGE-5 | A badge appears and leaves with a fade; its colour changes in `--motion-fast`; it never pulses. | `--motion-fast` | = | B-MOTION-14 | — |
+
+## 9. Forms — B-FORM, B-FIELD, B-AUTO, B-SELECT, B-MULTI, B-GUARD
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-FORM-1 | A long form (a part) is a page or a side panel; a short transaction (a stock change, a rename) is a centred window. | — | = | the form gets the room it needs | — |
+| B-FORM-2 | Width and columns: related short fields side by side, long fields and multi-selects alone on their row. | ≤ 960 px; 2 columns desktop, 2 on a tablet when each field gets ≥ 280 px, 1 on a phone | as said | scanning | — |
+| B-FORM-3 | On open the first field takes the focus on a desktop; on a touch device the window itself does, so no keyboard jumps up. | — | desktop field · touch window | the keyboard covers half a tablet | — |
+| B-FORM-4 | Required fields are marked; a field is checked when the person leaves it after typing, the whole form on submit. | — | = | G-UX-07 | no error before the person typed |
+| B-FORM-5 | A refused submit keeps every value, shows each error on its field and focuses the first. | — | = | G-UX-05 | nothing typed is lost |
+| B-FORM-6 | While saving, the main button is pending («Պահպանվում է…» / a spinner) and a second submit is impossible (`form.processing`). | — | = | B-BASE-12 | never two submits |
+| B-FORM-7 | A save goes back to where the form was opened from and refreshes what it changed; opened directly, it goes to the saved record. | — | = | the person continues | — |
+| B-FORM-8 | Dirty is measured against the first values, normalised (spaces folded, empty = none); a field brought back is clean again (`dirtyKeys`). | — | = | no false alarms | — |
+| B-FORM-9 | A long form's actions stick to the bottom when they would scroll away; on a phone above the safe area. | — | = | the save is always reachable | — |
+| B-FORM-10 | A conditional section fades in as one group; the layout changes once. | `--motion-base` in / `--motion-fast` out | = | — | no field-by-field entrance |
+| B-FORM-11 | A form never animates its fields on entry; it arrives with its page or window. | — | = | B-MOTION-11 | — |
+| B-FIELD-1 | A label above every field; a placeholder is an example, never the label. | — | = | the label stays while typing | no floating labels |
+| B-FIELD-2 | Field heights; a phone's field text. | 40 px desktop · 48 px touch; ≥ 16 px text on a phone | as said | G-UX-09 | — |
+| B-FIELD-3 | An error stands under its field in words of the thing to fix (G-UX-05), `aria-invalid` only while it is there. | 4 px under | = | — | an error with no field is a bug |
+| B-FIELD-4 | Required, optional, disabled and read-only look different; a read-only value can be selected. | — | = | codes are copied | — |
+| B-FIELD-5 | A code is a text field (leading zeros, dashes, letters kept); a quantity uses `inputmode="decimal"` with its unit as a fixed suffix. | — | = | the phone shows the right keyboard | never `type=number` for a code |
+| B-FIELD-6 | Enter submits only when it is unambiguous — never while an autocomplete's list is open. | — | = | — | — |
+| B-FIELD-7 | A field's border and background change in `--motion-fast`; the focus ring is instant; resizing a textarea is instant. | `--motion-fast` | = | B-FOCUS-2 | — |
+| B-AUTO-1 | An autocomplete for a library (place descriptions, makes, suppliers), not for a short fixed list. | — | = | — | — |
+| B-AUTO-2 | It opens on the field's focus; an empty field offers the most used first. | up to 8 | = | B3: the library's most used | — |
+| B-AUTO-3 | It asks the server 200 ms after the last key; exact matches first, use count breaks ties. | 200 ms | = | — | B-SEARCH-10 holds |
+| B-AUTO-4 | The list shows a limited number, the rest scrolls inside. | 8 desktop / 6 touch; ≤ 320 px high (288 touch, shorter above a keyboard) | as said | — | — |
+| B-AUTO-5 | Option height. | 40 px desktop · 48 px touch | as said | gloves | — |
+| B-AUTO-6 | The focus stays in the field; ↑ ↓ move the cursor; Enter picks; Escape closes without wiping the text. | — | = | the combobox pattern | — |
+| B-AUTO-7 | It closes on a pick, an outside press, Tab, Escape or a route change. | — | = | — | — |
+| B-AUTO-8 | A free-text autocomplete keeps the typed text when closed; a restricted one needs a picked item. | — | = | B3 | — |
+| B-AUTO-9 | A new library entry is made only by its explicit «+ Ավելացնել նոր «…»» row or by the parent's successful save. | — | = | no stray entries | the first suggestion is never committed on blur |
+| B-AUTO-10 | The list drops 4 px with a fade on first opening; new results replace its content without replaying the entrance. | `--motion-fast`, 4 px | = | B-MOTION-23 | — |
+| B-SELECT-1 | A select for one value of a known list: the value and a chevron. | — | = | — | — |
+| B-SELECT-2 | Up to seven options: a plain list (Tabler's `form-select`); eight or more: a searchable one (an autocomplete). | 7 | = | — | — |
+| B-SELECT-3 | A pick commits and closes; Escape, an outside press or Back keep the previous value. | — | = | — | — |
+| B-SELECT-4 | An optional value has an explicit empty choice or a bordered ✕. | — | = | — | — |
+| B-SELECT-5 | A value that became unavailable is shown as such, never silently replaced. | — | = | data honesty | — |
+| B-MULTI-1 | Chosen values are removable chips under the field, each ✕ its own control (G-UX-01). | — | = | — | — |
+| B-MULTI-2 | A searchable list with checkboxes; a search narrows the options, never drops chosen ones. | — | = | — | filtering never clears a choice |
+| B-MULTI-3 | Each toggle commits at once and the list stays open; Escape / an outside press close it, the choices stay. | — | = | — | — |
+| B-MULTI-4 | After a chip's removal the focus goes to the next chip or the field. | — | = | — | — |
+| B-MULTI-5 | Chips fade in and out; the control's height is never animated. | `--motion-fast` | = | B-MOTION-15 | — |
+| B-GUARD-1 | One question for unsaved changes in the whole app (`useGuard` + `TGuardHost`): «Չպահպանված փոփոխություններ» — «Մնալ» (bordered, focused) / «Չպահպանել ու փակել» (or «… ու դուրս գալ»), danger-outlined. | small centred window | = | one behaviour everywhere | no page draws its own |
+| B-GUARD-2 | A window or a side panel with `dirty` asks it on ✕, Escape and its «Չեղարկել»; an outside press does nothing while dirty. | — | = | B-DRAWER-5 | a save closes it without a question |
+| B-GUARD-3 | A page's form (`useUnsavedGuard`) holds a link / visit that leaves the page while dirty, asks, and on «դուրս գալ» runs the same visit once more, unguarded. | — | = | nothing typed is lost to a stray press | its own submit, a partial reload and a same-page filter never ask |
+| B-GUARD-4 | «Մնալ» closes the question and gives the focus back to where it was. | — | = | — | — |
+| B-GUARD-5 | A reload, a tab close or a typed address asks the browser's own question while dirty (`beforeunload`). | — | = | — | — |
+| B-GUARD-6 | A native Back is not stopped (no history entries of our own, B-BASE-13); with a `draftKey` the dirty values wait in this tab's sessionStorage and the page may offer them back once (`takeDraft`). | — | = | Back stays honest | never a guard entry pushed into the history |
+| B-GUARD-7 | A save, an explicit discard or a return to the first values clears the dirty state and the kept draft (`release`). | — | = | — | — |
+| B-GUARD-8 | A draft offered back (a stock change) is checked against the server's current numbers before it is sent; it is never sent by itself. | — | = | stock may have moved | never an automatic replay |
+| B-GUARD-9 | The phone filter sheet's draft is not guarded (B-FILTER-24). | — | phone | filters are cheap | — |
+
+## 10. Small controls — B-BUTTON, B-ICON, B-LINK
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-BUTTON-1 | Three looks: main (filled, strongest contrast, PX-24), secondary (bordered), danger (outlined in danger) — `TButton`'s `variant`. | — | = | G-UX-17 | no borderless text button |
+| B-BUTTON-2 | Height. | 36 px desktop · 44 px phone (48 px for the warehouse's frequent actions on a tablet) | as said | G-UX-01 | never under 44 on touch |
+| B-BUTTON-3 | Padding and the icon's gap. | ≥ 12 px sides (16 touch); 8 px icon gap | = | — | — |
+| B-BUTTON-4 | Every state is drawn: rest, hover (desktop), pressed, focus, disabled, pending. | — | = | B-FOCUS-6 | — |
+| B-BUTTON-5 | A button that navigates waits 150 ms for its press (B-PRESS-4); any other acts at once (B-PRESS-7). | — | = | — | — |
+| B-BUTTON-6 | Pending keeps the button's width and place; a second press does nothing. | — | = | B-BASE-12 | — |
+| B-BUTTON-7 | On touch a button acts on release (a click), never on pointer-down. | — | touch | a drag away cancels | — |
+| B-ICON-1 | An icon-only button: a 18–20 px icon in a 36 px bordered square on a desktop, a 44 px target on touch (a small one keeps a 44 px invisible hit area). | 18–20 / 20–24 px icon | as said | G-UX-01, -16, -18 | the drawn size is never the hit size |
+| B-ICON-2 | ✕, ⓘ, remove and «⋯» are always bordered. | — | = | G-UX-16, -18 | never bare |
+| B-ICON-3 | Every icon-only control has an Armenian name (`aria-label` + `title`). | — | = | screen readers, tooltips | — |
+| B-ICON-4 | ⓘ opens a small centred window when the explanation matters (G-UX-19). | — | = | a touch has no hover | — |
+| B-ICON-5 | An icon shown small is a plain shape (G-UX-15). | ≤ 24 px | = | — | — |
+| B-LINK-1 | A link navigates; a button acts or opens a layer. | — | = | semantics | a stock change or a deletion is never a link |
+| B-LINK-2 | An inline link is underlined; a standalone navigating link has a border or a tint. | — | = | G-UX-03 | — |
+| B-LINK-3 | A standalone link on a phone has a 44 px target; an inline link gets room around it. | 44 px | phone | — | — |
+| B-LINK-4 | An internal page opens in the same tab; an external one says so. | — | = | — | — |
+| B-LINK-5 | Ctrl / ⌘ / middle click and the context menu are kept (B-PRESS-10). | — | web | — | — |
+| B-LINK-6 | An inline link changes its colour in `--motion-fast`; a tile-like link presses like a tile, a row-like one tints. | — | = | — | no transform on inline text |
+
+## 11. Layers — B-LAYER, B-MODAL, B-DRAWER, B-CONFIRM, B-TOAST
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-LAYER-1 | The order from the page up: the page, a popover, a side panel / sheet, a modal, a confirm, the toasts; a window's layer is fixed over the viewport so it never drops under a bar while it moves. | z: page < 1045 sheet / panel < 1050 modal < 1070 confirm < 1090 toasts | = | G-UX-19 | — |
+| B-LAYER-2 | Every layer is registered on the one overlay stack (`layers.ts`): Escape goes to the uppermost only, Tab stays in the uppermost window, the page's scroll is locked while a window is open. | — | = | B-BASE-9 | never a layer outside the stack |
+| B-LAYER-3 | A popover (a dropdown, a menu, an autocomplete list) closes on an outside press only when it is the uppermost layer; its focus goes back to its trigger only when it was inside it. | — | = | a press elsewhere is not stolen | — |
+| B-MODAL-1 | A small window (info, confirm, a short choice or form) opens in the centre at every width, above every bar (G-UX-19). | — | = | — | never a bottom sheet on a phone |
+| B-MODAL-2 | Widths. | sm 380 px (info / confirm) · md 500 px (short form) · lg 800 px; phone: the viewport − 32 px | as said | Tabler's sizes | — |
+| B-MODAL-3 | Height: the body scrolls inside, the head and the foot stay. | ≤ 85 dvh (90 dvh phone) | = | — | — |
+| B-MODAL-4 | The head: the title and a bordered ✕; the foot: the actions. | — | = | G-UX-16 | — |
+| B-MODAL-5 | The backdrop covers the whole app with its bars; the page under it does not scroll. | — | = | — | — |
+| B-MODAL-6 | Open: the `[autofocus]` element takes the focus (a confirm's safe answer; a short form's first field on a desktop), else the window; Tab stays inside; close: the focus goes back (B-BASE-10). | — | touch: the window, not a field (B-FORM-3) | — | — |
+| B-MODAL-7 | An info or a short choice closes on an outside press; a form and a confirm do not (`closeOnOutside`). | — | = | a stray touch never loses work | — |
+| B-MODAL-8 | ✕, Escape and «Չեղարկել» go through the guard when the window is dirty (B-GUARD-2). | — | = | — | — |
+| B-MODAL-9 | A save closes the window, returns the focus and updates the page without a full reload. | — | = | — | — |
+| B-MODAL-10 | A window never opens another window: the only layer above it is a confirm (destructive or the guard); a picker inside a window replaces the window's body. | 1 window + 1 confirm | = | one thing at a time | never a modal over a modal |
+| B-MODAL-11 | When its body is replaced the shell stays; its title, actions and focus change together; the new body fades in; the height changes at once. | `--motion-base` | = | B-MOTION-15 | — |
+| B-MODAL-12 | Enter: the window and its backdrop fade in together, the window grows from 0.98. Leave: the reverse, quicker. | in `--motion-slow` · out `--motion-fast` · `--scale-modal` | = | B-MOTION-5, -6 | — |
+| B-MODAL-13 | The trap, the scroll lock and the stack are on at once on open; on close the page stays protected until the window is gone. | — | = | B-MOTION-19 | — |
+| B-MODAL-14 | A confirm over a window does not move, blur or scale the window under it; only its own backdrop and itself appear. | — | = | B-MOTION-10 | — |
+| B-DRAWER-1 | A side panel for long context work (a long form, a record's history), never a preview between a row and its page. | — | = | PX-10 | never a preview panel |
+| B-DRAWER-2 | Width. | 480–560 px desktop (32 rem default) · ≤ 640 px tablet, leaving ≥ 72 px of the page · full screen on a phone | as said | — | — |
+| B-DRAWER-3 | Its head and foot stay; its body scrolls. | — | = | — | — |
+| B-DRAWER-4 | It traps the focus and protects the page under it. | — | = | — | — |
+| B-DRAWER-5 | A clean panel closes on an outside press; a dirty one only by ✕, Escape or «Չեղարկել», through the guard. | — | = | — | — |
+| B-DRAWER-6 | The page under it keeps its scroll and its query. | — | = | — | — |
+| B-DRAWER-7 | A completed task closes it and returns the focus to its opener. | — | = | — | — |
+| B-DRAWER-8 | It comes 24 px from the end with a fade and its backdrop; it never pushes the page sideways. | in `--motion-slow` · out `--motion-fast` · 24 px | phone: from the bottom | B-MOTION-4 | never across the screen |
+| B-CONFIRM-1 | A confirm only for a destructive, irreversible or risky step, and for unsaved-data loss. | — | = | confirms that come too often are not read | a routine add / move never asks twice |
+| B-CONFIRM-2 | Its title names the action and its object: «Ջնջե՞լ «A-03-12» բջիջը», «Արխիվացնե՞լ «Առջևի արգելակման կոճղակներ»». Its body names the consequence; a bulk one the count. | — | = | the person checks what will go | never «Վստա՞հ եք» alone |
+| B-CONFIRM-3 | Its buttons are verbs, not «Այո» / «Ոչ». | — | = | — | — |
+| B-CONFIRM-4 | The destructive verb stays outlined in danger even as the committing action (the one exception to PX-24). | — | = | G-UX-17 | — |
+| B-CONFIRM-5 | «Չեղարկել» takes the focus; Enter on open never destroys. | — | = | — | never focus on the destructive button |
+| B-CONFIRM-6 | Escape, ✕ and Back mean «Չեղարկել»; an outside press does nothing. | — | = | — | — |
+| B-CONFIRM-7 | While its action runs it cannot be dismissed; a failure gives its buttons back with the reason. | — | = | — | — |
+| B-CONFIRM-8 | It appears like a window, quicker. | `--motion-slow` in · `--motion-fast` out | = | — | — |
+| B-TOAST-1 | Place: bottom right; on a phone across the bottom. | 24 px from the edges (16 px phone) | as said | out of the work's way | never over the main action |
+| B-TOAST-2 | Holds by kind; hover or focus pauses it. | success 4 s · info 5 s · warning / danger 8 s | = | read, then gone | — |
+| B-TOAST-3 | A toast confirms; an error the person must act on stays on its field or in its window too. | — | = | G-UX-05 | a toast is never the only place of a failure |
+| B-TOAST-4 | One toast per kind, three at most; a new one of the same kind replaces the old in its slot. | ≤ 3 | = | calm | never a stack of the same message |
+| B-TOAST-5 | Its ✕ is bordered, 44 px on touch. | — | = | G-UX-16 | — |
+| B-TOAST-6 | It never takes the focus; it is announced (`aria-live`: polite, assertive for danger). | — | = | — | — |
+| B-TOAST-7 | One change, one toast, also when a page change follows it. | — | = | — | — |
+| B-TOAST-8 | It rises 16 px with a fade; it leaves 8 px down; the others slide to their new place. | in `--motion-base` · out `--motion-fast` · 16 / 8 px | = | — | the stack's height never animates |
+| B-TOAST-9 | A replaced toast keeps its slot; only its content fades in and its time restarts. | `--motion-base` | = | no second slide-in | — |
+
+## 12. States — B-STATE
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-STATE-1 | Five states are told apart: first empty, empty under a filter, loading, failed, no permission. | — | = | each has its next step | — |
+| B-STATE-2 | First empty: no toolbar, no headings, no pagination — the empty state and its one action (G-UX-14); the header drops its duplicate «+». | — | = | — | — |
+| B-STATE-3 | Empty under a filter: the bar and the chips stay, «Այս ֆիլտրով ոչինչ չի գտնվել» and «Մաքրել ֆիլտրերը». | — | = | the warehouse is not empty | — |
+| B-STATE-4 | A first load shows a skeleton only after 200 ms; its shape is close to the content's. | `--delay-loading` | = | no flash, no jump | — |
+| B-STATE-5 | The skeleton pulses slowly three times, then stands still; none under reduced motion. | opacity 1 → 0.55 → 1, `--motion-pulse` × 3 | = | alive but calm | never a shimmer, never endless |
+| B-STATE-6 | A refresh of data already shown keeps it and shows a local loading sign. | — | = | the page never blanks | — |
+| B-STATE-7 | A failed refresh keeps the last good data with a notice and «Կրկին փորձել». | — | = | — | — |
+| B-STATE-8 | «Կրկին փորձել» repeats the same request; it keeps the search and the filters. | — | = | — | — |
+| B-STATE-9 | A failure is never drawn as an empty warehouse. | — | = | stock is money | never |
+| B-STATE-10 | The empty and the error states fade in and rise 4 px; they leave at once; no illustration animates. | `--motion-base` | = | some life on a still screen | no shake on an error |
+| B-STATE-11 | The content fades in after its skeleton; the skeleton is removed at once (no overlap). | `--motion-base` | = | — | — |
+| B-STATE-12 | A spinner turns only while its operation runs; under reduced motion it stands still with the pending text. | `--motion-spin`, linear | = | B-MOTION-13 | — |
+
+## 13. Keyboard — B-KEY
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-KEY-1 | Tab / Shift+Tab move through the controls in reading order. | — | = | — | no positive `tabindex` |
+| B-KEY-2 | Enter activates; Space toggles a checkbox or presses a button. | — | = | — | — |
+| B-KEY-3 | Escape closes the uppermost layer (B-BASE-9). | — | = | — | — |
+| B-KEY-4 | Arrows move inside a composite control (a tree, a menu, tabs, a segmented control, a listbox); Home / End to its ends. | — | = | the ARIA patterns | — |
+| B-KEY-5 | `/` focuses the list's search; `Alt+N` creates in the current context; `Ctrl/⌘+S` saves the open form. | — | web | the administrator's speed | inactive inside a text field (except Ctrl/⌘+S in a form) |
+| B-KEY-6 | While a window is open only its own shortcuts work. | — | = | — | — |
+| B-KEY-7 | A shortcut is never the only way to an action. | — | = | touch | — |
+
+## 14. HTML elements — B-HTML-*
+
+The default contract of each element, for the kit's components and anything a page draws with Tabler's classes.
+
+| Id | Element | Rule | Numbers | Limit |
+|---|---|---|---|---|
+| B-HTML-BUTTON-1 | `button` | Colour, background and border change in `--motion-fast`; a press scales (`v-press`) in `--motion-press`, releases in `--motion-fast`; `type` always set. | 80 / 120 ms | a disabled one never moves |
+| B-HTML-BUTTON-2 | `button[disabled]`, `[aria-busy]` | No hover, no press; the state changes at once. | 0 ms | — |
+| B-HTML-A-1 | `a` (inline) | Its colour changes in `--motion-fast`; the underline stays; no transform. | — | — |
+| B-HTML-A-2 | `a` (tile / nav / row) | A tile presses like a button, a nav item or a row tints; it navigates after 150 ms (`pressNavigate`) and keeps the browser's own clicks. | B-PRESS-4 | never a mutation behind an `a` |
+| B-HTML-INPUT-1 | `input` | Border and background in `--motion-fast`; the focus ring at once; its value never animates. | 16 px text on a phone | never `type=number` for a code |
+| B-HTML-TEXTAREA-1 | `textarea` | As `input`; its resize is instant. | — | — |
+| B-HTML-SELECT-1 | `select` | The native list stays the browser's; its border changes in `--motion-fast`. | ≤ 7 options | — |
+| B-HTML-CHECKBOX-1 | `input[type=checkbox]` | Background and border in `--motion-fast`; the mark appears by opacity, never drawn stroke by stroke; the label is part of its target. | — | the whole control never scales |
+| B-HTML-RADIO-1 | `input[type=radio]` | As a checkbox; the dot never bounces or grows. | — | — |
+| B-HTML-SWITCH-1 | `.form-switch` | The thumb travels its own track in `--motion-base`; the track's colour with it. | — | — |
+| B-HTML-TABLE-1 | `table` | No layout animation, ever. | — | B-MOTION-15 |
+| B-HTML-TR-1 | `tr` | A hover tint (desktop) and a press tint in `--motion-fast`; a success light held 2 s then faded in `--motion-settle`; insert / remove fade only for the person's own change. | — | never scaled |
+| B-HTML-DIALOG-1 | `[role=dialog]` | The window contract (B-MODAL-*), always through `TModal` / `TSidePanel` / `TConfirmDialog`. | — | never a hand-made dialog |
+| B-HTML-DETAILS-1 | `details` / `summary` | The content fades in as one group; the summary tints on press and its chevron turns; no height animation. | `--motion-base` | — |
+| B-HTML-LABEL-1 | `label` | No motion of its own; its control answers. | — | — |
+| B-HTML-IMG-1 | `img` | No load fade by default; a part photo replacing its placeholder may fade in `--motion-fast` in a space already kept; a cached image or a logo never fades. | — | never a layout jump |
+| B-HTML-PROGRESS-1 | `progress` | A known progress fills linearly in `--motion-base`; an unknown one is a still track with a spinner. | — | never a fake percentage, never a bar crawling to 99 % |
+
+## 15. The warehouse's blocks — B-PLACES, B-PARTS, B-PARTFORM, B-PICKER, B-STOCK, B-LOW, B-GENERATOR, B-IMPORT
+
+The scenarios are `trennity/analysis/autoservice-warehouse/scenarios.md` (A1–D5); the database `db.md` (no stock
+documents or movements — D-PX-968). These rules build on the generic ones above.
+
+| Id | Rule | Numbers | Web · tablet · phone | Why | Limit |
+|---|---|---|---|---|---|
+| B-PLACES-1 | The places are three levels exactly: շարք → դարակաշար → բջիջ. | 3 | = | KKTK's construction (D-PX-961) | no deeper nesting |
+| B-PLACES-2 | A row's count is its racks, a rack's its cells, a cell's the parts lying in it — each with its word («8 դարակ», «12 բջիջ», «4 տեսակ», «Դատարկ»). | — | = | a bare number says nothing | never a number without its word |
+| B-PLACES-3 | First visit: the rows closed; opened by a link to a place, its parents open by themselves. | — | = | — | — |
+| B-PLACES-4 | The tree's first answer holds the rows with their counts; racks and cells load when their parent opens. | — | = | a large warehouse | — |
+| B-PLACES-5 | The open branches are remembered per warehouse in this browser (`storageKey`); unknown ids are ignored. | — | = | the storekeeper returns to the same rack | — |
+| B-PLACES-6 | A loaded branch is kept for the session and refreshed after a change of its places or its stock. | — | = | — | — |
+| B-PLACES-7 | Managing: the chevron opens; the label opens the row / rack / cell page. Picking: the chevron opens; a cell's label picks it; a row's or a rack's label only opens it. | — | = | one tree, two modes, said by a prop | a row or a rack is never a stock place |
+| B-PLACES-8 | A desktop shows the tree and the chosen place side by side; a tablet and a phone one at a time. | — | desktop 2 columns · tablet / phone 1 | — | — |
+| B-PLACES-9 | Finding a cell by its code («A-03-12», typed in part, A8) opens its parents and brings it into view; that opening is temporary. | — | = | — | — |
+| B-PLACES-10 | Back from a cell's page restores the open branches, the scroll and the focus. | — | = | B-ROW-6 | — |
+| B-PLACES-11 | An empty cell reads «Դատարկ» in a neutral tone, never a red warning. | — | = | empty is normal | — |
+| B-PLACES-12 | Deactivating a row / rack / cell that holds stock is refused with the reason and the count («Բջիջում կա 12 հատ — նախ տեղափոխեք»); the button says it before the press (A3, A4, A6). | — | = | G-UX-05 | never a refusal without its reason |
+| B-PLACES-13 | Counts change at once after a change; only the node the person changed lights up (B-FEEDBACK-1). | — | = | B-NUMBER-1 | — |
+| B-PARTS-1 | Desktop columns by priority: selection, name + main code, brand, fits, total stock, place, price, actions. | — | desktop | — | — |
+| B-PARTS-2 | The name and its main code share one cell, the code on a second line in mono. | — | = | — | — |
+| B-PARTS-3 | «Fits» shows the first model and «+N» as plain text; the full list on the part's page. | — | = | PX-20's «+N» | — |
+| B-PARTS-4 | «Place» shows one code or description and «+N» for the other places. | — | = | — | — |
+| B-PARTS-5 | A tablet hides «fits» first, then moves the brand under the name. | — | tablet | — | — |
+| B-PARTS-6 | A phone row: the name, the code, the total with its unit, the price, the main place, one «⋯». | — | phone | B-TABLE-7 | — |
+| B-PARTS-7 | A row opens the part's page; the stock change is its own inline action, not a preview. | — | = | PX-10 | — |
+| B-PARTS-8 | The total is the sum over cells and descriptions; low stock compares the total with the minimum. | — | = | D4, D5 | never a cell's quantity read as the total |
+| B-PARTS-9 | Zero stock red, at or under the minimum amber, else plain — with the word (`TStockState`). | — | = | B-BADGE-2 | — |
+| B-PARTS-10 | Archived parts are hidden unless the archive filter asks (C2, B-FILTER-10). | — | = | — | — |
+| B-PARTS-11 | The list never animates on a search, a sort, a page or a filter; a part the person changed lights up. | — | = | B-ROW-9 | — |
+| B-PARTFORM-1 | Four sections: naming (HY / EN names, OEM and other codes, brand), place in the library (section → kind, the models it fits), sale (unit, price), stock (minimum). | — | = | C3 | — |
+| B-PARTFORM-2 | Other codes are repeatable fields, each with a bordered remove, and «Ավելացնել կոդ». | — | = | — | — |
+| B-PARTFORM-3 | The section and its kind are dependent selects; the models a searchable multi-select grouped by make. | — | = | C1, C6 | — |
+| B-PARTFORM-4 | A price and a minimum are never negative; money as whole drams. | — | = | CLAUDE.md rule 4 | — |
+| B-PARTFORM-5 | The stock is read-only in the form; it changes only through the stock window. | — | = | — | editing a part never changes a quantity |
+| B-PARTFORM-6 | A code another part of the same brand holds is refused with that part's name and a link to it (C4). | — | = | G-UX-05 | — |
+| B-PARTFORM-7 | The unit cannot be changed while the part lies anywhere. | — | = | quantities would change meaning | — |
+| B-PICKER-1 | One picker, two modes as a segmented control: «Բջիջ» and «Այլ տեղ» (a description). | — | = | D1, B3 | — |
+| B-PICKER-2 | «Բջիջ» by default, unless the current place is a description. | — | = | — | — |
+| B-PICKER-3 | Opened alone it is a window (≤ 560 px desktop, ≤ 640 px tablet) or a full-height sheet on a phone; inside the stock window it replaces that window's body (B-MODAL-10, -11). | — | as said | one window | never a window over the stock window |
+| B-PICKER-4 | Typing a code and picking in the tree choose the same cell. | — | = | — | — |
+| B-PICKER-5 | A code is matched ignoring case and outer spaces (and dashes), 200 ms after the last key, at once on Enter; the canonical form is shown («A-03-12»). | 200 ms | = | A8 | — |
+| B-PICKER-6 | A found code shows its whole path («Շարք A · Դարակ 03 · Բջիջ 12»); an unknown one «Այս կոդով բջիջ չի գտնվել» and «Ընտրել» stays off. | — | = | G-UX-05 | never an unknown code saved as a description |
+| B-PICKER-7 | «Ընտրել ծառից» turns the picker's body into the tree; no third layer. | — | = | B-MODAL-10 | — |
+| B-PICKER-8 | A picked cell is tinted with a check; the picker closes only on «Ընտրել». | — | = | — | — |
+| B-PICKER-9 | «Այլ տեղ»: the description library's autocomplete, most used first (8 on an empty field); a new text joins the library only when the stock change is saved; the same text with other case / spaces is the existing one (B3). | 3–160 characters | = | — | — |
+| B-PICKER-10 | Switching modes keeps each mode's input for this picking; only the confirmed mode is returned. | — | = | — | — |
+| B-PICKER-11 | ✕, Escape and Back drop the picker's draft and keep the place chosen before. | — | = | — | — |
+| B-PICKER-12 | On «Ընտրել» the focus goes back to the place field; Tab then reaches the quantity. | — | = | — | — |
+| B-PICKER-13 | A replaced body fades in; the found path fades in once, later updates are instant. | `--motion-base` / `--motion-fast` | = | B-MODAL-11 | — |
+| B-STOCK-1 | The stock window opens from a part row's stock action, the part's page or one place's row; from a place it starts there. | — | = | D1–D3 | — |
+| B-STOCK-2 | Three modes in a segmented control: «Ավելացնել» (add to a place, D1), «Սահմանել» (set a place's new number, D2), «Տեղափոխել» (move between places, D3). | — | = | the approved scope (no write-off now, D-PX-968) | — |
+| B-STOCK-3 | «Ավելացնել» by default unless the opener asked for another mode. | — | = | — | — |
+| B-STOCK-4 | A centred window (560 px desktop, 600 px tablet); on a phone a centred window while it fits, else full height. | — | as said | G-UX-19 | — |
+| B-STOCK-5 | It shows the part, the place's quantity and the total apart. | — | = | B-PARTS-8 | — |
+| B-STOCK-6 | Switching modes keeps the part and a valid place; the quantity goes to its mode's default (add 1 · set = the current · move 1). | — | = | — | — |
+| B-STOCK-7 | The quantity stepper: − and + buttons and a field between them; one press = the unit's step (1 for pieces, 0.001 for litres / kg); a large number is typed. | buttons 48 px desktop / 56 px touch; field 56 px high, 24 px text, centred; 12 px gaps | as said | gloves | no press-and-hold acceleration |
+| B-STOCK-8 | «Տեղափոխել» offers «Ամբողջը · 12 հատ» (the whole quantity of the source). | — | = | the common case in one press | — |
+| B-STOCK-9 | The unit stands beside the quantity all the time. | — | = | — | — |
+| B-STOCK-10 | Valid: add > 0; set ≥ 0 (0 removes the part from the place); move > 0 and ≤ the source's quantity, the destination another place; the unit's precision kept. | — | = | never below 0 (B-NEVER-8) | the server checks again in one transaction |
+| B-STOCK-11 | «Սահմանել» to the same number keeps its button off. | — | = | nothing to send | — |
+| B-STOCK-12 | Before the save the window shows the result: the place's new quantity (and both places for a move); a move never changes the total. | — | = | the person checks | — |
+| B-STOCK-13 | A wrong number stays in the field with its error under it («Հասանելի է միայն 12 հատ»); the save stays off. | — | = | G-UX-05 | — |
+| B-STOCK-14 | The save is pending at once and cannot be sent twice; the quantity on the page changes only after the server's answer. | — | = | B-FEEDBACK-10 | never an optimistic stock |
+| B-STOCK-15 | A saved change closes the window, lights up the changed rows (both places for a move) and shows one toast. | `--hold-highlight` | = | B-FEEDBACK-1, -3 | — |
+| B-STOCK-16 | A saved add or move asks no second confirm (B-CONFIRM-1); setting to 0 does not either — the result line says «կհեռացվի այս տեղից». | — | = | the result line is the check | — |
+| B-STOCK-17 | Stepper presses change the number at once; a quick series never queues motion; the result line changes without highlights. | — | = | B-MOTION-20 | — |
+| B-STOCK-18 | The window is dirty once a quantity or a place was changed: closing it asks the guard. | — | = | B-GUARD-2 | — |
+| B-LOW-1 | The low-stock list is the parts table with its own fixed query: active parts whose total is at or under their positive minimum; parts at zero first. | — | = | D5 | — |
+| B-LOW-2 | Order: zero first, then the largest shortage by share, then the name; it shows the total, the minimum and the shortage. | — | = | what to buy first | — |
+| B-LOW-3 | A stock change that lifts a part above its minimum takes it off the list with a toast that says so. | — | = | — | — |
+| B-LOW-4 | Its empty state reads «Քիչ մնացորդով պահեստամասեր չկան», with no «create» action. | — | = | — | — |
+| B-LOW-5 | Low stock is a state, not an error: amber with its word, never a pulse. | — | = | B-BADGE-5 | — |
+| B-GENERATOR-1 | The bulk cell generator opens from a rack (its page or its «⋯») with the rack fixed and shown («A-03»). | — | = | A5 | — |
+| B-GENERATOR-2 | «Սկսած» / «Մինչև» are whole positive numbers; default 1–12; at most 200 cells at once. | 1–12; ≤ 200 | = | — | — |
+| B-GENERATOR-3 | Codes come from the one code formatter, the cell number with at least two digits (A-03-01). | — | = | — | — |
+| B-GENERATOR-4 | The preview counts the asked, the new and the existing cells and names every existing code; it updates 250 ms after the last change. | 250 ms | = | the person sees before creating | — |
+| B-GENERATOR-5 | The main button says the real number («Ստեղծել 9 բջիջ») and is off when nothing is new. | — | = | PX-24 | — |
+| B-GENERATOR-6 | Existing cells are skipped and named, never changed; the server checks again and names any code skipped meanwhile. | — | = | A5 | never an existing cell or its stock touched |
+| B-GENERATOR-7 | Done: the window closes, the rack opens in the tree, the new cells fade in as one group and light up. | `--motion-base` | = | B-TREE-11 | no staggered cells |
+| B-IMPORT-1 | The CSV import is a page of three steps: the file, the dry run, the result (C7). | — | = | — | not a small window |
+| B-IMPORT-2 | A file by a button (and drag-and-drop on a desktop / tablet). | — | phone: a full-width button | — | — |
+| B-IMPORT-3 | The dry run changes nothing and reports new, updated, skipped and errors; each error with its CSV row, column, value and what to fix, in Armenian. | — | = | G-UX-05 | — |
+| B-IMPORT-4 | A file with blocking errors cannot be applied; nothing is imported in part. | — | = | — | never a silent partial import |
+| B-IMPORT-5 | Applying runs only on the dry-run's file and choices; a change of either asks for a new dry run. | — | = | — | never an import of an unchecked file |
+| B-IMPORT-6 | While it runs it shows the rows done of the total when known; a still bar with a spinner when not. | — | = | B-HTML-PROGRESS-1 | never a fake percentage |
+| B-IMPORT-7 | Leaving a checked, not applied import asks the guard. | — | = | B-GUARD-3 | — |
+| B-IMPORT-8 | The result shows the real counts; its step and content fade in. | `--motion-base` | = | — | — |
+
+## 16. Architecture — B-ARCH
+
+| Id | Rule | Why | Limit |
+|---|---|---|---|
+| B-ARCH-1 | A page composes the kit's components and gives them data and states (pending, selected, invalid, dirty, `flash`); the kit owns every behaviour and motion of § 2–14. | one law, carried once | a page never re-implements a kit behaviour |
+| B-ARCH-2 | Tabler's own JS and transitions never run beside ours on the same element; the conflicting Tabler transitions are overridden in `motion.css`. | one motion per element | no Bootstrap JS |
+| B-ARCH-3 | Who owns which state: the search / filters / sort / page — the URL (`useListQuery`); records and quantities — the server; a form's values — its `useForm`; the phone filter draft — `TFilterBar`; the tree's open branches — the browser (`storageKey`); the layers — `layers.ts`; toasts — `useToasts`; the unsaved question — `useGuard`. | one owner per state | — |
+| B-ARCH-4 | Motion is CSS transitions and Vue's `<Transition>` / `<TransitionGroup>`; no animation library. | small, the tokens apply | a new dependency is a STOP |
+| B-ARCH-5 | A business state never depends on an animation's state. | B-MOTION-21 | — |
+| B-ARCH-6 | A rule changes only by an amendment to this file in the ticket that needs it, named in its report; a new rule takes the next free number of its block, a removed one stays as «withdrawn». | ids stay stable | never renumber |
+
+## 17. The kit map — who carries what
+
+| Kit piece (`resources/js/ui/`) | Carries |
+|---|---|
+| `motion.css`, `motion.ts` | § 0's tokens; reduced motion (B-MOTION-12); the press, hover and focus looks (B-PRESS-1…3, B-HOVER-1…3, B-FOCUS-1); every `<Transition>` class: `tb-pop`, `tb-modal`, `tb-side`, `tb-sheet`, `tb-toast`, `tb-swap`, `tb-chip`, `tb-row`, `tb-bar`, `tb-branch`, `tb-page-enter`; the success light `tb-flash`; the skeleton pulse |
+| `press.ts` — `v-press`, `v-press.tint` | B-PRESS-1…8; registered for pages by the `kit` plugin |
+| `navigate.ts` — `pressNavigate`, `afterPress` | B-PRESS-4, -10, B-BASE-5, B-NAV-2 |
+| `layers.ts`, `useLayer`, `useOutside` | B-LAYER-1…3, B-BASE-9, -10, B-MODAL-6, -10 (a window over a window is reported in development), B-DRAWER-4 |
+| `TModal`, `TConfirmDialog`, `TSidePanel` | B-MODAL-1…14, B-CONFIRM-1…8, B-DRAWER-1…8, B-GUARD-2 (`dirty`) |
+| `TGuardHost`, `useGuard`, `useUnsavedGuard`, `logic/dirty.ts` | B-GUARD-1…8, B-FORM-8 |
+| `TFilterBar`, `useListQuery`, `logic/query.ts` | B-FILTER-1…34, B-SEARCH-3…6, -10, B-TOOLBAR-1…5, B-PAGE-4 |
+| `TFilterDropdown`, `TMenu`, `TAutocomplete`, `TMultiSelect` | B-FILTER-4, -5, -11…13, B-ROWACT-6…10, B-AUTO-6, -7, -10, B-MULTI-3, -5 |
+| `TDataTable`, `useFlash` | B-TABLE-3, -5, -11, B-ROW-1, -2, -4, -7…9, B-STATE-2…4, -11, B-SEARCH-4, -6, B-FEEDBACK-1, -2 |
+| `TTree` | B-TREE-1…13, B-PLACES-5 |
+| `TTabs`, `TSegmented` | B-TABS-2, -6, -7, -8 |
+| `TToastHost`, `useToasts` | B-TOAST-1…9 |
+| `TSkeleton`, `TEmptyState`, `TErrorState` | B-STATE-4, -5, -10, -11 |
+| `TButton`, `TIconButton` | B-BUTTON-1…7, B-ICON-1…3 |
+| `AppLayout` | B-PAGE-7, -8, B-NAV-1…6 |
+| **The page's own job** | its route, its props, its data states; naming the objects in confirms (B-CONFIRM-2); `flash` after a confirmed change; `dirty` on its windows; `useUnsavedGuard` on its forms; the warehouse's blocks (§ 15) built from the kit |
+
+The `/ui` page shows each of these live with its rule ids beside it.

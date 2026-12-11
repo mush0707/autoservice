@@ -4,7 +4,7 @@
  * («Ջնջե՞լ «A-03-12» բջիջը» — B-CONFIRM-2), the danger status line, «Չեղարկել» bordered and focused (the safe
  * answer, B-CONFIRM-5), the destructive verb outlined in the danger colour (G-UX-17, B-CONFIRM-4). An outside press
  * does nothing; Escape means «Չեղարկել»; while the action runs nothing closes it (B-CONFIRM-6, -7). It is the one
- * layer allowed above a window (B-MODAL-12).
+ * layer allowed above a window (B-MODAL-10).
  */
 import { useI18n } from 'vue-i18n'
 import { IconAlertTriangle } from '@tabler/icons-vue'

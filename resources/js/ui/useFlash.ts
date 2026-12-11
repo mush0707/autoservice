@@ -4,8 +4,8 @@ import { HIGHLIGHT_HOLD, MOTION, prefersReducedMotion } from './motion'
 export type FlashPhase = 'on' | 'out'
 
 /**
- * The success highlight of a just-changed row or value (B-FEEDBACK-1…4): on at once after the server confirmed, held
- * 2 s, then faded over --motion-settle; a second change of the same key restarts it (B-FEEDBACK-7). Under reduced
+ * The success highlight of a just-changed row or value (B-FEEDBACK-1, -2): on at once after the server confirmed, held
+ * 2 s, then faded over --motion-settle; a second change of the same key restarts it (B-FEEDBACK-2). Under reduced
  * motion it is held as long and then gone at once (B-MOTION-12). Only for the person's own confirmed change — never
  * for a background refresh (B-NUMBER-4).
  */

@@ -8,7 +8,7 @@ export const MAX_TOASTS = 3
 
 /**
  * Adds a toast: one of the same kind is replaced in place (its slot kept, its content and timer renewed —
- * B-TOAST-12, no second slide-in); else it joins at the end and the oldest leaves when more than three would stand.
+ * B-TOAST-9, no second slide-in); else it joins at the end and the oldest leaves when more than three would stand.
  */
 export function addToast(list: readonly Toast[], t: Omit<Toast, 'rev'>): Toast[] {
   const same = list.findIndex((x) => x.kind === t.kind)

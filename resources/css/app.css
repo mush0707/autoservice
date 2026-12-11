@@ -240,7 +240,7 @@
   outline: 2px solid var(--tblr-primary);
   outline-offset: -2px;
 }
-/* B-TREE-2: the chevron is its own bordered control; it turns 90° (B-TREE-12) */
+/* B-TREE-2: the chevron is its own bordered control; it turns 90° (B-TREE-10) */
 .tb-tree-toggle {
   display: inline-flex;
   align-items: center;

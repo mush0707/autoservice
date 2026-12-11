@@ -10,7 +10,7 @@ let seq = 0
 /**
  * The toasts (B-TOAST-*): one per kind, at most three; a new one of the same kind replaces the old in its slot.
  * Each stays its kind's hold (success 4 s, info 5 s, warning / danger 8 s), paused while hovered or focused.
- * A toast is never the only place of an error the person must act on (B-TOAST-9) — that stays on its field.
+ * A toast is never the only place of an error the person must act on (B-TOAST-3) — that stays on its field.
  */
 export const useToasts = defineStore('toasts', () => {
   const items = ref<Toast[]>([])

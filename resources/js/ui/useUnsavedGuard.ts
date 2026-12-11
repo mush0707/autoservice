@@ -10,7 +10,7 @@ import { leavesPage } from './logic/dirty'
  *  - a reload, a tab close or an address typed in asks the browser's own question (`beforeunload`, B-GUARD-5);
  *  - the form's own submit, a partial reload and a same-page filter change are never held (`leavesPage`);
  *  - with `draftKey` the values are kept in this tab's sessionStorage, so a native Back (which the guard does not
- *    stop — overlays and pages add no history entries of their own, B-GUARD-7) can offer them back: `takeDraft()`.
+ *    stop — overlays and pages add no history entries of their own, B-GUARD-6, B-BASE-13) can offer them back: `takeDraft()`.
  * A window or a side panel uses its own `dirty` prop instead (TModal, TSidePanel — the same confirm).
  */
 export function useUnsavedGuard<T = unknown>(dirty: Ref<boolean>, opts: { draftKey?: string; snapshot?: () => T } = {}) {
@@ -54,7 +54,7 @@ export function useUnsavedGuard<T = unknown>(dirty: Ref<boolean>, opts: { draftK
       /* ignore */
     }
   }
-  /** The values left by a native Back while dirty, once; null when there are none (B-GUARD-5, -8: revalidate them). */
+  /** The values left by a native Back while dirty, once; null when there are none (B-GUARD-6, -8: revalidate them). */
   function takeDraft(): T | null {
     if (!key) return null
     try {
@@ -76,7 +76,7 @@ export function useUnsavedGuard<T = unknown>(dirty: Ref<boolean>, opts: { draftK
     stop()
     window.removeEventListener('beforeunload', onUnload)
   })
-  /** After a save (or an explicit discard): nothing to guard, nothing to offer back (B-GUARD-6). */
+  /** After a save (or an explicit discard): nothing to guard, nothing to offer back (B-GUARD-7). */
   function release() {
     clearDraft()
   }

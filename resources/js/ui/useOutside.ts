@@ -3,7 +3,7 @@ import { isTopLayer, popLayer, pushLayer } from './layers'
 
 /**
  * A popover (dropdown, menu, autocomplete list): closes on a press outside its root and on Escape — Escape only
- * when it is the uppermost layer, so a dropdown inside a modal closes alone (B-BASE-13, B-FILTER-12).
+ * when it is the uppermost layer, so a dropdown inside a modal closes alone (B-BASE-9, B-LAYER-3).
  */
 export function useOutside(root: Ref<HTMLElement | null>, open: Ref<boolean>, close: () => void) {
   let id = 0
@@ -13,7 +13,7 @@ export function useOutside(root: Ref<HTMLElement | null>, open: Ref<boolean>, cl
   function off() {
     document.removeEventListener('pointerdown', onDown, true)
     // Focus returns to the trigger only when it was inside the popover (Escape, a pick) or lost — never stolen
-    // from a control the person pressed outside (B-FILTER-13).
+    // from a control the person pressed outside (B-LAYER-3).
     const a = document.activeElement
     const restore = !a || a === document.body || !!root.value?.contains(a)
     if (id) popLayer(id, { restoreFocus: restore })

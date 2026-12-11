@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Tabler's placeholders under the law (B-STATE-4, -5): nothing for the first 200 ms (a fast load never flashes a
  *  skeleton), then a few lines / table rows / a card's body that pulse slowly (1.6 s, three times, then still; none
- *  under reduced motion). The content that replaces it fades in (B-STATE-13). `delay` 0 shows it at once (the /ui page). */
+ *  under reduced motion). The content that replaces it fades in (B-STATE-11). `delay` 0 shows it at once (the /ui page). */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { SKELETON_DELAY } from './motion'
 

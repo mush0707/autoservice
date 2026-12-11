@@ -25,7 +25,7 @@ export const MOTION_CEILING = MOTION.settle
 export const PRESS_BEFORE_NAVIGATE = 150
 /** B-STATE-4: a skeleton or a spinner appears only when the wait lasts longer than this (--delay-loading). */
 export const SKELETON_DELAY = 200
-/** B-FEEDBACK-1: a just-changed row keeps its highlight this long, then fades over --motion-settle (--hold-highlight). */
+/** B-FEEDBACK-2: a just-changed row keeps its highlight this long, then fades over --motion-settle (--hold-highlight). */
 export const HIGHLIGHT_HOLD = 2000
 /** B-TOAST-2: how long a toast stays (--hold-toast-*); paused while hovered or focused. */
 export const TOAST_HOLD = { success: 4000, info: 5000, warning: 8000, danger: 8000 } as const

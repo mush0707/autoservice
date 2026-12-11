@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Tabler's tabs (B-TABS-*); ← → / Home / End move between tabs. The panel is the default slot: its new content fades
- *  in 4 px (--motion-base), the old one leaves at once — never a slide between tabs (B-TABS-10). A tab presses with a tint. */
+ *  in 4 px (--motion-base), the old one leaves at once — never a slide between tabs (B-TABS-6). A tab presses with a tint. */
 import { nextTick, ref, useId } from 'vue'
 import { moveChoice } from './logic/segmented'
 import { vPress } from './press'

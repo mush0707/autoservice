@@ -2,7 +2,7 @@
 /** The shell — the default layout of every page but the login (resources/js/app.ts). Tabler's vertical layout: the
  *  sidebar (collapses under its bar below 992 px, as Tabler does), the top bar with the account on a desktop, the page.
  *  A new page's content fades in 4 px (--motion-base) while the shell stays still; a partial reload or a filter change
- *  of the same page never replays it (B-PAGE-8…10). The menu closes on a route change (B-NAV-4); its items press with
+ *  of the same page never replays it (B-PAGE-7, -8). The menu closes on a route change (B-NAV-4); its items press with
  *  a tint (B-PRESS-2). */
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

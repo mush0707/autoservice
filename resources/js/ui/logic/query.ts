@@ -1,5 +1,5 @@
 /**
- * A list's committed state in its URL (B-FILTER-29…46, B-PAGE-4): the search, the filters, the sort and the page
+ * A list's committed state in its URL (B-FILTER-28…32, B-PAGE-4): the search, the filters, the sort and the page
  * live in the query string, one canonical URL per state — defaults, empty values and page 1 left out, a filter's
  * several values in their options' order. Kept apart from Inertia so it is tested alone; `useListQuery` moves it.
  */
@@ -40,7 +40,7 @@ export function isActive(def: FilterDef, values: FilterValues): boolean {
   return v.length !== d.length || v.some((x, i) => x !== d[i])
 }
 
-/** Any filter (not the search) away from its default — «Մաքրել զտիչները» shows only then (B-FILTER-9). */
+/** Any filter (not the search) away from its default — «Մաքրել ֆիլտրերը» shows only then (B-FILTER-9). */
 export function anyActive(defs: readonly FilterDef[], values: FilterValues): boolean {
   return defs.some((d) => isActive(d, values))
 }
@@ -90,7 +90,7 @@ export function activeCount(defs: readonly FilterDef[], values: FilterValues): n
   return defs.filter((d) => isActive(d, values)).length
 }
 
-/** The query string of a state, canonical (B-FILTER-39, -40): `q`, then the filters in their order, `sort`, `page`. */
+/** The query string of a state, canonical (B-FILTER-30): `q`, then the filters in their order, `sort`, `page`. */
 export function buildQuery(defs: readonly FilterDef[], state: Partial<ListState>): string {
   const p = new URLSearchParams()
   const q = (state.search ?? '').trim()
@@ -106,7 +106,7 @@ export function buildQuery(defs: readonly FilterDef[], state: Partial<ListState>
   return p.toString()
 }
 
-/** The state a query string holds (the inverse of buildQuery; Back / Forward rebuild the controls from it — B-FILTER-44). */
+/** The state a query string holds (the inverse of buildQuery; Back / Forward rebuild the controls from it — B-FILTER-32). */
 export function parseQuery(defs: readonly FilterDef[], query: string): ListState {
   const p = new URLSearchParams(query.startsWith('?') ? query.slice(1) : query)
   const values: FilterValues = {}
@@ -125,7 +125,7 @@ export function listUrl(path: string, defs: readonly FilterDef[], state: Partial
 }
 
 /**
- * A request that runs late must never overwrite a newer one (B-SEARCH-10, B-FILTER-20, -43): each call takes a
+ * A request that runs late must never overwrite a newer one (B-SEARCH-10, B-FILTER-20): each call takes a
  * ticket; only the latest ticket's answer is applied.
  */
 export function latestOnly() {

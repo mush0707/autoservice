@@ -2,11 +2,11 @@
 /**
  * Tabler's modal under the law (B-MODAL-*). A small window opens in the centre at every width, above every bar
  * (G-UX-19); the close is a bordered button (G-UX-16). It fades in and grows from 0.98 with its backdrop at once
- * (--motion-slow, out in --motion-fast; none under reduced motion — B-MODAL-14…16). Escape closes only it when it is
+ * (--motion-slow, out in --motion-fast; none under reduced motion — B-MODAL-12). Escape closes only it when it is
  * the uppermost layer; Tab stays inside; focus returns to the opener (B-BASE-9, -10). A window never opens another
- * window: only a confirm may stand above it (B-MODAL-12) — `layer="confirm"`.
+ * window: only a confirm may stand above it (B-MODAL-10) — `layer="confirm"`.
  * `dirty`: every way of closing it (✕, Escape, «Չեղարկել» through the footer's `close`) asks the unsaved-changes
- * guard first (B-GUARD-2). `closeOnOutside` false for a form or a confirm (B-MODAL-8).
+ * guard first (B-GUARD-2). `closeOnOutside` false for a form or a confirm (B-MODAL-7).
  */
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'

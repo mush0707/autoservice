@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** PX-20: the chip reads the chosen value in place of its name (several → the first + «+N»), with the «on» look;
  *  the name stays in the tooltip and aria-label. G-UX-17: a disclosure is a quiet bordered button with its chevron.
- *  It opens 4 px down with a fade (--motion-fast) and its chevron turns (B-FILTER-47); a single choice commits and
+ *  It opens 4 px down with a fade (--motion-fast) and its chevron turns (B-FILTER-4, B-MOTION-5); a single choice commits and
  *  closes, a multiple one stays open (B-FILTER-11); Escape / an outside press close it, focus back on the chip. */
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

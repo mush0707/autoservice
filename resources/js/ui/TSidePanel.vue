@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Tabler's offcanvas from the end (B-DRAWER-*): a long form or a detail beside the list — never a preview between a
- * row and its page (B-DRAWER-8). Full width on a phone. It comes 24 px from the end with a fade (--motion-slow; out in
- * --motion-fast; none under reduced motion — B-DRAWER-9), never across the whole screen, never pushing the page.
+ * row and its page (B-DRAWER-1). Full width on a phone. It comes 24 px from the end with a fade (--motion-slow; out in
+ * --motion-fast; none under reduced motion — B-DRAWER-8), never across the whole screen, never pushing the page.
  * Escape / ✕ / «Չեղարկել» close it through the unsaved-changes guard when `dirty` (B-GUARD-2); an outside press closes
  * only a clean panel (B-DRAWER-5). Focus is kept inside and returns to the opener (B-BASE-10).
  */

@@ -1,0 +1,9 @@
+{
+  "id": "AS-015", "title": "An empty part search shows the 10 latest parts", "kind": "ticket", "zb": "D-AS-27", "repo": "autoservice", "type": "features",
+  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
+  "state_note": "written by the planner on D-AS-27; waits for AS-013 to land", "apps": ["app"], "screens": ["warehouse", "orders"], "complexity": 1,
+  "report": null, "source": null, "needs": ["AS-013"], "decisions": ["D-AS-27"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["an empty part field shows the 10 latest parts"]},
+  "engineering": {"done": [], "planned": ["the parts lookup with an empty q", "B-AUTO-2 amended"]},
+  "updated_at": "2026-12-12 03:37 +04:00"
+}

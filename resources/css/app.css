@@ -605,11 +605,12 @@
   }
 }
 /* B-LAYOUT-2: an item's icon on the edge line, its tint growing outward by its own padding */
-.tb-sidebar.navbar .navbar-nav {
+/* scoped to the menu: the account menu sits in the same bar below 992 px and its segmented links are not nav rows */
+.tb-sidebar.navbar #sidebar-menu .navbar-nav {
   margin-inline: 0;
   padding-inline: 0;
 }
-.tb-sidebar.navbar .navbar-nav .nav-link {
+.tb-sidebar.navbar #sidebar-menu .navbar-nav .nav-link {
   margin-inline: calc(-1 * var(--space-3));
   padding: var(--space-3);
   border-radius: var(--tblr-border-radius);
@@ -623,7 +624,7 @@
      the menu opens under them, its content on the same gutter (B-LAYOUT-1) */
   .tb-sidebar > .container-fluid {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
     align-items: center;
     column-gap: var(--space-2);
   }
@@ -634,10 +635,21 @@
   .tb-sidebar .navbar-brand {
     justify-self: center;
     min-width: 0;
+    max-width: 100%;
   }
-  .tb-sidebar .tb-topbar-end {
+  .tb-sidebar .navbar-brand > a {
+    min-width: 0;
+  }
+  /* a narrow phone (320) shortens the name rather than run it under the account */
+  .tb-sidebar .tb-brand-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tb-sidebar.navbar .navbar-nav.tb-topbar-end {
     justify-self: end;
     margin: 0;
+    padding: 0;
   }
   .tb-sidebar #sidebar-menu {
     grid-column: 1 / -1;
@@ -671,7 +683,12 @@
 }
 .tb-account {
   gap: var(--space-2);
-  padding: 0 var(--space-3) 0 var(--space-1);
+  padding: 0 var(--space-3);
+}
+/* Tabler pulls a button's avatar 4 px outward; the account's avatar keeps the button's inset (B-LAYOUT-3, -10) */
+.tb-account .avatar {
+  margin: 0;
+  flex-shrink: 0;
 }
 .tb-avatar {
   background: var(--tblr-primary-lt);
@@ -707,8 +724,20 @@
 .tb-account-menu .tb-seg {
   width: 100%;
 }
-.tb-account-menu .tb-seg .nav-link {
+.tb-account-menu .tb-seg.nav .nav-link {
   flex: 1;
+  justify-content: center;
+}
+@media (pointer: coarse) {
+  /* B-NEVER-1: «Ելք» is a 44 px target on touch */
+  .tb-account-menu .tb-menu-foot .dropdown-item {
+    min-height: 44px;
+  }
+}
+/* B-FOCUS-1: the toggler shows the keyboard's ring like every control of the bar */
+.tb-sidebar .navbar-toggler:focus-visible {
+  outline: 2px solid var(--tblr-primary);
+  outline-offset: 2px;
 }
 /* B-LAYOUT-11: the breadcrumb on one line; the title's column takes its content's width first, so the actions wrap */
 .tb-header-main {
@@ -724,14 +753,17 @@
   flex-wrap: nowrap;
   white-space: nowrap;
 }
-.tb-crumbs-measure {
+/* the measuring copy stands in a clipped box of the column's size, so its one line never widens the page */
+.tb-crumbs-probe {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  width: max-content;
-  margin: 0;
+  inset: 0;
+  overflow: hidden;
   visibility: hidden;
   pointer-events: none;
+}
+.tb-crumbs-measure {
+  width: max-content;
+  margin: 0;
 }
 .tb-crumb-back {
   display: inline-flex;
@@ -742,6 +774,7 @@
 
 /* ── The warehouse (AS-003) ───────────────────────────────────────── */
 .tb-wh-avatar {
+  flex-shrink: 0; /* B-LAYOUT-12: a list's avatar never shrinks, so every row's text starts on one line */
   background: var(--tblr-bg-surface-secondary);
   color: var(--tblr-secondary);
 }

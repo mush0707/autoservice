@@ -40,10 +40,12 @@ watch(() => props.crumbs, () => requestAnimationFrame(check), { deep: true })
         <div class="col tb-header-main">
           <template v-if="crumbs?.length">
             <!-- the whole path, measured unseen on one line (B-LAYOUT-11) -->
-            <ol ref="measure" class="breadcrumb breadcrumb-arrows tb-crumbs tb-crumbs-measure" aria-hidden="true">
-              <li v-for="(c, i) in crumbs" :key="i" class="breadcrumb-item" :class="{ active: !c.to }">{{ c.label }}</li>
-            </ol>
-            <Link v-if="compact && back" :href="back.to" class="tb-crumb-back mb-1" :aria-label="t('nav.backTo', { label: back.label })">
+            <div class="tb-crumbs-probe" aria-hidden="true">
+              <ol ref="measure" class="breadcrumb breadcrumb-arrows tb-crumbs tb-crumbs-measure">
+                <li v-for="(c, i) in crumbs" :key="i" class="breadcrumb-item" :class="{ active: !c.to }">{{ c.label }}</li>
+              </ol>
+            </div>
+            <Link v-if="compact && back" :href="back.to" class="tb-crumb-back tb-hit mb-1" :aria-label="t('nav.backTo', { label: back.label })">
               <IconChevronLeft :size="16" aria-hidden="true" />{{ back.label }}
             </Link>
             <ol v-else class="breadcrumb breadcrumb-arrows tb-crumbs mb-1" aria-label="breadcrumb">

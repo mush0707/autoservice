@@ -5,21 +5,47 @@
   "zb": "D-AS-4",
   "repo": "autoservice",
   "type": "analysis",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}],
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "stopped"
+    }
+  ],
   "version": "backlog",
-  "status": "waiting",
-  "state_note": "written by the planner; to run in its ticket chat",
-  "apps": ["app"],
-  "screens": ["orders"],
+  "status": "stopped",
+  "state_note": "stopped by the owner (D-AS-6): ChatGPT waits for his answers to the open questions of program/analysis/orders/README.md; one round was already sent and is set aside",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "orders"
+  ],
   "complexity": 2,
   "report": null,
   "source": null,
   "needs": [],
-  "decisions": ["D-AS-4"],
-  "backlog": {"opened": [], "closed": []},
+  "decisions": [
+    "D-AS-4",
+    "D-AS-6"
+  ],
+  "backlog": {
+    "opened": [],
+    "closed": []
+  },
   "deviations": [],
   "review": null,
-  "product": {"done": [], "planned": ["a gallery of real order / receiving screens to pick the orders page's look from"]},
-  "engineering": {"done": [], "planned": ["program/analysis/orders/gallery/ and a private artifact"]},
-  "updated_at": "2026-12-11 14:40 +04:00"
+  "product": {
+    "done": [],
+    "planned": [
+      "a gallery of real order / receiving screens to pick the orders page's look from"
+    ]
+  },
+  "engineering": {
+    "done": [],
+    "planned": [
+      "program/analysis/orders/gallery/ and a private artifact"
+    ]
+  },
+  "updated_at": "2026-12-11 14:20 +04:00"
 }

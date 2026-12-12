@@ -282,4 +282,22 @@ return [
             'damaged_item_id' => 'Վնասված ապրանք', 'quantity' => 'Քանակ', 'reason' => 'Պատճառ', 'order_id' => 'Պատվեր', 'supplier_id' => 'Մատակարար',
         ],
     ],
+    // The demo data (AS-026, D-AS-53, B-DEMO-4…7)
+    'demo' => [
+        'real_row' => 'Իրական :child-ը կապված է փորձնական :parent-ի հետ։',
+        'real_more' => 'Եվս :n նման կապ։',
+        'nothing_removed' => 'Ոչինչ չի ջնջվել։ Փոխեք կամ թողեք այդ կապը և փորձեք նորից։',
+        'stock_gone' => 'Փորձնական տվյալները պահեստ են դրել «:part» (:code) :want :unit, իսկ ազատ մնացել է :free :unit՝ մնացածը վաճառվել, դուրս է գրվել կամ պահված է իրական տեխսպասարկման համար։',
+        'removed' => 'Փորձնական տվյալները հեռացված են՝ :list։',
+        'none' => 'Փորձնական տվյալներ այլևս չկան։',
+        'kinds' => [
+            'suppliers' => 'մատակարար «:name»', 'orders' => 'պատվեր :name', 'invoices' => 'ինվոյս :name', 'clients' => 'հաճախորդ «:name»',
+            'cars' => 'մեքենա :name', 'work_orders' => 'տեխսպասարկում :name', 'sales' => 'վաճառք :name', 'sale_returns' => 'վերադարձ :name',
+            'write_offs' => 'դուրսգրում :name',
+        ],
+        'count' => [
+            'suppliers' => ':n մատակարար', 'orders' => ':n պատվեր', 'invoices' => ':n ինվոյս', 'clients' => ':n հաճախորդ', 'cars' => ':n մեքենա',
+            'work_orders' => ':n տեխսպասարկում', 'sales' => ':n վաճառք', 'sale_returns' => ':n վերադարձ', 'write_offs' => ':n դուրսգրում',
+        ],
+    ],
 ];

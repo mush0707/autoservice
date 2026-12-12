@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\DemoDataService;
+use Illuminate\Http\RedirectResponse;
+
+/**
+ * The header's «Հեռացնել փորձնական տվյալները» (AS-026, D-AS-53, B-DEMO-6, -7): removes the demo and answers back to the
+ * page — the counts in `flash`, a refusal on `demo` (the confirm keeps it); with nothing left it says so and removes nothing.
+ */
+final class DemoDataController
+{
+    public function destroy(DemoDataService $demo): RedirectResponse
+    {
+        if (! DemoDataService::any()) {
+            return back()->with('flash', ['type' => 'info', 'message' => __('app.demo.none')]);
+        }
+        $counts = $demo->purge();
+        $list = collect($counts)->map(fn (int $n, string $kind) => trans_choice('app.demo.count.'.$kind, $n, ['n' => $n]))->implode(', ');
+
+        return back()->with('flash', ['type' => 'success', 'message' => $list !== '' ? __('app.demo.removed', ['list' => $list]) : __('app.demo.none'), 'counts' => $counts]);
+    }
+}

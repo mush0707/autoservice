@@ -34,8 +34,8 @@ final class RoutesTest extends TestCase
         // + the order's form pages, new and edit (AS-009) + the import's leave and its sample (AS-017)
         // + the clients' 9, the service's 11 and the library's 5, the shell's two sections now among them (AS-020)
         // + «Ելք»'s 5, «Հանձնել», the missing ordered and the general «Մնացած»'s «attach» (AS-021)
-        // + S2's new work order page (AS-022)
-        $this->assertSame(98, $checked);
+        // + S2's new work order page (AS-022) + the demo data's removal (AS-026)
+        $this->assertSame(99, $checked);
     }
 
     public function test_every_listed_permission_guards_a_route(): void

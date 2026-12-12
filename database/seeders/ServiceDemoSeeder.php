@@ -12,6 +12,7 @@ use App\Models\VehicleModel;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
 use App\Service\WorkOrderService;
+use App\Services\DemoDataService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -21,29 +22,33 @@ use RuntimeException;
  * company, a client without a car, a car that changed owner, work orders accepted, in work, ready and cancelled, with works
  * from the library and typed, parts asked of the warehouse (one answered in part, to show the missing — the warehouse's answer
  * is AS-021's, so it is written here directly). Made through the services, so the numbers and the history are real. Never
- * run by `db:seed`: `php artisan db:seed --class=ServiceDemoSeeder` on the dev database only; it does nothing when the
- * sample client is already there. A handed-over work order needs the sale (AS-021): its demo comes with it.
+ * run by `db:seed`: `php artisan db:seed --class=ServiceDemoSeeder` on the dev database, or DemoSeeder (the launcher's first
+ * start, D-AS-53); it does nothing when the sample client is already there. Every row it writes is recorded in `demo_rows`
+ * (AS-026); the services library it starts is kept (B-DEMO-2). A handed-over work order needs the sale (AS-021): its demo comes with it.
  */
 class ServiceDemoSeeder extends Seeder
 {
     public const CLIENT = 'Արամ Պետրոսյան';
 
-    public function run(ClientService $clients, CarService $cars, WorkOrderService $orders): void
+    /** `$launcher`: called by DemoSeeder (the launcher's first start, D-AS-53) — the one way the demo enters a production database. */
+    public function run(ClientService $clients, CarService $cars, WorkOrderService $orders, DemoDataService $demo, bool $launcher = false): void
     {
-        // all or nothing: a refusal halfway leaves no partial demo that the «already there» guard would then keep
-        DB::transaction(fn () => $this->make($clients, $cars, $orders));
-    }
-
-    private function make(ClientService $clients, CarService $cars, WorkOrderService $orders): void
-    {
-        if (app()->isProduction()) {
-            throw new RuntimeException('The service\'s demo is for the development database only.');
+        if (app()->isProduction() && ! $launcher) {
+            throw new RuntimeException('The service\'s demo enters a production database only through DemoSeeder.');
         }
         if (Client::query()->where('name', self::CLIENT)->exists()) {
             $this->command?->info('The service\'s demo is already there.');
 
             return;
         }
+        // all or nothing: a refusal halfway leaves no partial demo that the «already there» guard would then keep; every row
+        // recorded for the admin's removal (B-DEMO-1)
+        $demo->record(fn () => $this->make($clients, $cars, $orders));
+        $this->command?->info('The service\'s demo: '.Client::query()->count().' clients, '.WorkOrder::query()->count().' work orders.');
+    }
+
+    private function make(ClientService $clients, CarService $cars, WorkOrderService $orders): void
+    {
         (new ServiceLibrarySeeder)->run();
         $by = User::query()->where('email', DatabaseSeeder::ADMIN_EMAIL)->first() ?? User::query()->orderBy('id')->firstOrFail();
         $models = VehicleModel::query()->orderBy('id')->limit(4)->pluck('id')->all();
@@ -100,7 +105,5 @@ class ServiceDemoSeeder extends Seeder
         $cancelled = $orders->create(['client_id' => $company->id, 'car_id' => $company->cars()->where('plate', '77 TX 778')->value('id'), 'mileage' => 88400, 'complaint' => 'Օդորակիչը չի սառեցնում'], $by);
         $work($cancelled, 'Air conditioning refill');
         $orders->cancel($cancelled, 'Հաճախորդը որոշեց վերանորոգել ավելի ուշ։', $by);
-
-        $this->command?->info('The service\'s demo: '.Client::query()->count().' clients, '.WorkOrder::query()->count().' work orders.');
     }
 }

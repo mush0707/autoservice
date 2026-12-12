@@ -282,4 +282,23 @@ return [
             'damaged_item_id' => 'Damaged item', 'quantity' => 'Quantity', 'reason' => 'Reason', 'order_id' => 'Order', 'supplier_id' => 'Supplier',
         ],
     ],
+    // The demo data (AS-026, D-AS-53, B-DEMO-4…7)
+    'demo' => [
+        'real_row' => 'The real :child is tied to the demo :parent.',
+        'real_more' => ':n more such links.',
+        'nothing_removed' => 'Nothing was removed. Change or leave that link and try again.',
+        'stock_gone' => 'The demo data put :want :unit of «:part» (:code) in the warehouse, but only :free :unit is free: the rest was sold, written off or is held for a real work order.',
+        'removed' => 'The demo data is removed: :list.',
+        'none' => 'There is no demo data left.',
+        'kinds' => [
+            'suppliers' => 'supplier «:name»', 'orders' => 'order :name', 'invoices' => 'invoice :name', 'clients' => 'client «:name»',
+            'cars' => 'car :name', 'work_orders' => 'work order :name', 'sales' => 'sale :name', 'sale_returns' => 'return :name',
+            'write_offs' => 'write-off :name',
+        ],
+        'count' => [
+            'suppliers' => ':n supplier|:n suppliers', 'orders' => ':n order|:n orders', 'invoices' => ':n invoice|:n invoices',
+            'clients' => ':n client|:n clients', 'cars' => ':n car|:n cars', 'work_orders' => ':n work order|:n work orders',
+            'sales' => ':n sale|:n sales', 'sale_returns' => ':n return|:n returns', 'write_offs' => ':n write-off|:n write-offs',
+        ],
+    ],
 ];

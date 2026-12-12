@@ -4,7 +4,7 @@ import { IconCircleCheck, IconClock, IconMessageCircle, IconPhoto, IconShoppingC
 import { computed, ref } from 'vue'
 import { vPress } from '@/ui/press'
 import { api } from '@/site/api'
-import type { Part, SiteRequest } from '@/site/api/types'
+import type { Part } from '@/site/api/types'
 import { money } from '@/site/format'
 import { useLoad, useSettings, useSite } from '@/site/useSite'
 import { openChat } from '@/site/chat/store'
@@ -30,7 +30,6 @@ const sim = computed(() => {
 })
 const ordering = ref(false)
 const busy = ref(false)
-const sent = ref<SiteRequest | null>(null)
 const q = ref('')
 </script>
 
@@ -67,7 +66,7 @@ const q = ref('')
         </div>
         <div v-if="sim.length" class="sec"><h2>{{ t('site.parts.similar') }}</h2><div class="sp20" /><div class="g3"><PartCard v-for="p in sim" :key="p.id" :part="p" /></div></div>
         <SiteModal :open="ordering" :title="t('site.order.title')" :busy="busy" @close="ordering = false">
-          <PartOrder :part="part.data.value" @done="sent = $event" />
+          <PartOrder :part="part.data.value" @busy="busy = $event" />
         </SiteModal>
       </template>
       <template #other>

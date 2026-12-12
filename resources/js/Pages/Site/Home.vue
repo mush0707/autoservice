@@ -69,15 +69,15 @@ const heroSpecs = computed(() => {
     <template v-if="slides.length > 1">
       <button v-press type="button" class="arr l" :aria-label="t('site.common.prev')" @click="go(-1)"><IconChevronLeft :size="22" /></button>
       <button v-press type="button" class="arr r" :aria-label="t('site.common.next')" @click="go(1)"><IconChevronRight :size="22" /></button>
-      <div class="dots"><button v-for="(s, i) in slides" :key="s.id" type="button" :class="{ on: i === slide }" :aria-label="t('site.home.slide', { n: i + 1, total: slides.length })" :aria-current="i === slide" @click="slide = i"><i /></button></div>
+      <div class="dots"><button v-for="(s, i) in slides" :key="s.id" v-press type="button" :class="{ on: i === slide }" :aria-label="t('site.home.slide', { n: i + 1, total: slides.length })" :aria-current="i === slide" @click="slide = i"><i /></button></div>
     </template>
     <div v-if="device === 'd'" class="gdh"><div class="wrap"><div class="gdhz">
       <div class="ebub" :class="{ an: play && !reduced }"><SearchCard tail /></div>
-      <button type="button" class="gemb" :aria-label="t('site.guide.open')" @click="openChat()"><Emblem :size="320" :play="play" :reduced="reduced" /></button>
+      <button v-press type="button" class="gemb" :aria-label="t('site.guide.open')" @click="openChat()"><Emblem :size="320" :play="play" :reduced="reduced" /></button>
     </div></div></div>
   </section>
   <section v-if="device !== 'd'" class="gdm" :aria-label="t('site.chat.name')"><div class="wrap">
-    <button type="button" class="gemb" :aria-label="t('site.guide.open')" @click="openChat()"><Emblem :size="device === 'm' ? 150 : 200" :play="play" :reduced="reduced" /></button>
+    <button v-press type="button" class="gemb" :aria-label="t('site.guide.open')" @click="openChat()"><Emblem :size="device === 'm' ? 150 : 200" :play="play" :reduced="reduced" /></button>
     <div class="ebub" :class="{ an: play && !reduced }" :style="{ width: '100%' }"><SearchCard /></div>
   </div></section>
 

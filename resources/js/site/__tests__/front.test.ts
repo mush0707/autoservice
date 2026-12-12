@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { localePath, money, switchLocalePath, tx } from '../format'
 import { deviceOf } from '../useSite'
-import { http } from '../api'
+import { api, http } from '../api'
 import { act, chat, openChat, resetChat, retry, say } from '../chat/store'
 import { MOCK_DELAY } from '../api/mock/adapter'
 
@@ -58,8 +58,9 @@ describe('the chat\'s store', () => {
   it('a press shows its label on the visitor\'s side; a request\'s number does not', async () => {
     await act({ type: 'purpose', purpose: 'part' }, 'Պահեստամաս')
     expect(chat.messages.at(-2)).toMatchObject({ role: 'visitor', text: 'Պահեստամաս' })
-    await act({ type: 'requested', number: 'H-0001', kind: 'question' })
-    expect(chat.messages.at(-1)!.cards).toEqual([{ type: 'done', number: 'H-0001', kind: 'question' }])
+    const r = await api.requests.create({ kind: 'question', name: '', phone: '091 234 567', conversation_id: chat.conversation })
+    await act({ type: 'requested', number: r.number, kind: 'question' })
+    expect(chat.messages.at(-1)!.cards).toEqual([{ type: 'done', number: r.number, kind: 'question' }])
     expect(chat.messages.at(-2)!.role).toBe('agent')
   })
 })

@@ -172,8 +172,8 @@ const toTop = () => window.scrollTo({ top: 0, behavior: reduced.value ? 'auto' :
     </Transition>
 
     <div v-if="isHome" class="guide" :class="{ off: !guideShown || typing }" :style="{ '--gy': `${gy}px` }" :aria-hidden="!guideShown || typing">
-      <button v-if="LINES[block]" type="button" class="gb" :tabindex="guideShown ? 0 : -1" @click="openChat()">{{ t(LINES[block]!) }}</button>
-      <button v-press type="button" class="gch" :aria-label="t('site.guide.open')" :tabindex="guideShown ? 0 : -1" @click="openChat()">
+      <button v-if="LINES[block]" v-press type="button" class="gb" :tabindex="guideShown && !typing ? 0 : -1" @click="openChat()">{{ t(LINES[block]!) }}</button>
+      <button v-press type="button" class="gch" :aria-label="t('site.guide.open')" :tabindex="guideShown && !typing ? 0 : -1" @click="openChat()">
         <Spark :size="device === 'm' ? 48 : 64" />
         <span v-if="chat.unread" class="unread" :aria-label="t('site.chat.unread')">{{ chat.unread }}</span>
       </button>

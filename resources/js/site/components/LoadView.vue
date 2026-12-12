@@ -3,6 +3,7 @@ import { IconPhone, IconRefresh, IconWifiOff } from '@tabler/icons-vue'
 import type { LoadState } from '../useSite'
 import { useSite, useSettings } from '../useSite'
 import { telHref } from '../format'
+import { vPress } from '@/ui/press'
 
 /**
  * A page's data states (B-SITE-4, P10): the skeleton after `--delay-loading` (B-STATE-4), the offline card with the phone and
@@ -26,7 +27,7 @@ const settings = useSettings()
     <p class="lead">{{ t('site.state.offP') }}</p>
     <div class="row wrapx">
       <a class="pill" :href="telHref(settings?.phone ?? '')"><IconPhone :size="16" />{{ settings?.phone ?? t('site.common.call') }}</a>
-      <button type="button" class="pill ol" @click="$emit('reload')"><IconRefresh :size="16" />{{ t('site.common.reload') }}</button>
+      <button v-press type="button" class="pill ol" @click="$emit('reload')"><IconRefresh :size="16" />{{ t('site.common.reload') }}</button>
     </div>
   </div>
   <slot v-else-if="state === 'ready'" />

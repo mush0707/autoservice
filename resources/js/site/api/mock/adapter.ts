@@ -126,6 +126,8 @@ interface Store {
   book: RequestBook
   chats: Record<string, ChatState>
   hour: number[]
+  /** which conversation each request number was made in — the chat believes only its own (B-SITE-29, -31) */
+  issued?: Record<string, string>
 }
 const STORE_KEY = 'site.mock.store'
 function load(): Store {
@@ -156,6 +158,9 @@ on('post', /^\/requests$/, 'requests.create', (_m, body, _p, locale) => {
     const status = r.errors.phone === opts.t(locale)('site.err.tooMany') ? 429 : 422
     return [status, { message: Object.values(r.errors)[0], errors }]
   }
+  const conv = (body as SiteRequestInput).conversation_id
+  if (conv) (store.issued ??= {})[r.request.number] = conv
+  save(store)
   return [201, r.request]
 })
 
@@ -165,6 +170,10 @@ on('post', /^\/chat$/, 'chat.send', (_m, body, _p, locale) => {
   const text = message.text ?? ''
   if (text.length > CHAT_LIMITS.chars) return [422, { message: t('site.err.chatLong'), errors: { text: [t('site.err.chatLong')] } }]
   const id = conversation && store.chats[conversation] ? conversation : `c${opts.now().toString(36)}`
+  // a request's number is taken only when that request was made in this conversation, never on the visitor's word
+  if (message.action?.type === 'requested' && store.issued?.[message.action.number] !== id) {
+    return [422, { message: 'unknown request', errors: { action: ['unknown request'] } }]
+  }
   const state = (store.chats[id] ??= newChat(locale))
   state.locale = locale
   const now = opts.now()

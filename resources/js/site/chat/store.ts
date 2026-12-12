@@ -49,8 +49,15 @@ function persist() {
 
 let nextLocal = -1
 
-async function turn(message: { text?: string; action?: ChatAction; label?: string }) {
-  if (chat.pending) return
+let inFlight: Promise<void> = Promise.resolve()
+
+function turn(message: { text?: string; action?: ChatAction; label?: string }): Promise<void> {
+  if (chat.pending) return inFlight
+  inFlight = send(message)
+  return inFlight
+}
+
+async function send(message: { text?: string; action?: ChatAction; label?: string }) {
   chat.pending = true
   chat.failed = null
   chat.error = ''
@@ -85,6 +92,8 @@ export function openChat(first?: { action: ChatAction; label: string }) {
 }
 
 async function startThen(first: { action: ChatAction; label: string }) {
+  // a press made while an answer is awaited waits for it, never dropped
+  await inFlight
   if (!chat.messages.length) await turn({})
   await turn(first)
 }

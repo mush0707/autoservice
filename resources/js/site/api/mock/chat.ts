@@ -127,10 +127,6 @@ export function whatsappText(state: ChatState, t: Translate): string {
   return lines.join('\n')
 }
 
-export function whatsappLink(text: string): string {
-  return `https://wa.me/${SETTINGS.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
-}
-
 type Out = { text: string; cards?: ChatCard[] }
 
 /** One turn: the visitor's words or press → the assistant's answers. `state` is changed in place. */

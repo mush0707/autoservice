@@ -16,11 +16,15 @@ function client() {
   const http = axios.create({ baseURL: '/site-api' })
   http.defaults.adapter = createMockAdapter({ delay: 0, fail: () => fail, t: translator, now: () => Date.now() }, true)
   let conversation: string | null = null
-  return async (message: ChatInput & { label?: string }) => {
+  const send = async (message: ChatInput & { label?: string }) => {
     const r = (await http.post<ChatReply>('/chat', { conversation, message })).data
     conversation = r.conversation
     return r
   }
+  /** P9 inside the chat: the request made with this conversation's id, as the order card sends it */
+  send.request = async () =>
+    (await http.post<{ number: string }>('/requests', { kind: 'part_order', name: '', phone: '091 234 567', part_id: 1, quantity: 1, conversation_id: conversation })).data
+  return send
 }
 
 beforeEach(() => {
@@ -66,8 +70,17 @@ describe('A3: a part', () => {
     expect(c.messages[1]!.cards).toEqual([{ type: 'parts', ids: [1] }])
     const d = await send({ action: { type: 'order', part_id: 1 }, label: 'Պատվիրել' })
     expect(d.messages[1]!.cards).toEqual([{ type: 'order', part_id: 1 }])
-    const e = await send({ action: { type: 'requested', number: 'H-0001', kind: 'part_order' }, label: 'H-0001' })
-    expect(e.messages[1]!.cards).toEqual([{ type: 'done', number: 'H-0001', kind: 'part_order' }])
+    const { number } = await send.request()
+    const e = await send({ action: { type: 'requested', number, kind: 'part_order' } })
+    expect(e.messages).toHaveLength(1)
+    expect(e.messages[0]!.cards).toEqual([{ type: 'done', number: 'H-0001', kind: 'part_order' }])
+  })
+
+  it('a request\'s number not made in this conversation is refused — never taken on the visitor\'s word (B-SITE-29)', async () => {
+    const send = client()
+    await send({})
+    const e = await send({ action: { type: 'requested', number: 'H-0042', kind: 'question' } }).catch((x) => x)
+    expect((e as AxiosError).response?.status).toBe(422)
   })
 })
 

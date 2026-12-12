@@ -28,6 +28,12 @@ function setQty(v: number) {
   const n = whole.value ? Math.round(v) : Math.round(v * 10) / 10
   qty.value = Math.min(MAX_QUANTITY, Math.max(whole.value ? 1 : 0.1, Number.isFinite(n) ? n : 1))
 }
+/** The summary's form is made once and kept: «Հետ» never throws away the name and phone typed (B-NEVER-7). */
+const formMade = ref(false)
+function toSum() {
+  formMade.value = true
+  step.value = 'sum'
+}
 function finish(r: SiteRequest) {
   done.value = r
   step.value = 'done'
@@ -59,9 +65,9 @@ function finish(r: SiteRequest) {
           <button v-press type="button" class="ib" :aria-label="t('site.order.moreQty')" :disabled="qty >= MAX_QUANTITY" @click="setQty(qty + (whole ? 1 : 0.5))"><IconPlus :size="16" /></button>
         </span>
       </div>
-      <button v-press type="button" class="pill full" :disabled="withService === null" @click="step = 'sum'">{{ t('site.order.next') }}</button>
+      <button v-press type="button" class="pill full" :disabled="withService === null" @click="toSum">{{ t('site.order.next') }}</button>
     </template>
-    <template v-else-if="step === 'sum'">
+    <div v-if="formMade" v-show="step === 'sum'" class="col" :class="{ g20: !compact }">
       <div class="fc">
         <span class="fh">{{ t('site.order.sumH') }}</span>
         <div class="oln"><span>{{ tx(part.name) }} × {{ qty }} {{ t(`site.common.units.${part.unit}`) }}</span><b>{{ money(total) }}</b></div>
@@ -70,9 +76,9 @@ function finish(r: SiteRequest) {
         <div class="oln tot"><span>{{ t('site.order.total') }}</span><b>{{ money(total) }}</b></div>
         <span class="small">{{ t('site.order.priceKept') }} {{ t('site.order.payLater') }}</span>
       </div>
-      <RequestForm kind="part_order" :part-id="part.id" :quantity="qty" :with-service="!!withService" compact :conversation="conversation" @done="finish" />
+      <RequestForm kind="part_order" :part-id="part.id" :quantity="qty" :with-service="!!withService" compact :conversation="conversation" @done="finish" @busy="emit('busy', $event)" />
       <button v-press type="button" class="pill ol sm" @click="step = 'offer'">{{ t('site.common.back') }}</button>
-    </template>
-    <RequestDone v-else-if="done && !compact" :request="done" />
+    </div>
+    <RequestDone v-if="step === 'done' && done && !compact" :request="done" />
   </div>
 </template>

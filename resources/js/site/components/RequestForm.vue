@@ -25,8 +25,8 @@ const props = withDefaults(
   }>(),
   { carId: null, serviceId: null, partId: null, quantity: null, withService: false, compact: false, conversation: null },
 )
-const emit = defineEmits<{ done: [request: SiteRequest] }>()
-const { t, tx, locale } = useSite()
+const emit = defineEmits<{ done: [request: SiteRequest]; busy: [boolean] }>()
+const { t, tx } = useSite()
 const settings = useSettings()
 
 const form = reactive({
@@ -60,6 +60,7 @@ onMounted(() => {
 async function submit() {
   if (pending.value) return
   pending.value = true
+  emit('busy', true)
   failed.value = false
   errors.value = {}
   try {
@@ -84,10 +85,13 @@ async function submit() {
     else failed.value = true
   } finally {
     pending.value = false
+    emit('busy', false)
   }
 }
 const id = (f: string) => `rq-${uid}-${f}`
-void locale
+/** G-UX-05: a refusal whose field this form does not draw (in this mode) is said in the form's alert. */
+const DRAWN = computed(() => ['name', 'phone', 'quantity', ...(needsDay.value ? ['day', 'day_part'] : []), ...(needsCar.value ? ['car_id'] : []), ...(needsService.value ? ['service_id'] : []), ...(props.compact ? [] : ['message'])])
+const loose = computed(() => Object.entries(errors.value).filter(([k]) => !DRAWN.value.includes(k)).map(([, v]) => v))
 </script>
 
 <template>
@@ -140,6 +144,7 @@ void locale
       <textarea v-model="form.message" class="in ta" maxlength="1000" :class="{ err: errors.message }" />
       <span v-if="errors.message" class="ferr">{{ errors.message }}</span>
     </label>
+    <div v-if="loose.length" class="alert" role="alert"><IconAlertTriangle :size="20" /><span>{{ loose.join(' ') }}</span></div>
     <div v-if="failed" class="alert" role="alert">
       <IconAlertTriangle :size="20" />
       <span><b>{{ t('site.req.failH') }}</b><br />{{ t('site.req.failP') }} <a :href="telHref(settings?.phone ?? '')">{{ settings?.phone }}</a></span>

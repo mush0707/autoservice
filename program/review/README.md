@@ -187,6 +187,7 @@ Look for, most important first:
   away what was typed; an async load that overwrites a choice the person already made; a refusal of a second form in one
   window shown on the first form's fields; a prop read on a partial reload that the page's own key does not cover (the
   orders for a `service.view`-only person); a count's words put on a plain span's `aria-label`.
+- **Learnt in AS-024's review:** a window that holds a form closing on an outside press, or a `busy` declared and never emitted; a fact (a request's number, a price) a front sends back to the server and the server takes on its word — the server checks it belongs to the conversation / record; a «Հետ» that unmounts a form with typed data; a hover that zooms or is not under `(hover: hover)` on a touch-first page.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

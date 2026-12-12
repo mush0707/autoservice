@@ -15,11 +15,15 @@ function stored(): Locale {
   }
 }
 
+// the public site's texts (hy.site) belong to the site's own bundle (resources/js/site/i18n.ts), not to the management
+const { site: _site, ...hyApp } = hy
+void _site
+
 export const i18n = createI18n({
   legacy: false,
   locale: stored(),
   fallbackLocale: 'hy',
-  messages: { hy, en },
+  messages: { hy: hyApp, en },
 })
 
 /** The server's messages (validation, login) follow the cookie `locale` (app/Http/Middleware/SetLocale.php). */

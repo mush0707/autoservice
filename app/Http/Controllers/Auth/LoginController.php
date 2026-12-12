@@ -46,7 +46,7 @@ final class LoginController
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
 
-        return redirect()->intended('/');
+        return redirect()->intended('/admin');
     }
 
     public function destroy(Request $request): RedirectResponse

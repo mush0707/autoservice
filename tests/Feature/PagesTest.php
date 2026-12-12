@@ -19,7 +19,7 @@ final class PagesTest extends TestCase
     {
         $this->actingAs(User::factory()->admin()->create());
 
-        $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Home'));
+        $this->get('/admin')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Home'));
         // every section has its own pages and tests (tests/Feature/Warehouse, Orders, Clients, Service — AS-020)
         $this->get('/clients')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Clients/Index'));
         $this->get('/service')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Service/Index'));
@@ -35,7 +35,7 @@ final class PagesTest extends TestCase
         $role->permissions()->attach(Permission::query()->where('key', 'home.view')->value('id'));
 
         $this->actingAs($user);
-        $this->get('/')->assertOk();
+        $this->get('/admin')->assertOk();
         foreach (['/warehouse', '/orders', '/service', '/clients', '/ui'] as $url) {
             $this->get($url)->assertForbidden();
         }

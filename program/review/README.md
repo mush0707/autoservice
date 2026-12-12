@@ -192,6 +192,7 @@ Look for, most important first:
   previous version reads (a client's failed update runs the previous code on the migrated database — B-LAUNCH-13); state
   that is saved only after a long step (a window closed in the middle leaves files, image and state disagreeing); a
   check of a distinguished name by a regular expression over the whole string (a quoted value can carry «O=…»).
+- **Learnt in AS-024's review:** a window that holds a form closing on an outside press, or a `busy` declared and never emitted; a fact (a request's number, a price) a front sends back to the server and the server takes on its word — the server checks it belongs to the conversation / record; a «Հետ» that unmounts a form with typed data; a hover that zooms or is not under `(hover: hover)` on a touch-first page.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

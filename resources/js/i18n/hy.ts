@@ -1,3 +1,5 @@
+import site from './site-hy'
+
 export default {
   app: { name: 'Ավտոսերվիս', skip: 'Անցնել բովանդակությանը' },
   nav: {
@@ -1237,4 +1239,6 @@ export default {
     },
     nav: { badge: "Չպատասխանված հարցումներ՝ {n}" },
   },
+  // the public site's texts (AS-024): its own bundle reads them from site-hy.ts, Russian from ru.ts
+  site,
 }

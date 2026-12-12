@@ -1,6 +1,7 @@
 import type hy from './hy'
 
-const en: typeof hy = {
+// EN is the management's second language; the public site speaks HY and RU only (AS-024)
+const en: Omit<typeof hy, 'site'> = {
   app: { name: 'Car service', skip: 'Skip to content' },
   nav: {
     home: 'Home',

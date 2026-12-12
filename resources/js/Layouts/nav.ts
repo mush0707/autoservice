@@ -3,7 +3,7 @@ import { IconBuildingWarehouse, IconClipboardList, IconHome, IconTool, IconUsers
 /** The five sections of the sidebar (TR-699); each shows only to a person whose roles hold its route's permission
  *  (routes/web.php, config/permissions.php). The kit's page /ui has no item: it is reached by its address only (D-AS-2). */
 export const NAV = [
-  { to: '/', key: 'nav.home', icon: IconHome, permission: 'home.view', exact: true },
+  { to: '/admin', key: 'nav.home', icon: IconHome, permission: 'home.view', exact: true },
   // B-NAV-7 (AS-023): the requests waiting for «Ելք» in its badge; one who only answers them reaches «Ելք» itself
   { to: '/warehouse', key: 'nav.warehouse', icon: IconBuildingWarehouse, permission: 'warehouse.view', alt: { permission: 'warehouse.exit', to: '/warehouse/exit' }, badge: 'exitRequests' },
   { to: '/orders', key: 'nav.orders', icon: IconClipboardList, permission: 'orders.view' },

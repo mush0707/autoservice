@@ -95,7 +95,8 @@ describe('a window head (B-MODAL-15, G-UX-24)', () => {
         if (!/\btb-win-head\b/.test(m[1]!)) offenders.push(`${file}: ${m[1]}`)
       }
       // a page's window is a kit window (B-ARCH-1): a dialog drawn outside resources/js/ui/ would carry a head of its own
-      const inKit = file.startsWith('../') && !file.startsWith('../../')
+      // the public site's own windows (its look, on the kit's `useLayer` — B-SITE-20) are its kit's (AS-024)
+      const inKit = (file.startsWith('../') && !file.startsWith('../../')) || file.startsWith('../../site/')
       if (!inKit && /role=["']dialog["']|aria-modal/.test(text)) offenders.push(`${file}: a dialog outside the kit`)
     }
     expect(offenders).toEqual([])

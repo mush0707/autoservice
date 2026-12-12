@@ -211,7 +211,7 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
       <div class="d-flex flex-wrap align-items-end gap-3">
         <div class="flex-fill min-w-0" style="flex-basis: 260px">
           <ol class="breadcrumb breadcrumb-arrows tb-crumbs mb-1" aria-label="breadcrumb">
-            <li class="breadcrumb-item"><Link href="/">{{ t('nav.home') }}</Link></li>
+            <li class="breadcrumb-item"><Link href="/admin">{{ t('nav.home') }}</Link></li>
             <li class="breadcrumb-item"><Link :href="listUrl">{{ t('wh.title') }}</Link></li>
             <li class="breadcrumb-item"><Link :href="listUrl">{{ t('wh.tabs.parts') }}</Link></li>
           </ol>

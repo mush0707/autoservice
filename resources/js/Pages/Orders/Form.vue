@@ -125,8 +125,8 @@ function save(toWaiting: boolean) {
 const back = () => afterPress(() => router.visit(props.order ? `/orders/${props.order.id}` : '/orders'))
 const crumbs = computed(() =>
   props.order
-    ? [{ label: t('nav.home'), to: '/' }, { label: t('orders.title'), to: '/orders' }, { label: props.order.number, to: `/orders/${props.order.id}` }, { label: t('orders.form.editCrumb') }]
-    : [{ label: t('nav.home'), to: '/' }, { label: t('orders.title'), to: '/orders' }, { label: t('orders.form.newTitle') }],
+    ? [{ label: t('nav.home'), to: '/admin' }, { label: t('orders.title'), to: '/orders' }, { label: props.order.number, to: `/orders/${props.order.id}` }, { label: t('orders.form.editCrumb') }]
+    : [{ label: t('nav.home'), to: '/admin' }, { label: t('orders.title'), to: '/orders' }, { label: t('orders.form.newTitle') }],
 )
 </script>
 

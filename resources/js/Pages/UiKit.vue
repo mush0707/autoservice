@@ -229,7 +229,7 @@ watch(L, () => (unit.value = ''))
 
 <template>
   <Head :title="t('kit.title')" />
-  <PageHeader :title="t('kit.title')" :crumbs="[{ label: t('nav.home'), to: '/' }, { label: t('kit.title') }]">
+  <PageHeader :title="t('kit.title')" :crumbs="[{ label: t('nav.home'), to: '/admin' }, { label: t('kit.title') }]">
     <template #actions>
       <TSegmented
         v-model="themeModel"

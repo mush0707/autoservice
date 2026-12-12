@@ -59,12 +59,3 @@ model and answers with the phone / WhatsApp; the management sees the month's spe
 Q1 (a) a request now, the bank later; Q2 (a) «Հայտեր», a booking → a work order in one press; Q3 (a) 90 days;
 Q4 (a) every part with a sale price, its availability shown.
 
-## Added by the scenarios' answers (D-AS-50, 2026-12-12)
-
-| table | change |
-|---|---|
-| `parts`, `part_sections`, `part_kinds`, `vehicle_makes`, `vehicle_models`, `services`, `service_groups` | + `name_ru` (nullable); the RU site shows `name_hy` while it is empty (Q1) |
-| `sale_cars` | + `body` (`sedan` · `suv` · `crossover` · `hatchback` · `minivan` · `pickup`), `drive` (`fwd` · `rwd` · `awd`), `power_kw`, `battery_kwh`, `range_km` (all nullable integers / enums) (Q2) |
-| `sale_car_specs` | id, sale_car_id, name_hy, name_ru, value_hy, value_ru, sort — the free spec table (Q2) |
-| `site_requests` | `preferred_at` becomes `preferred_date` (date) + `preferred_part` (`morning` · `afternoon`) (Q3) |
-| `site_settings` | + `parts_lead_days_min`, `parts_lead_days_max` (default 7, 14) (Q6) |

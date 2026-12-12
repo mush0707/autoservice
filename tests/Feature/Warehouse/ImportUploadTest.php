@@ -4,6 +4,7 @@ namespace Tests\Feature\Warehouse;
 
 use App\Models\Part;
 use App\Models\User;
+use App\Http\Requests\Warehouse\ImportRequest;
 use App\Warehouse\Import\PartsImporter;
 use App\Warehouse\Import\Samples;
 use Database\Seeders\PartsLibrarySeeder;
@@ -108,10 +109,56 @@ final class ImportUploadTest extends TestCase
         $this->check(['parts' => $this->csv("{$header}\nChangan Eado,Brakes,pads,Pads,\xC1\xF0\xE5\xEA,X1,,")])
             ->assertSessionHasErrors(['parts' => '«Պահեստամասեր»՝ ֆայլը UTF-8 չէ, հայերենը չի կարդացվի։ Excel-ում պահպանեք որպես «CSV UTF-8»։']);
         $this->check(['parts' => UploadedFile::fake()->create('parts.csv', 5121, 'text/csv')])
-            ->assertSessionHasErrors(['parts' => '«Պահեստամասեր»՝ ֆայլը մեծ է, առավելագույնը 5120 ԿԲ (5 ՄԲ)։ Բաժանեք այն մի քանի ֆայլի։']);
+            ->assertSessionHasErrors(['parts' => '«Պահեստամասեր»՝ ֆայլը մեծ է․ առավելագույնը 5 ՄԲ։ Բաժանեք այն մի քանի ֆայլի։']);
         // a refusal of one kind does not hide the others' (each on its field)
         $this->check(['parts' => $this->csv(''), 'materials' => $this->csv('')])->assertSessionHasErrors(['parts', 'materials']);
         $this->assertSame([], Storage::disk('local')->allFiles('imports'));
+    }
+
+    public function test_a_file_php_refused_names_the_server_s_real_limit(): void
+    {
+        // upload_max_filesize below the ticket's 5 MB: the message states what the server takes, never a 5 MB it does not
+        $failed = new UploadedFile(base_path('tests/Fixtures/import/parts.csv'), 'parts.csv', 'text/csv', UPLOAD_ERR_INI_SIZE, true);
+        $mb = ImportRequest::limitMb();
+
+        $this->check(['parts' => $failed])->assertSessionHasErrors([
+            'parts' => "«Պահեստամասեր»՝ ֆայլը չհասավ սերվերին․ սերվերն ընդունում է մինչև {$mb} ՄԲ ֆայլ։ Փոքրացրեք կամ բաժանեք այն և ընտրեք կրկին։",
+        ]);
+        $this->assertLessThanOrEqual(5, $mb);
+    }
+
+    public function test_excel_s_plain_csv_with_question_marks_for_armenian_is_refused_as_not_utf8(): void
+    {
+        $header = implode(',', PartsImporter::COLUMNS);
+        $this->check(['parts' => $this->csv("{$header}\nChangan Eado,Brakes,front brake pads,Pads,?????? ?????,S1,,\n")])
+            ->assertSessionHasErrors(['parts' => '«Պահեստամասեր»՝ ֆայլը UTF-8 չէ, հայերենը չի կարդացվի։ Excel-ում պահպանեք որպես «CSV UTF-8»։']);
+    }
+
+    public function test_a_file_separated_by_semicolons_checks_and_imports(): void
+    {
+        // Excel where the decimal point is a comma (hy-AM, ru-RU) writes «;»
+        $this->seed(PartsLibrarySeeder::class);
+        $text = "\xEF\xBB\xBF".implode(';', PartsImporter::COLUMNS)."\r\nDeepal S07;Brakes;front brake pads;Front pads;Առջևի կոճղակներ;C385F280101-0901;GDB1, X;\r\n";
+
+        $this->check(['parts' => $this->csv($text)])->assertSessionHasNoErrors()->assertSessionHas('flash.report.new', 1)
+            ->assertSessionHas('flash.report.errors', []);
+    }
+
+    public function test_a_dry_run_drops_anyone_s_checked_files_older_than_a_day(): void
+    {
+        $this->seed(PartsLibrarySeeder::class);
+        $disk = Storage::disk('local');
+        $other = $this->personWith(['warehouse.parts.import']);
+        $this->actingAs($other)->check(['parts' => $this->sample('parts')]);
+        [$old] = $disk->allFiles('imports');
+        touch($disk->path($old), time() - 2 * 86400); // a closed tab's check, two days ago
+        $disk->put("imports/{$other->id}/fresh/parts.csv", 'x'); // another of today
+
+        $this->actingAs($this->me)->check(['materials' => $this->sample('materials')]);
+        $left = $disk->allFiles('imports');
+        $this->assertNotContains($old, $left);
+        $this->assertContains("imports/{$other->id}/fresh/parts.csv", $left);
+        $this->assertCount(2, $left);
     }
 
     public function test_the_header_may_carry_excel_s_byte_order_mark_and_more_columns(): void

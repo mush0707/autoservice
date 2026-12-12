@@ -647,6 +647,7 @@ const en: typeof hy = {
       drop: 'Drop the .csv file here or choose it',
       dropPhone: 'Choose the .csv file',
       sample: 'Download a sample',
+      tooBig: '«{kind}»: the file is too large, at most 5 MB. Split it into several files.',
       files: { parts: 'Parts', materials: 'Materials', accessories: 'Accessories' },
       check: 'Check the files',
       checking: 'Checking…',

@@ -14,7 +14,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { IconDownload } from '@tabler/icons-vue'
 import { PHONE, TButton, TFileDrop, TModal, TSteps, useMedia, useToasts, vPress } from '@/ui'
-import { IMPORT_KINDS, canCheck, checkData, kindOfFile, noFiles, sampleUrl, splitErrors, type ImportKind } from './importFiles'
+import { IMPORT_KINDS, canCheck, checkData, kindOfFile, noFiles, oversized, sampleUrl, splitErrors, type ImportKind } from './importFiles'
 import { useWh } from './useWh'
 import type { ImportReport } from './types'
 
@@ -47,6 +47,11 @@ for (const k of IMPORT_KINDS) watch(() => files[k], () => (errors.value = { ...e
 const visit = { preserveScroll: true, preserveState: true }
 function check() {
   if (!canCheck(files) || processing.value) return
+  const big = oversized(files)
+  if (big.length) {
+    errors.value = Object.fromEntries(big.map((k) => [k, t('wh.import.tooBig', { kind: kindLabel(k) })]))
+    return
+  }
   processing.value = true
   errors.value = {}
   router.post('/warehouse/import', checkData(files), {
@@ -125,6 +130,7 @@ const fileLabel = (file: string) => {
           </div>
           <TFileDrop
             v-model="files[k]"
+            :name="kindLabel(k)"
             :text="phone ? t('wh.import.dropPhone') : t('wh.import.drop')"
             accept=".csv,text/csv"
             :error="refused.kinds[k]"

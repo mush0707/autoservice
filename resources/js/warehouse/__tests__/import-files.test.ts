@@ -4,7 +4,7 @@
  * a refusal of the server stands under its kind; a new file on that kind takes its refusal away.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick, reactive } from 'vue'
+import { h, nextTick, reactive, ref } from 'vue'
 import { mountKit } from '@/test/helpers'
 import { resetLayers } from '@/ui/layers'
 import { canCheck, checkData, kindOfFile, noFiles, sampleUrl, splitErrors } from '../importFiles'
@@ -126,5 +126,43 @@ describe('ImportModal — the files step', () => {
     expect(calls[2]).toMatchObject({ method: 'delete', url: '/warehouse/import/tok-1' })
     await nextTick()
     expect(q('[data-kind="parts"]')).not.toBeNull()
+  })
+
+  it('refuses a file over 5 MB under its kind without sending it', async () => {
+    await openWindow()
+    const big = csv()
+    Object.defineProperty(big, 'size', { value: 5 * 1024 * 1024 + 1 })
+    await choose('parts', big)
+    checkBtn().click()
+    await nextTick()
+    expect(calls).toHaveLength(0)
+    expect(q('[data-kind="parts"] .invalid-feedback')!.textContent).toContain('առավելագույնը 5 ՄԲ')
+  })
+
+  it('names each kind\'s button for a screen reader and ties the refusal to it (B-FILE-7)', async () => {
+    await openWindow()
+    const btn = q('[data-kind="materials"] .tb-file-drop button')!
+    expect(btn.getAttribute('aria-label')).toBe('Ընտրել ֆայլ — Նյութեր')
+  })
+
+  it('shows a spent token\'s refusal above, and closing at the report drops the checked files', async () => {
+    const open = ref(true)
+    mountKit({ render: () => h(ImportModal, { open: open.value, 'onUpdate:open': (v: boolean) => (open.value = v) }) })
+    await nextTick()
+    await nextTick()
+    await choose('parts', csv())
+    checkBtn().click()
+    calls[0].opts.onSuccess!({ props: { flash: { report } } })
+    calls[0].opts.onFinish!()
+    await nextTick()
+    footerButtons().find((b) => b.textContent!.includes('Կիրառել 2 տող'))!.click()
+    calls[1].opts.onError!({ apply: 'Ստուգված ֆայլերն այլևս չկան։ Ընտրեք դրանք և ստուգեք կրկին։' })
+    calls[1].opts.onFinish!()
+    await nextTick()
+    expect(q('.modal-body .alert-danger')!.textContent).toContain('Ստուգված ֆայլերն այլևս չկան')
+
+    open.value = false
+    await nextTick()
+    expect(calls.at(-1)).toMatchObject({ method: 'delete', url: '/warehouse/import/tok-1' })
   })
 })

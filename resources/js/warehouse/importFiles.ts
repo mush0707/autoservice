@@ -1,7 +1,7 @@
 /**
  * The CSV import's first step, «Ֆայլեր» (C7, B-IMPORT-2, -5, -9 — AS-017): the three kinds, one `.csv` each, at least
  * one to go on; each refusal of the server shown on its kind (G-UX-05), the others above the steps' content; a sample
- * per kind. Pure, so Vitest holds it (`__tests__/importFiles.test.ts`).
+ * per kind. Pure, so Vitest holds it (`__tests__/import-files.test.ts`).
  */
 export const IMPORT_KINDS = ['parts', 'materials', 'accessories'] as const
 export type ImportKind = (typeof IMPORT_KINDS)[number]
@@ -18,6 +18,10 @@ export function checkData(files: ImportFiles): Record<string, File | boolean> {
   for (const k of IMPORT_KINDS) if (files[k]) data[k] = files[k]
   return data
 }
+
+/** 5 MB a file (B-IMPORT-2): the window refuses a larger one under its kind before sending it (the server checks again). */
+export const MAX_FILE_BYTES = 5 * 1024 * 1024
+export const oversized = (files: ImportFiles): ImportKind[] => IMPORT_KINDS.filter((k) => (files[k]?.size ?? 0) > MAX_FILE_BYTES)
 
 /** «Ներբեռնել նմուշ» (B-IMPORT-9). */
 export const sampleUrl = (kind: ImportKind): string => `/warehouse/import/sample/${kind}`

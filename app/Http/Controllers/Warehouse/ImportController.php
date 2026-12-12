@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Scenario C7 from the page (B-IMPORT-*, AS-017): the person's files. The dry run keeps the uploaded files in the
  * private disk under a token of the person (`imports/<user>/<token>/`) and answers the importer's report with it; the
  * apply runs the same files by that token, then deletes them (B-IMPORT-5); leaving the window without applying deletes
- * them too, and a new dry run clears the person's earlier ones. The server's folder stays the command's
+ * them too, and a new dry run clears the person's earlier ones and anyone's older than a day. The server's folder stays the command's
  * (`as:import-parts`); the window no longer offers it (B-IMPORT-2).
  */
 final class ImportController
@@ -36,6 +36,7 @@ final class ImportController
             }
         } else {
             $disk->deleteDirectory($this->dir($request));
+            $this->prune();
             $token = (string) Str::uuid();
             $dir = $this->dir($request, $token);
             foreach ($request->uploads() as $kind => $file) {
@@ -46,6 +47,10 @@ final class ImportController
 
         try {
             $report = $importer->runFiles($disk->path($dir), $files, $apply);
+        } catch (\Throwable $e) {
+            $disk->deleteDirectory($dir); // a dry run that failed returns no token: its files would stay for nobody
+
+            throw $e;
         } finally {
             if ($apply) {
                 $disk->deleteDirectory($dir);
@@ -78,6 +83,20 @@ final class ImportController
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="'.$type.'-sample.csv"',
         ]);
+    }
+
+    /** Checked files nobody applied or left through the window (a closed tab): gone after a day, at anyone's next dry run. */
+    private function prune(): void
+    {
+        $disk = Storage::disk(self::DISK);
+        foreach ($disk->directories('imports') as $person) {
+            foreach ($disk->directories($person) as $dir) {
+                $files = $disk->files($dir);
+                if ($files === [] || $disk->lastModified($files[0]) < now()->subDay()->getTimestamp()) {
+                    $disk->deleteDirectory($dir);
+                }
+            }
+        }
     }
 
     /** The person's imports, or one of them: never another person's token. */

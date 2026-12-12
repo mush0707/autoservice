@@ -100,7 +100,8 @@ final class PartsImporter
     private function file(string $path, string $file, ?string $section): void
     {
         $handle = fopen($path, 'r');
-        $header = self::header(fgetcsv($handle, escape: ''));
+        $separator = self::separator($path);
+        $header = self::header(fgetcsv($handle, separator: $separator, escape: ''));
         $missing = array_diff(self::COLUMNS, $header ?: []);
         $this->report['files'][$file] = 0;
         if ($missing !== []) {
@@ -110,7 +111,7 @@ final class PartsImporter
             return;
         }
         $line = 1;
-        while (($values = fgetcsv($handle, escape: '')) !== false) {
+        while (($values = fgetcsv($handle, separator: $separator, escape: '')) !== false) {
             $line++;
             if ($values === [null]) {
                 continue;
@@ -131,6 +132,19 @@ final class PartsImporter
             }
         }
         fclose($handle);
+    }
+
+    /**
+     * The file's field separator: «;» when its first line has semicolons and no comma (Excel writes so where the decimal
+     * point is a comma — Armenian, Russian; AS-017), else «,».
+     */
+    public static function separator(string $path): string
+    {
+        $handle = fopen($path, 'r');
+        $first = (string) fgets($handle);
+        fclose($handle);
+
+        return str_contains($first, ';') && ! str_contains($first, ',') ? ';' : ',';
     }
 
     /**

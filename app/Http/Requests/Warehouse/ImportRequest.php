@@ -47,11 +47,20 @@ final class ImportRequest extends WarehouseRequest
             ...parent::messages(),
             'required_without_all' => $w('import_one_file'),
             'file' => $w('import_type'), 'extensions' => $w('import_type'),
-            'uploaded' => $w('import_uploaded'),
-            // a file's size: by its field, as a size rule's message is looked up by field first
-            ...collect(self::KINDS)->mapWithKeys(fn ($file, $kind) => ["{$kind}.max" => $w('import_big')])->all(),
+            // a file's size: by its field, as a size rule's message is looked up by field first; the limit in MB
+            ...collect(self::KINDS)->mapWithKeys(fn ($file, $kind) => [
+                "{$kind}.max" => __('app.warehouse.import_big', ['mb' => self::FILE_KB / 1024]),
+                // PHP refused the file before Laravel saw it: the server's real limit, never a promise it does not keep
+                "{$kind}.uploaded" => __('app.warehouse.import_uploaded', ['mb' => self::limitMb()]),
+            ])->all(),
             'uuid' => $w('import_gone'), 'prohibited' => $w('import_gone'),
         ];
+    }
+
+    /** The largest file the server takes, in MB: the ticket's 5 MB or PHP's `upload_max_filesize` when it is lower. */
+    public static function limitMb(): float
+    {
+        return round(min(self::FILE_KB * 1024, UploadedFile::getMaxFilesize()) / 1024 / 1024, 1);
     }
 
     public function attributes(): array
@@ -81,13 +90,15 @@ final class ImportRequest extends WarehouseRequest
         if (trim((string) preg_replace('/^\xEF\xBB\xBF/', '', $text)) === '') {
             return ['import_empty', []];
         }
-        if (! mb_check_encoding($text, 'UTF-8')) {
+        // not UTF-8 — or Excel's plain «CSV», which has no code page for Armenian and writes «?» for every letter
+        if (! mb_check_encoding($text, 'UTF-8') || (str_contains($text, '???') && ! preg_match('/\p{Armenian}/u', $text))) {
             return ['import_utf8', []];
         }
+        $separator = PartsImporter::separator($file->getRealPath());
         $handle = fopen($file->getRealPath(), 'r');
-        $header = PartsImporter::header(fgetcsv($handle, escape: ''));
+        $header = PartsImporter::header(fgetcsv($handle, separator: $separator, escape: ''));
         $hasRow = false;
-        while (($values = fgetcsv($handle, escape: '')) !== false) {
+        while (($values = fgetcsv($handle, separator: $separator, escape: '')) !== false) {
             if ($values !== [null]) {
                 $hasRow = true;
                 break;

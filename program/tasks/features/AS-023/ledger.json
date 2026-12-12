@@ -1,7 +1,7 @@
 {
   "id": "AS-023", "title": "The «Ելք» screens, handing over, the missing ordered", "kind": "ticket", "zb": "D-AS-41", "repo": "autoservice", "type": "features",
   "versions": [{"id": null, "scope": null, "status": "done"}], "version": "backlog", "status": "done",
-  "state_note": "done on as-023 (3370c2b, cbeeb22, 07f3f5f + report); the dry-run merge onto main 011ba4e clean; waits for the planner to land",
+  "state_note": "landed on main 0450fa6; no migration; built; worktree, branch and folder removed",
   "apps": ["app"], "screens": ["warehouse", "service", "orders", "clients"], "complexity": 4,
   "report": "tasks/features/AS-023/report.md", "source": null, "needs": ["AS-022"],
   "decisions": ["D-AS-20", "D-AS-23", "D-AS-24", "D-AS-25", "D-AS-30", "D-AS-32", "D-AS-36", "D-AS-37", "D-AS-39", "D-AS-41"],

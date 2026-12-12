@@ -1239,6 +1239,25 @@ export default {
     },
     nav: { badge: "Չպատասխանված հարցումներ՝ {n}" },
   },
+  // The header's demo button (AS-026, D-AS-53, B-DEMO-6)
+  demo: {
+    button: 'Հեռացնել փորձնական տվյալները',
+    title: 'Հեռացնե՞լ փորձնական տվյալները',
+    text: 'Համակարգից ընդմիշտ կհեռացվեն փորձնական՝',
+    kept: 'Կմնան հաշիվները, պահեստի տեղերը, պահեստամասերի, մեքենաների և ծառայությունների գրադարանները։ Գործողությունը հետ չի բերվում։',
+    confirm: 'Հեռացնել',
+    count: {
+      suppliers: '{n} մատակարար',
+      orders: '{n} պատվեր',
+      invoices: '{n} ինվոյս',
+      clients: '{n} հաճախորդ',
+      cars: '{n} մեքենա',
+      work_orders: '{n} տեխսպասարկում',
+      sales: '{n} վաճառք',
+      sale_returns: '{n} վերադարձ',
+      write_offs: '{n} դուրսգրում',
+    },
+  },
   // the public site's texts (AS-024): its own bundle reads them from site-hy.ts, Russian from ru.ts
   site,
 }

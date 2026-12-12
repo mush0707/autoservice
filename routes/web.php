@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Clients;
+use App\Http\Controllers\DemoDataController;
 use App\Http\Controllers\Orders;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\Service;
@@ -43,6 +44,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     // The management's home moved from `/` to `/admin` when the public site took `/` (AS-024); the login lands here.
     Route::get('admin', [PageController::class, 'home'])->middleware('permission:home.view')->name('home');
     Route::get('ui', [PageController::class, 'kit'])->middleware('permission:ui.view')->name('ui');
+    // The demo data's removal (AS-026, D-AS-53): the header's button, only to its key's holder (B-DEMO-6).
+    Route::delete('demo-data', [DemoDataController::class, 'destroy'])->middleware('permission:system.demo.purge')->name('demo-data.destroy');
 
     // Պատվերներ (AS-008, program/analysis/orders/scenarios.md O1–O11 and its routes table): the list, an order, an invoice,
     // the general «Մնացած»; actions answer back to the page with `flash` (the invoice's preview too — no JSON API).

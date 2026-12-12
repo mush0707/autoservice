@@ -67,3 +67,35 @@ func TestAdvance(t *testing.T) {
 		t.Fatalf("drop %q of the version now running", drop)
 	}
 }
+
+// B-DEMO-8: the demo is loaded once — planned at the first start's seed, due until it is in, never again after.
+func TestDemoOnce(t *testing.T) {
+	p := filepath.Join(t.TempDir(), StateFile)
+	s, _, _ := Load(p)
+	if s.DemoDue() {
+		t.Fatal("a fresh state loads the demo before its seed")
+	}
+	s.PlanDemo()
+	s.Seeded = true
+	if err := Save(p, s); err != nil {
+		t.Fatal(err)
+	}
+	// a window closed before the demo was in: the next start still loads it
+	s, _, _ = Load(p)
+	if !s.DemoDue() {
+		t.Fatal("the planned demo is not due after a restart")
+	}
+	s.DemoLoaded()
+	Save(p, s)
+	s, _, _ = Load(p)
+	if s.DemoDue() || s.Demo != DemoDone {
+		t.Fatalf("the loaded demo is due again: %+v", s)
+	}
+	// an install seeded before the demo existed (no «demo» in its file) never gets it
+	old := filepath.Join(t.TempDir(), StateFile)
+	os.WriteFile(old, []byte(`{"install_id":"x","seeded":true}`), 0o600)
+	s, _, _ = Load(old)
+	if s.DemoDue() {
+		t.Fatal("an install seeded before the demo loads it")
+	}
+}

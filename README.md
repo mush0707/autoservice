@@ -76,7 +76,10 @@ config/permissions.php       every permission key a route names
 routes/web.php               every page; the login is the only route without a permission
 config/warehouse.php         the import's folder (WAREHOUSE_IMPORT_DIR)
 database/seeders/            DatabaseSeeder → WarehouseSeeder, PartsLibrarySeeder, OrderScenarioSeeder, ServiceLibrarySeeder
-                             (idempotent); OrdersDemoSeeder, ServiceDemoSeeder — the sample data, dev only, by --class
+                             (idempotent); DemoSeeder → OrdersDemoSeeder, ServiceDemoSeeder — the demo data, every row
+                             recorded in `demo_rows` (the launcher's first start, or by --class on a dev database; AS-026)
+app/Services/DemoDataService.php  the demo's registry, its counts and its purge (D-AS-53, B-DEMO-1…8); DemoDataController
+                             is the header's «Հեռացնել փորձնական տվյալները» (`DELETE /demo-data`, `system.demo.purge`)
 tests/Unit/Warehouse/        the warehouse's rules; tests/Feature/Warehouse/ its routes; tests/Fixtures/import a small CSV set
 tests/Unit/Orders/           the orders' rules; tests/Feature/Orders/ their routes, pages, refusals and the warehouse's no-place stock
 tests/Feature/Clients/, Service/  the clients' and the service's routes, props and refusals; tests/Clients/Builds their records
@@ -287,3 +290,5 @@ by hand is removed by the next one), `autoservice.env` (the `APP_KEY` and the da
 run, kept), `launcher.json` (`trennity_url` — https only —, the install's `token`, an optional `repository` for a test install), `launcher-state.json`, `version.txt`, `launcher.log`.
 The seeded account is the one above, its password `password`: the app has no page to change it yet (BACKLOG B-034) —
 change it before the zip reaches a client.
+The first start also loads the demo data once (`DemoSeeder`, B-DEMO-8; `launcher-state.json`'s `demo`); the admin removes it
+with the header's «Հեռացնել փորձնական տվյալները», and no later start brings it back.

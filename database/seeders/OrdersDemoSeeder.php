@@ -11,10 +11,12 @@ use App\Models\User;
 use App\Orders\Invoice\InvoiceService;
 use App\Orders\OrderService;
 use App\Orders\SupplierService;
+use App\Services\DemoDataService;
 use App\Warehouse\Library\PartService;
 use App\Warehouse\Text;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use RuntimeException;
@@ -23,8 +25,9 @@ use RuntimeException;
  * The development database's sample orders (AS-008) — the design's sample data (D-AS-14): three suppliers (one archived),
  * orders in every status, the order the owner's DPL sample names left active for it (AS-009's acceptance path enters the
  * file), three generated invoices at «pickup», «at customs» and «received» (one damaged). Made through the services, so the history, the numbers and the
- * stock are real. Never run by `db:seed`: `php artisan db:seed --class=OrdersDemoSeeder` on the dev database only; it does
- * nothing when the sample supplier is already there.
+ * stock are real. Never run by `db:seed`: `php artisan db:seed --class=OrdersDemoSeeder` on the dev database, or DemoSeeder
+ * (the launcher's first start, D-AS-53); it does nothing when the sample supplier is already there. Every row it writes is
+ * recorded in `demo_rows` (AS-026); the parts it adds to the library stay there (the library is never demo, B-DEMO-2).
  */
 class OrdersDemoSeeder extends Seeder
 {
@@ -39,16 +42,25 @@ class OrdersDemoSeeder extends Seeder
         'C236F280705-0200' => ['SMART KEY ASSY', 'Խելացի բանալի (S07)'],
     ];
 
-    public function run(OrderService $orders, InvoiceService $invoices, SupplierService $suppliers): void
+    /** `$launcher`: called by DemoSeeder (the launcher's first start, D-AS-53) — the one way the demo enters a production database. */
+    public function run(OrderService $orders, InvoiceService $invoices, SupplierService $suppliers, DemoDataService $demo, bool $launcher = false): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('The orders\' demo is for the development database only.');
+        if (app()->isProduction() && ! $launcher) {
+            throw new RuntimeException('The orders\' demo enters a production database only through DemoSeeder.');
         }
-        if (Supplier::query()->where('name', self::SUPPLIER)->exists()) {
+        // already there: by the registry (a name the owner may rename), or by its name on a database loaded before it
+        if (DB::table('demo_rows')->where('table_name', 'suppliers')->exists() || Supplier::query()->where('name', self::SUPPLIER)->exists()) {
             $this->command?->info('The orders\' demo is already there.');
 
             return;
         }
+        // all or nothing, every row recorded for the admin's removal (B-DEMO-1)
+        $demo->record(fn () => $this->make($orders, $invoices, $suppliers));
+        $this->command?->info('The orders\' demo: '.Invoice::query()->count().' invoices, suppliers «'.self::SUPPLIER.'» and two more.');
+    }
+
+    private function make(OrderService $orders, InvoiceService $invoices, SupplierService $suppliers): void
+    {
         (new OrderScenarioSeeder)->run();
         $by = User::query()->where('email', DatabaseSeeder::ADMIN_EMAIL)->first() ?? User::query()->orderBy('id')->firstOrFail();
 
@@ -103,8 +115,6 @@ class OrdersDemoSeeder extends Seeder
             ['C999X000000-0000', 'UNKNOWN PART', 1, 1, 1, '261205CQ00012ED'],
         ]), 'CI 261206CQ00450-SEA.xlsx'), '261206CQ00450', $by);
         $invoices->customs($atCustoms, $by);
-
-        $this->command?->info('The orders\' demo: '.Invoice::query()->count().' invoices, suppliers «'.self::SUPPLIER.'» and two more.');
     }
 
     /**

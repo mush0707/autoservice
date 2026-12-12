@@ -3,11 +3,13 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\DemoDataService;
 use App\Warehouse\Exit\RequestService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
-/** What every page receives: the signed-in person (name, roles, permission keys — scenarios.md 0.1), the locale, the flash note. */
+/** What every page receives: the signed-in person (name, roles, permission keys — scenarios.md 0.1), the locale, the flash note,
+ *  the warehouse's waiting requests, the demo's counts. */
 class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
@@ -33,6 +35,9 @@ class HandleInertiaRequests extends Middleware
             'flash' => fn () => $request->hasSession() ? $request->session()->get('flash') : null,
             // The warehouse's nav badge (D-AS-37 Q4, B-EXIT-2): the requests waiting for «Ելք» — only to those who answer them.
             'exitRequests' => fn () => $request->user()?->hasPermission('warehouse.exit') ? RequestService::openCount() : null,
+            // The header's «Հեռացնել փորձնական տվյալները» (AS-026, B-DEMO-6): the demo's counts per kind — only to the one who may
+            // remove it, and null once nothing is left (the button is then gone).
+            'demoRows' => fn () => $request->user()?->hasPermission('system.demo.purge') ? (DemoDataService::counts() ?: null) : null,
         ];
     }
 

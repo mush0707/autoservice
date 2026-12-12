@@ -98,3 +98,11 @@ func TestTail(t *testing.T) {
 		t.Fatalf("last = %q", l)
 	}
 }
+
+func TestDemoArgs(t *testing.T) {
+	// B-DEMO-8: the demo enters a production database only through DemoSeeder, forced past artisan's production prompt
+	want := []string{"exec", "-T", "app", "php", "artisan", "db:seed", "--class=DemoSeeder", "--force"}
+	if !slices.Equal(DemoArgs(), want) {
+		t.Fatalf("DemoArgs = %v", DemoArgs())
+	}
+}

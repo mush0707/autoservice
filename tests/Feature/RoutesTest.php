@@ -43,8 +43,8 @@ final class RoutesTest extends TestCase
         // + the clients' 9, the service's 11 and the library's 5, the shell's two sections now among them (AS-020)
         // + «Ելք»'s 5, «Հանձնել», the missing ordered and the general «Մնացած»'s «attach» (AS-021)
         // + S2's new work order page (AS-022)
-        // (the management's home moved from `/` to `/admin`, AS-024 — the same count)
-        $this->assertSame(98, $checked);
+        // (the management's home moved from `/` to `/admin`, AS-024 — the same count) + the demo data's removal (AS-026)
+        $this->assertSame(99, $checked);
     }
 
     public function test_the_public_site_is_open_to_anyone_and_names_no_permission(): void

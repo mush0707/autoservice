@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** The tables are db.md: § 1 without personal_access_tokens (the login is by session, D-PX-973), §§ 2–4 without the documents (D-PX-968); the orders' and the clients / service's db.md. */
+/** The tables are db.md: § 1 without personal_access_tokens (the login is by session, D-PX-973), §§ 2–4 without the documents (D-PX-968); the orders' and the clients / service's db.md; the demo's registry `demo_rows` (AS-026, D-AS-53). */
 final class SchemaTest extends TestCase
 {
     use RefreshDatabase;
@@ -24,7 +24,7 @@ final class SchemaTest extends TestCase
 
         $this->assertSame([
             'car_owner_changes', 'cars', 'client_phones', 'clients',
-            'damaged_items', 'invoice_lines', 'invoices', 'migrations', 'order_files', 'order_lines', 'order_scenarios', 'order_status_changes', 'orders',
+            'damaged_items', 'demo_rows', 'invoice_lines', 'invoices', 'migrations', 'order_files', 'order_lines', 'order_scenarios', 'order_status_changes', 'orders',
             'part_code_changes', 'part_codes', 'part_kinds', 'part_price_changes', 'part_sections', 'part_vehicle_model', 'parts', 'permissions', 'place_descriptions',
             'role_permission', 'roles', 'sale_lines', 'sale_return_lines', 'sale_returns', 'sales', 'service_groups', 'services', 'stock',
             'stock_reservations', 'suppliers', 'user_role', 'users', 'vehicle_makes', 'vehicle_models',
@@ -35,6 +35,7 @@ final class SchemaTest extends TestCase
 
     public function test_the_columns(): void
     {
+        $this->assertSame(['id', 'table_name', 'row_id', 'created_at'], $this->columns('demo_rows'));
         $this->assertSame(['id', 'name', 'email', 'password', 'is_active', 'last_login_at', 'created_at', 'updated_at'], $this->columns('users'));
         $this->assertSame(['id', 'key', 'name_hy', 'created_at', 'updated_at'], $this->columns('roles'));
         $this->assertSame(['id', 'key', 'name_hy', 'created_at', 'updated_at'], $this->columns('permissions'));

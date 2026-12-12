@@ -8,13 +8,15 @@
  *  Layout (AS-012): below 992 px the top bar is a three-column grid — the toggler on the start gutter, the brand centred
  *  on the screen, the account on the end gutter (B-LAYOUT-1, -10); its three controls share one height (B-LAYOUT-7); the
  *  menu's items keep their icons at every width (B-LAYOUT-8) and stand on the gutter with their tint outside it
- *  (B-LAYOUT-2); the sidebar's brand and items share one line on a desktop. */
+ *  (B-LAYOUT-2); the sidebar's brand and items share one line on a desktop.
+ *  The demo's removal (AS-026, B-DEMO-6) stands before the account in both top bars, only while there is a demo. */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Link, usePage } from '@inertiajs/vue3'
 import { IconMenu2, IconX } from '@tabler/icons-vue'
 import { NAV, isActive, navBadge } from './nav'
 import AccountMenu from './AccountMenu.vue'
+import DemoButton from './DemoButton.vue'
 import { vPress } from '@/ui/press'
 import { pressNavigate } from '@/ui/navigate'
 import { useOutside } from '@/ui/useOutside'
@@ -74,7 +76,8 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
             <span class="tb-brand-name">{{ t('brand.name') }}</span>
           </Link>
         </div>
-        <div class="navbar-nav flex-row d-lg-none tb-topbar-end">
+        <div class="navbar-nav flex-row gap-2 d-lg-none tb-topbar-end">
+          <DemoButton compact />
           <AccountMenu compact />
         </div>
         <div id="sidebar-menu" class="collapse navbar-collapse" :class="{ show: menuOpen }">
@@ -95,7 +98,8 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
     </aside>
     <header class="navbar navbar-expand-md d-none d-lg-flex d-print-none">
       <div class="container-xl">
-        <div class="navbar-nav flex-row order-md-last ms-auto">
+        <div class="navbar-nav flex-row align-items-center gap-2 order-md-last ms-auto">
+          <DemoButton />
           <AccountMenu />
         </div>
       </div>

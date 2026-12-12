@@ -1,6 +1,6 @@
 // Package state keeps the launcher's two files beside the .exe (AS-025): launcher.json — what the owner configures
 // (trennity's address and the install's token) — and launcher-state.json — what the launcher remembers (the install's
-// id, the running version, the previous one for a rollback, whether the start data was seeded, the last error).
+// id, the running version, the previous one for a rollback, whether the start data was seeded, the demo's load, the last error).
 package state
 
 import (
@@ -40,6 +40,10 @@ type State struct {
 	// Previous is the version before Current: its image is kept for a rollback; the one before it is removed.
 	Previous version.Version `json:"previous"`
 	Seeded   bool            `json:"seeded"`
+	// Demo is the demo data's load (D-AS-53, B-DEMO-8): "" — never planned (an install seeded before it, or a database
+	// that already held accounts); DemoPending — from the first start's seed until the demo is in; DemoDone — loaded,
+	// never again, also after the admin removed it.
+	Demo string `json:"demo,omitempty"`
 	// UpdatingFrom is set while «Թարմացնել» runs: a window closed in the middle leaves it, and the next start puts the
 	// files back to it (B-LAUNCH-9).
 	UpdatingFrom version.Version `json:"updating_from"`
@@ -47,6 +51,21 @@ type State struct {
 	RestartPending bool   `json:"restart_pending"`
 	LastError      string `json:"last_error,omitempty"`
 }
+
+// The states of State.Demo.
+const (
+	DemoPending = "pending"
+	DemoDone    = "done"
+)
+
+// PlanDemo marks the demo for loading: called right before the first start's seed, on a database with no account.
+func (s *State) PlanDemo() { s.Demo = DemoPending }
+
+// DemoDue says whether this start loads the demo (B-DEMO-8): only while it is planned and not yet in.
+func (s State) DemoDue() bool { return s.Demo == DemoPending }
+
+// DemoLoaded records the demo as in: no later start loads it again.
+func (s *State) DemoLoaded() { s.Demo = DemoDone }
 
 // LoadConfig reads launcher.json; a missing file is an empty config (trennity off).
 func LoadConfig(path string) (Config, error) {

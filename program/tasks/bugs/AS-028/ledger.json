@@ -1,0 +1,9 @@
+{
+  "id": "AS-028", "title": "The launcher's download resumes and retries", "kind": "ticket", "zb": "D-AS-49", "repo": "autoservice", "type": "bugs",
+  "versions": [{"id": null, "scope": null, "status": "todo"}], "version": "backlog", "status": "todo",
+  "state_note": "written by the planner on the owner's screenshot (the download failed at 90%); its chat started", "apps": ["launcher"], "screens": [], "complexity": 2,
+  "report": null, "source": null, "needs": ["AS-027"], "decisions": ["D-AS-49", "D-AS-54"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["a dropped download continues instead of failing"]},
+  "engineering": {"done": [], "planned": ["Range resume", "stall timeout", "5 retries", "tests"]},
+  "updated_at": "2026-12-12 11:00 +04:00"
+}

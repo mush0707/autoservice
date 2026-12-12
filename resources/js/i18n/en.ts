@@ -1239,5 +1239,24 @@ const en: typeof hy = {
     },
     nav: { badge: "Unanswered requests: {n}" },
   },
+  // The header's demo button (AS-026, D-AS-53, B-DEMO-6)
+  demo: {
+    button: 'Remove the demo data',
+    title: 'Remove the demo data?',
+    text: 'These demo records will be removed for good:',
+    kept: 'The accounts, the warehouse places and the parts, cars and services libraries stay. This cannot be undone.',
+    confirm: 'Remove',
+    count: {
+      suppliers: '{n} supplier | {n} suppliers',
+      orders: '{n} order | {n} orders',
+      invoices: '{n} invoice | {n} invoices',
+      clients: '{n} client | {n} clients',
+      cars: '{n} car | {n} cars',
+      work_orders: '{n} work order | {n} work orders',
+      sales: '{n} sale | {n} sales',
+      sale_returns: '{n} return | {n} returns',
+      write_offs: '{n} write-off | {n} write-offs',
+    },
+  },
 }
 export default en

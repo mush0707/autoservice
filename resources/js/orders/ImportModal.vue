@@ -128,7 +128,7 @@ function confirm() {
 </script>
 
 <template>
-  <TModal v-model:open="open" :title="t('orders.imp.title')" size="lg" :dirty="dirty" :close-on-outside="false" :persistent="saving">
+  <TModal v-model:open="open" :title="t('orders.imp.title')" size="xl" :dirty="dirty" :close-on-outside="false" :persistent="saving">
     <div class="d-flex flex-column gap-3">
       <TSteps :steps="steps" :label="t('orders.imp.title')" />
 
@@ -187,21 +187,21 @@ function confirm() {
             <table class="table table-vcenter card-table m-0">
               <thead>
                 <tr>
-                  <th style="width: 20%">{{ t('orders.imp.colCode') }}</th>
-                  <th style="width: 30%">{{ t('orders.show.part') }}</th>
-                  <th class="text-end" style="width: 9%">{{ t('orders.imp.colInFile') }}</th>
-                  <th class="text-end" style="width: 9%">{{ t('orders.show.ordered') }}</th>
-                  <th class="text-end" style="width: 9%">{{ t('orders.imp.colDiff') }}</th>
-                  <th class="text-end" style="width: 10%">{{ t('orders.show.unitPrice') }}</th>
-                  <th class="text-end" style="width: 13%">{{ t('orders.show.amount') }}</th>
+                  <th class="text-nowrap">{{ t('orders.imp.colCode') }}</th>
+                  <th class="text-nowrap">{{ t('orders.show.part') }}</th>
+                  <th class="text-end text-nowrap">{{ t('orders.imp.colInFile') }}</th>
+                  <th class="text-end text-nowrap">{{ t('orders.show.ordered') }}</th>
+                  <th class="text-end text-nowrap">{{ t('orders.imp.colDiff') }}</th>
+                  <th class="text-end text-nowrap">{{ t('orders.show.unitPrice') }}</th>
+                  <th class="text-end text-nowrap">{{ t('orders.show.amount') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="r in g.rows" :key="r.key" :class="{ 'tb-row-ignored': r.reason }" :aria-disabled="r.reason ? true : undefined">
                   <td><span class="font-monospace small text-nowrap">{{ r.code }}</span><div v-if="r.old" class="text-secondary small">{{ t('orders.imp.oldCode') }}</div></td>
                   <td>
-                    <div class="lh-sm">{{ r.desc }}</div>
-                    <div v-if="r.reason" class="small d-flex gap-1 align-items-center"><IconBan :size="14" aria-hidden="true" />{{ r.reason }}</div>
+                    <div class="lh-sm tb-cell-text">{{ r.desc }}</div>
+                    <div v-if="r.reason" class="small d-flex gap-1 align-items-center tb-cell-text"><IconBan :size="14" aria-hidden="true" />{{ r.reason }}</div>
                   </td>
                   <td class="text-end tb-num">{{ r.qty }}</td>
                   <td class="text-end tb-num">{{ r.ord }}</td>

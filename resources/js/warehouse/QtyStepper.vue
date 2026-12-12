@@ -3,7 +3,8 @@
  *  large number is typed), the field between them, the unit beside it all the time; the error under it (B-STOCK-13).
  *  A unit counted whole («հատ», «հավաքածու» — D-AS-16) takes digits only (B-STOCK-25, B-FIELD-8): the numeric keyboard,
  *  no point typed or pasted (the refusal said under the field until it is left); a fraction that is there anyway (the
- *  part changed under it) is said under the field as an error. */
+ *  part changed under it) is said under the field as an error.
+ *  One row at every width — − · number · unit · + — never wrapped (B-STOCK-26, D-AS-35). */
 import { computed, ref, useId, watch } from 'vue'
 import { IconMinus, IconPlus } from '@tabler/icons-vue'
 import { vDigits, vPress } from '@/ui'
@@ -27,7 +28,7 @@ const shown = computed(() => props.error || (fitsUnit(model.value, props.unit) ?
 <template>
   <div>
     <label class="form-label" :class="{ 'visually-hidden': hideLabel }" :for="uid">{{ label }}</label>
-    <div class="input-group tb-stepper" style="width: auto; max-width: 300px" :class="{ 'is-invalid': shown }">
+    <div class="input-group tb-stepper flex-nowrap" :class="{ 'is-invalid': shown }">
       <button v-press type="button" class="btn btn-icon" :disabled="disabled" :aria-label="t('wh.putWin.less')" :title="t('wh.putWin.less')" @click="model = step(model, -1, props.min)">
         <IconMinus :size="18" />
       </button>
@@ -45,10 +46,11 @@ const shown = computed(() => props.error || (fitsUnit(model.value, props.unit) ?
         :aria-invalid="!!shown || undefined"
         :aria-describedby="shown ? `${uid}-err` : note || hint ? `${uid}-hint` : undefined"
       />
+      <!-- B-STOCK-9, -26: the unit right after the number, inside the one row (D-AS-35) -->
+      <span class="input-group-text">{{ unitText(unit) }}</span>
       <button v-press type="button" class="btn btn-icon" :disabled="disabled" :aria-label="t('wh.putWin.more')" :title="t('wh.putWin.more')" @click="model = step(model, 1, props.min)">
         <IconPlus :size="18" />
       </button>
-      <span class="input-group-text">{{ unitText(unit) }}</span>
     </div>
     <!-- B-FIELD-8: always rendered, so a screen reader hears the refusal when its text comes -->
     <div class="visually-hidden" role="status" aria-live="polite">{{ note }}</div>

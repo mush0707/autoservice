@@ -66,7 +66,7 @@ const title = computed(() => (mode.value === 'list' ? t('orders.sup.title') : ed
 </script>
 
 <template>
-  <TModal v-model:open="open" :title="title" size="lg" :dirty="dirty" :close-on-outside="mode === 'list'" :persistent="form.processing">
+  <TModal v-model:open="open" :title="title" size="xl" :dirty="dirty" :close-on-outside="mode === 'list'" :persistent="form.processing">
     <Transition name="tb-swap" mode="out-in">
       <div v-if="mode === 'list'" key="list" class="d-flex flex-column gap-3">
         <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -77,18 +77,18 @@ const title = computed(() => (mode.value === 'list' ? t('orders.sup.title') : ed
           <table class="table table-vcenter card-table m-0">
             <thead>
               <tr>
-                <th style="width: 30%">{{ t('orders.sup.name') }}</th>
-                <th style="width: 12%">{{ t('orders.sup.country') }}</th>
-                <th style="width: 26%">{{ t('orders.sup.phone') }} · {{ t('orders.sup.email') }}</th>
-                <th style="width: 12%">{{ t('orders.sup.state') }}</th>
-                <th class="text-end" style="width: 20%"><span class="visually-hidden">{{ t('ui.actions') }}</span></th>
+                <th class="text-nowrap">{{ t('orders.sup.name') }}</th>
+                <th class="text-nowrap">{{ t('orders.sup.country') }}</th>
+                <th class="text-nowrap">{{ t('orders.sup.phone') }} · {{ t('orders.sup.email') }}</th>
+                <th class="text-nowrap">{{ t('orders.sup.state') }}</th>
+                <th class="text-end"><span class="visually-hidden">{{ t('ui.actions') }}</span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="s in suppliers" :key="s.id" :class="{ 'tb-row-archived': !s.is_active }">
-                <td><div class="fw-medium">{{ s.name }}</div><div v-if="s.note" class="text-secondary small">{{ s.note }}</div></td>
+                <td><div class="fw-medium tb-cell-text">{{ s.name }}</div><div v-if="s.note" class="text-secondary small tb-cell-text">{{ s.note }}</div></td>
                 <td>{{ s.country || '—' }}</td>
-                <td><div class="tb-num">{{ s.phone || '—' }}</div><div class="text-secondary small">{{ s.email }}</div></td>
+                <td><div class="tb-num">{{ s.phone || '—' }}</div><div class="text-secondary small text-nowrap">{{ s.email }}</div></td>
                 <td><TBadge :tone="s.is_active ? 'green' : 'gray'">{{ s.is_active ? t('orders.sup.active') : t('orders.sup.archived') }}</TBadge></td>
                 <td class="text-end">
                   <div class="btn-list justify-content-end flex-nowrap">

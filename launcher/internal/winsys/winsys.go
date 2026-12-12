@@ -5,12 +5,7 @@ package winsys
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"io"
-	"net/http"
-	"os"
 	"os/exec"
 	"regexp"
 	"strconv"
@@ -122,67 +117,6 @@ func ParseSignatureOutput(out string) (status, subject string) {
 		subject = strings.TrimSpace(lines[1])
 	}
 	return status, subject
-}
-
-// Download fetches url into path over HTTPS only, saying the progress every tenth, and returns the file's SHA-256
-// (for the log). A broken download leaves no file.
-func Download(ctx context.Context, url, path string, progress func(done, total int64)) (string, error) {
-	if !strings.HasPrefix(url, "https://") {
-		return "", fmt.Errorf("refusing a download over plain HTTP: %s", url)
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return "", err
-	}
-	client := &http.Client{Timeout: 60 * time.Minute, CheckRedirect: func(r *http.Request, via []*http.Request) error {
-		if r.URL.Scheme != "https" {
-			return fmt.Errorf("redirected to plain HTTP: %s", r.URL)
-		}
-		if len(via) > 10 {
-			return fmt.Errorf("too many redirects")
-		}
-		return nil
-	}}
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("GET %s: HTTP %d", url, resp.StatusCode)
-	}
-	f, err := os.Create(path)
-	if err != nil {
-		return "", err
-	}
-	h := sha256.New()
-	pw := &progressWriter{total: resp.ContentLength, report: progress}
-	_, err = io.Copy(io.MultiWriter(f, h, pw), resp.Body)
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		os.Remove(path)
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
-}
-
-type progressWriter struct {
-	done, total int64
-	lastTenth   int64
-	report      func(done, total int64)
-}
-
-func (p *progressWriter) Write(b []byte) (int, error) {
-	p.done += int64(len(b))
-	if p.report != nil && p.total > 0 {
-		if tenth := p.done * 10 / p.total; tenth > p.lastTenth {
-			p.lastTenth = tenth
-			p.report(p.done, p.total)
-		}
-	}
-	return len(b), nil
 }
 
 // DockerReady says whether the Docker engine answers (`docker info`).

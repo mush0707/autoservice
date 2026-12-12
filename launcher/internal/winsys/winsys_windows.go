@@ -116,7 +116,7 @@ func VerifyInstaller(path string) error {
 	hide(c)
 	out, err := c.Output()
 	if err != nil {
-		return fmt.Errorf("reading the signature: %w", err)
+		return fmt.Errorf("%w: reading the signature: %v", ErrCannotCheck, err)
 	}
 	return CheckSignature(ParseSignatureOutput(string(out)))
 }

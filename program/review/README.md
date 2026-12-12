@@ -198,6 +198,7 @@ Look for, most important first:
   the success never shows (answer on a page that survives); a refusal's closing advice written for another refusal (say
   what fixes *this* one).
 - **Learnt in AS-024's review:** a window that holds a form closing on an outside press, or a `busy` declared and never emitted; a fact (a request's number, a price) a front sends back to the server and the server takes on its word — the server checks it belongs to the conversation / record; a «Հետ» that unmounts a form with typed data; a hover that zooms or is not under `(hover: hover)` on a touch-first page.
+- **Learnt in AS-028's review:** a long download whose finished file is thrown away by a later failure (a refused UAC prompt, a failed install, a check that could not run) — kept for the next run instead; a check that could not run treated as a bad file (deleted, downloaded again); every refusal of a download said without the way out the ticket gives (the manual-install address).
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

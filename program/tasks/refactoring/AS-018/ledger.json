@@ -1,0 +1,9 @@
+{
+  "id": "AS-018", "title": "The sidebar's current item filled blue", "kind": "ticket", "zb": "D-AS-33", "repo": "autoservice", "type": "refactoring",
+  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
+  "state_note": "written by the planner on D-AS-33; waits for AS-016 to land", "apps": ["app"], "screens": ["shell"], "complexity": 1,
+  "report": null, "source": null, "needs": ["AS-016"], "decisions": ["D-AS-33"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["the current menu item filled blue"]},
+  "engineering": {"done": [], "planned": ["the active nav style (G-UX-27)", "B-NAV-3 amended"]},
+  "updated_at": "2026-12-12 04:04 +04:00"
+}

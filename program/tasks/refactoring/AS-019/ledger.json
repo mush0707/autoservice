@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-019 (1bbf4cf, 610a9b8); review 6/6 fixed; dry-run merge onto main 37e8437 clean; waits for the planner to land",
+  "state_note": "done on as-019 (1bbf4cf, 610a9b8, 91f91df with D-AS-35); review 6/6 fixed; dry-run merge onto main ab5aa8d clean; waits for the planner to land",
   "apps": [
     "app"
   ],
@@ -29,7 +29,8 @@
     "AS-018"
   ],
   "decisions": [
-    "D-AS-34"
+    "D-AS-34",
+    "D-AS-35"
   ],
   "backlog": {
     "opened": [
@@ -43,7 +44,8 @@
   "deviations": [
     "ran on Opus 5.5, not sonnet",
     "no import shot at 390: the phone offers no invoice import",
-    "B-MODAL-2's sm/md/lg written as Tabler draws them (540/720); the phone's −32 vs Tabler's −16 left to B-020"
+    "B-MODAL-2's sm/md/lg written as Tabler draws them (540/720); the phone's −32 vs Tabler's −16 left to B-020",
+    "D-AS-35 added to the started ticket by the owner: the stepper one row (its break came from this ticket's w-1 column); the unit moved before the +"
   ],
   "review": {
     "at": "2026-12-12",
@@ -57,7 +59,8 @@
   },
   "product": {
     "done": [
-      "the general «Մնացած», the invoice preview and the suppliers' list show their tables whole on a wide screen (1440 and 1000), names on two lines, the phone unchanged"
+      "the general «Մնացած», the invoice preview and the suppliers' list show their tables whole on a wide screen (1440 and 1000), names on two lines, the phone unchanged",
+      "the quantity stepper is one row (− · number · unit · +) in every window and form, never stacked"
     ],
     "planned": []
   },
@@ -66,9 +69,10 @@
       "TModal size xl (modalSize.ts; tb-modal-fit, tb-cell-text in app.css; G-UX-28)",
       "three windows xl, columns by content; five keep their size (measured)",
       "B-MODAL-2 amended, B-TABLE-12 added, § 17; modal-size.test.ts",
-      "shots and data/widths.txt at 1440/1000/768/390"
+      "shots and data/widths.txt at 1440/1000/768/390",
+      "QtyStepper one row: .tb-stepper nowrap / max-content / no shrink, field 6rem; B-STOCK-26; stepper-row.test.ts"
     ],
     "planned": []
   },
-  "updated_at": "2026-12-12 04:50 +04:00"
+  "updated_at": "2026-12-12 05:10 +04:00"
 }

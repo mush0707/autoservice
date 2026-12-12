@@ -1,14 +1,87 @@
 {
-  "id": "AS-020", "title": "Clients / Service server: clients, cars, the services library, work orders", "kind": "ticket", "zb": "D-AS-41", "repo": "autoservice", "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "done"}], "version": "backlog", "status": "done",
-  "state_note": "done on as-020 (3dc68b7, 597cf8c + report); tests 292 PHP / 230 Vitest / build clean; review 13 → 11 fixed, B-027 deferred; dry-run merge onto main d9c6b44 clean — waits for the planner to land",
-  "apps": ["app"], "screens": ["clients", "service"], "complexity": 4,
-  "report": "tasks/features/AS-020/report.md", "source": null, "needs": ["AS-014"],
-  "decisions": ["D-AS-20", "D-AS-23", "D-AS-24", "D-AS-25", "D-AS-30", "D-AS-32", "D-AS-36", "D-AS-37", "D-AS-39", "D-AS-41"],
-  "backlog": {"opened": ["B-027"], "closed": []},
-  "deviations": ["files outside Pre-approved: ForgetMake, PartService::namedIn, Part::QUANTITY_COLUMNS, User::permissionKeys (report)", "no shots: the pages are interim prop dumps, AS-022 measures them"],
-  "review": {"at": "2026-12-12", "by": "reviewer subagent (opus)", "findings": 13, "fixed": 11, "deferred": 1, "rejected": 0, "kept": 1, "owner": 0},
-  "product": {"done": ["clients (person / company) with unique phones and cars kept on the server", "a car's owner change with its history", "work orders T-0001 with works, parts requests, steps to ready and cancel", "the services library"], "planned": ["the screens (AS-022)", "the warehouse's «Ելք», handing over and the sale (AS-021)"]},
-  "engineering": {"done": ["db.md §§ 1–3 migration and models", "app/Clients, app/Service", "25 routes, 3 new permissions", "interim pages", "ServiceLibrarySeeder, ServiceDemoSeeder", "B-CLIENT, B-CAR, B-SERVICE, B-WORK"], "planned": []},
-  "updated_at": "2026-12-12 06:20 +04:00"
+  "id": "AS-020",
+  "title": "Clients / Service server: clients, cars, the services library, work orders",
+  "kind": "ticket",
+  "zb": "D-AS-41",
+  "repo": "autoservice",
+  "type": "features",
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
+  "version": "backlog",
+  "status": "done",
+  "state_note": "landed on main 14f8b60; migrated, seeded, ServiceDemoSeeder on dev; built",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "clients",
+    "service"
+  ],
+  "complexity": 4,
+  "report": "tasks/features/AS-020/report.md",
+  "source": null,
+  "needs": [
+    "AS-014"
+  ],
+  "decisions": [
+    "D-AS-20",
+    "D-AS-23",
+    "D-AS-24",
+    "D-AS-25",
+    "D-AS-30",
+    "D-AS-32",
+    "D-AS-36",
+    "D-AS-37",
+    "D-AS-39",
+    "D-AS-41"
+  ],
+  "backlog": {
+    "opened": [
+      "B-027"
+    ],
+    "closed": []
+  },
+  "deviations": [
+    "files outside Pre-approved: ForgetMake, PartService::namedIn, Part::QUANTITY_COLUMNS, User::permissionKeys (report)",
+    "no shots: the pages are interim prop dumps, AS-022 measures them"
+  ],
+  "review": {
+    "at": "2026-12-12",
+    "by": "reviewer subagent (opus)",
+    "findings": 13,
+    "fixed": 11,
+    "deferred": 1,
+    "rejected": 0,
+    "kept": 1,
+    "owner": 0
+  },
+  "product": {
+    "done": [
+      "clients (person / company) with unique phones and cars kept on the server",
+      "a car's owner change with its history",
+      "work orders T-0001 with works, parts requests, steps to ready and cancel",
+      "the services library"
+    ],
+    "planned": [
+      "the screens (AS-022)",
+      "the warehouse's «Ելք», handing over and the sale (AS-021)"
+    ]
+  },
+  "engineering": {
+    "done": [
+      "db.md §§ 1–3 migration and models",
+      "app/Clients, app/Service",
+      "25 routes, 3 new permissions",
+      "interim pages",
+      "ServiceLibrarySeeder, ServiceDemoSeeder",
+      "B-CLIENT, B-CAR, B-SERVICE, B-WORK"
+    ],
+    "planned": []
+  },
+  "updated_at": "2026-12-12 06:07 +04:00"
 }

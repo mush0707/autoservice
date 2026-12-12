@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	github.com/go-git/go-git/v5 v5.19.4
 	golang.org/x/crypto v0.59.0
+	golang.org/x/sys v0.51.0
 )
 
 require (
@@ -24,6 +25,5 @@ require (
 	github.com/skeema/knownhosts v1.3.1 // indirect
 	github.com/xanzy/ssh-agent v0.3.3 // indirect
 	golang.org/x/net v0.62.0 // indirect
-	golang.org/x/sys v0.51.0 // indirect
 	gopkg.in/warnings.v0 v0.1.2 // indirect
 )

@@ -124,7 +124,9 @@ import re, sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])
 bad_name = re.compile(r'(^|/)(\.env|autoservice\.env|deploy_key[^/]*|id_(rsa|ed25519|ecdsa)[^/]*|[^/]*\.(pem|key|p12|pfx))$')
 bad = [n for n in z.namelist() if bad_name.search(n)]
-leaks = [n for n in z.namelist() if not n.endswith('.exe') and b'PRIVATE KEY-----' in z.read(n)]
+# a key's text: its header line, then its base64 body (this script names the header alone, which is no key)
+key_text = re.compile(rb'-----BEGIN [A-Z ]*PRIVATE KEY-----\r?\n[A-Za-z0-9+/=]{20,}')
+leaks = [n for n in z.namelist() if not n.endswith('.exe') and key_text.search(z.read(n))]
 for part in ('autoservice/autoservice.exe', 'autoservice/version.txt', 'autoservice/launcher.json', 'autoservice/ԿԱՐԴԱ.txt',
              'autoservice/app/docker-compose.yml', 'autoservice/app/docker/app/Dockerfile', 'autoservice/app/artisan'):
     if part not in z.namelist():

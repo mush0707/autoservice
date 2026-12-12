@@ -11,7 +11,7 @@ https://claude.ai/artifact/KM9GrxNszuLdTK8go5Xo96, corrections 1–8) and the ow
 | 2 | Design examples | not run (D-AS-7) — the design was made in trennity | — |
 | 3 | The data | the cars for sale are entered by hand in the new section (D-AS-44); the parts and the service from our database | — |
 | 4 | The database | **answered** (D-AS-45) | [db.md](db.md) |
-| 5 | The scenarios | next | `scenarios.md` |
+| 5 | The scenarios | **written, six questions to the owner** (2026-12-12) | [scenarios.md](scenarios.md) |
 | 6 | The design | **drawn** in trennity (TR-707), corrections 1–8 in (7: the car search selects only, D-PX-995; 8: the cold star, the trail, the ABC MOTORS layer, D-PX-996), 9 on its way (the orbiting trail, 2 200 ms, D-PX-998); the header's «XYZ» → «ABC Motors» asked by trennity; to be approved with the scenarios | the artifact above; `trennity/design/prompts/design-prompt-autoservice-landing-fix*.md` |
 | 7–10 | Behaviours, tickets, land, record | — | — |
 

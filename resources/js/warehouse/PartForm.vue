@@ -2,8 +2,8 @@
 /**
  * A part's add / edit (C3, C4) — the side panel of the approved design (620 px, the whole width on a phone; B-DRAWER-*).
  * B-PARTFORM-1…7: the names, the section → kind (dependent selects), the OEM code, the brand, the other codes (repeatable,
- * each with a bordered remove), the unit (locked while the part lies anywhere), the minimum (digits only for a unit counted
- * whole — D-AS-16, B-STOCK-25),
+ * each with a bordered remove), the unit (locked while the part lies anywhere) with the minimum typed inside the chosen
+ * unit (`TSegmentedField` — G-UX-25, D-AS-26; digits only for a unit counted whole — D-AS-16, B-STOCK-25; «հավաքածու»'s (i)),
  * the picture's URL with its preview, the models it fits (a searchable multi-select grouped by make). The stock is never
  * edited here (B-PARTFORM-5), nor the price: the entry and the price window set it (B-PARTFORM-1 as amended by AS-006,
  * D-AS-3). A code another part of the same brand holds comes back on its field; the panel names that
@@ -16,7 +16,7 @@ import { useForm } from '@inertiajs/vue3'
 import { pressNavigate } from '@/ui/navigate'
 import { IconPencil, IconPhoto, IconPlus, IconTrash } from '@tabler/icons-vue'
 import { useGuard } from '@/stores/guard'
-import { TBadge, TButton, TIconButton, TInput, TMultiSelect, TSegmented, TSelect, TSidePanel, useToasts, vDigits, type MsGroup, type SegmentedOption } from '@/ui'
+import { TBadge, TButton, TIconButton, TInput, TMultiSelect, TSegmentedField, TSelect, TSidePanel, useToasts, type MsGroup, type SegmentedFieldOption } from '@/ui'
 import { findHolder } from './codes'
 import { countsWhole, fitsUnit, pick } from './logic'
 import { useWh } from './useWh'
@@ -59,8 +59,14 @@ const kindOptions = computed(() =>
 watch(() => form.section_id, () => {
   if (!kindOptions.value.some((k) => k.value === form.kind_id)) form.kind_id = ''
 })
-const unitOptions = computed<SegmentedOption[]>(() =>
-  props.units.map((u) => ({ value: u, label: unit(u), disabled: props.placed && u !== form.unit })),
+/** B-PARTFORM-7: a placed part's other units are off; «հավաքածու» carries its (i) (B-ICON-6, D-AS-26). */
+const unitOptions = computed<SegmentedFieldOption[]>(() =>
+  props.units.map((u) => ({
+    value: u,
+    label: unit(u),
+    disabled: props.placed && u !== form.unit,
+    ...(u === 'հավաքածու' ? { info: t('wh.form.kitInfo'), infoLabel: t('wh.form.kitInfoLabel') } : {}),
+  })),
 )
 const codeTypeOptions = computed(() => props.codeTypes.map((c) => ({ value: c, label: t(`wh.codeTypes.${c}`) })))
 const modelGroups = computed<MsGroup[]>(() =>
@@ -104,7 +110,7 @@ function submit() {
     oem_code: props.part || form.oem_code.trim() ? undefined : t('wh.code.required'),
   }
   if (clientErr.value.name_hy || clientErr.value.kind_id || clientErr.value.oem_code) return
-  if (!fitsUnit(String(form.min_stock).replace(',', '.'), form.unit)) return // D-AS-16: said under the minimum
+  if (!fitsUnit(String(form.min_stock).replace(',', '.'), form.unit)) return // D-AS-16: said under the unit control (B-SEGFIELD-5)
   holder.value = null
   const opts = {
     preserveScroll: true,
@@ -131,7 +137,7 @@ function submit() {
   else form.post('/warehouse/parts', opts)
 }
 const err = (k: string) => (form.errors as Record<string, string>)[k]
-/** D-AS-16: a minimum of a part counted whole is a whole number — said under the field, the save kept off. */
+/** D-AS-16: a minimum of a part counted whole is a whole number — said under the unit control, the save kept off. */
 const minWhole = computed(() => countsWhole(form.unit))
 const minRefused = ref(false) // B-FIELD-8: a refused point said until the field is left
 const minErr = computed(() => (fitsUnit(String(form.min_stock).replace(',', '.'), form.unit) ? err('min_stock') : wholeErr(form.unit)))
@@ -192,27 +198,21 @@ const minErr = computed(() => (fitsUnit(String(form.min_stock).replace(',', '.')
 
       <div>
         <div class="form-label required">{{ t('wh.form.unit') }}</div>
-        <TSegmented v-model="form.unit" :options="unitOptions" :label="t('wh.form.unit')" />
-        <div v-if="placed" class="form-hint mt-1">{{ t('wh.form.unitLocked') }}</div>
-        <div v-if="err('unit')" class="invalid-feedback d-block">{{ err('unit') }}</div>
-      </div>
-
-      <div class="row g-3">
-        <div class="col-sm-6">
-          <TInput
-            v-model="form.min_stock"
-            v-digits="minWhole"
-            :inputmode="minWhole ? 'numeric' : 'decimal'"
-            :label="t('wh.form.min')"
-            :error="minErr"
-            :hint="minRefused && !minErr ? wholeErr(form.unit) : undefined"
-            @digits-refused="minRefused = true"
-            @focusout="minRefused = false"
-          >
-            <template #append><span class="px-2">{{ unit(form.unit) }}</span></template>
-          </TInput>
-          <div class="visually-hidden" role="status" aria-live="polite">{{ minRefused && !minErr ? wholeErr(form.unit) : '' }}</div>
-        </div>
+        <!-- G-UX-25, B-SEGFIELD-1…6: the minimum is typed inside the chosen unit (B-PARTFORM-1, D-AS-26) -->
+        <TSegmentedField
+          v-model="form.unit"
+          v-model:value="form.min_stock"
+          :options="unitOptions"
+          :label="t('wh.form.unit')"
+          :input-label="t('wh.form.min')"
+          :digits="minWhole"
+          :inputmode="minWhole ? 'numeric' : 'decimal'"
+          :error="err('unit') || minErr"
+          :hint="minRefused && !minErr ? wholeErr(form.unit) : placed ? t('wh.form.unitLocked') : undefined"
+          @digits-refused="minRefused = true"
+          @focusout="minRefused = false"
+        />
+        <div class="visually-hidden" role="status" aria-live="polite">{{ minRefused && !minErr ? wholeErr(form.unit) : '' }}</div>
       </div>
 
       <div class="d-flex gap-3 align-items-start">

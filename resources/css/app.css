@@ -430,6 +430,31 @@
 .modal-header.tb-win-head {
   padding-inline-end: var(--tblr-modal-padding);
 }
+/* B-MODAL-2 xl (AS-019, G-UX-28): a window with a table is as wide as its table needs — never narrower than lg,
+   never wider than the screen less the page gutter on each side (B-LAYOUT-1). Below Tabler's 576 px every window
+   keeps one width and the table scrolls inside. */
+@media (min-width: 576px) {
+  /* Only the table sets the width: while the body shows no table (a form, a file step) the window is lg; the head,
+     the foot and every block beside the table's path take the width they are given and never ask for more. The
+     blocks on the table's path are one column (block or column flex), so a held block is stretched, not squeezed. */
+  .modal-dialog.tb-modal-fit:has(.table-responsive) {
+    width: fit-content;
+    min-width: var(--tblr-modal-width);
+    max-width: calc(100% - 2 * var(--page-gutter));
+  }
+  .tb-modal-fit :is(.modal-header, .modal-footer),
+  .tb-modal-fit .modal-body > :not(.table-responsive, :has(.table-responsive)),
+  .tb-modal-fit .modal-body :has(.table-responsive) > :not(.table-responsive, :has(.table-responsive)) {
+    contain: inline-size;
+  }
+}
+/* A table in an xl window: a name wraps past this measure rather than widening the window for one long line;
+   numbers keep `tb-num`'s one line (B-TABLE-12) */
+.tb-cell-text {
+  min-width: 10rem;
+  max-width: 22rem;
+  overflow-wrap: anywhere;
+}
 
 /* The phone filter sheet: full height, above every bar; head and foot fixed, the body scrolls (B-FILTER-17, -18) */
 .tb-sheet {

@@ -110,7 +110,7 @@ const step = (s: Step) => (stepNow.value === s ? 'active' : '')
               </thead>
               <tbody>
                 <tr v-for="(e, i) in report.errors" :key="i">
-                  <td class="font-monospace small">{{ e.file }}</td>
+                  <td class="font-monospace small tb-break">{{ e.file }}</td>
                   <td class="text-end tb-num">{{ e.line }}</td>
                   <td>{{ e.reason }}</td>
                 </tr>

@@ -8,6 +8,8 @@
  * `layer="confirm"`.
  * `dirty`: every way of closing it (✕, Escape, «Չեղարկել» through the footer's `close`) asks the unsaved-changes
  * guard first (B-GUARD-2). `closeOnOutside` false for a form or a confirm (B-MODAL-7).
+ * `size="xl"`: a window with a table (B-MODAL-2, G-UX-28) — as wide as its table needs, from lg's width up to the
+ * screen less the page gutters (B-LAYOUT-1); on a phone the same width as every window, the table scrolling inside.
  */
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,11 +19,12 @@ import { useGuard } from '@/stores/guard'
 import { MOTION, motionMs } from './motion'
 import type { LayerKind } from './layers'
 import { vPress } from './press'
+import { modalSizeClass, type ModalSize } from './modalSize'
 
 const props = withDefaults(
   defineProps<{
     title: string
-    size?: 'sm' | 'md' | 'lg'
+    size?: ModalSize
     status?: 'danger' | 'success' | 'warning' | null
     /** Busy: Escape, ✕ and the backdrop do nothing (a confirm while its action runs — B-CONFIRM-7). */
     persistent?: boolean
@@ -67,7 +70,7 @@ defineExpose({ requestClose })
           <div
             ref="panel"
             class="modal-dialog modal-dialog-centered modal-dialog-scrollable"
-            :class="{ 'modal-sm': size === 'sm', 'modal-lg': size === 'lg' }"
+            :class="modalSizeClass(size)"
             role="dialog"
             aria-modal="true"
             :aria-labelledby="`${uid}-title`"

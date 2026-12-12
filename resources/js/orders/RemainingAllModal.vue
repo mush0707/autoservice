@@ -75,7 +75,7 @@ function create() {
 </script>
 
 <template>
-  <TModal v-model:open="open" :title="t('orders.rem.allTitle')" size="lg" :dirty="dirty" :close-on-outside="false" :persistent="form.processing">
+  <TModal v-model:open="open" :title="t('orders.rem.allTitle')" size="xl" :dirty="dirty" :close-on-outside="false" :persistent="form.processing">
     <div class="d-flex flex-column gap-3">
       <TErrorState v-if="error" @retry="emit('retry')" />
       <div v-else-if="!lines" class="text-secondary" role="status"><template v-if="slow"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true" />{{ t('orders.rem.loading') }}</template></div>
@@ -91,20 +91,20 @@ function create() {
           <table class="table table-vcenter card-table m-0">
             <thead>
               <tr>
-                <th v-if="picking" style="width: 6%"><label class="tb-check-hit"><input type="checkbox" class="form-check-input m-0" :checked="allOn" :aria-label="t('orders.rem.pickAll')" @change="toggleAll" /></label></th>
-                <th style="width: 30%">{{ t('orders.show.part') }} · {{ t('orders.imp.colCode') }}</th>
-                <th style="width: 12%">{{ t('orders.list.colOrder') }}</th>
-                <th class="text-end" style="width: 9%">{{ t('orders.show.ordered') }}</th>
-                <th class="text-end" style="width: 9%">{{ t('orders.rem.colInInv') }}</th>
-                <th class="text-end" style="width: 9%">{{ t('orders.show.remaining') }}</th>
-                <th v-if="picking" style="width: 25%">{{ t('orders.rem.colNew') }}</th>
+                <th v-if="picking" class="w-1"><label class="tb-check-hit"><input type="checkbox" class="form-check-input m-0" :checked="allOn" :aria-label="t('orders.rem.pickAll')" @change="toggleAll" /></label></th>
+                <th>{{ t('orders.show.part') }} · {{ t('orders.imp.colCode') }}</th>
+                <th class="text-nowrap">{{ t('orders.list.colOrder') }}</th>
+                <th class="text-end text-nowrap">{{ t('orders.show.ordered') }}</th>
+                <th class="text-end text-nowrap">{{ t('orders.rem.colInInv') }}</th>
+                <th class="text-end text-nowrap">{{ t('orders.show.remaining') }}</th>
+                <th v-if="picking" class="text-nowrap">{{ t('orders.rem.colNew') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="l in list" :key="l.id" :class="{ 'tb-row-picked': picks[l.id]?.on }">
                 <td v-if="picking"><label class="tb-check-hit"><input v-model="picks[l.id]!.on" type="checkbox" class="form-check-input m-0" style="width: 20px; height: 20px" :aria-label="`${t('orders.rem.pick')}: ${partName(l.part)}`" /></label></td>
-                <td><div class="fw-medium lh-sm">{{ partName(l.part) }}</div><div class="font-monospace small">{{ l.part.oem_code }}</div></td>
-                <td><span class="font-monospace">{{ l.order.number }}</span><div><StatusBadge :status="l.order.status" /></div></td>
+                <td><div class="fw-medium lh-sm tb-cell-text">{{ partName(l.part) }}</div><div class="font-monospace small text-nowrap">{{ l.part.oem_code }}</div></td>
+                <td class="text-nowrap"><span class="font-monospace">{{ l.order.number }}</span><div><StatusBadge :status="l.order.status" /></div></td>
                 <td class="text-end tb-num">{{ fmtQty(l.ordered) }}</td>
                 <td class="text-end tb-num text-green fw-bold">{{ fmtQty(l.confirmed) }}</td>
                 <td class="text-end tb-num fw-bold">{{ fmtQty(l.remaining) }}</td>

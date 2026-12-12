@@ -1376,6 +1376,10 @@
 .tb-price-in {
   width: 9rem;
 }
+/* S8's parts table (AS-023): with a waiting stepper, a long state and an order's link it fits 1440 (D-AS-39) */
+.tb-wo-parts .tb-price-in {
+  width: 7rem;
+}
 /* a form drawn as a page (S2, as O2's): the design's measure */
 .tb-form-page {
   max-width: 65rem;
@@ -1426,5 +1430,103 @@
 @media (max-width: 599.98px) {
   .tb-totals {
     width: 100%;
+  }
+}
+
+/* ── Պահեստ › Ելք (AS-023, the approved design D-AS-41) ── */
+/* B-NAV-7: the warehouse's badge — on the filled current item it turns to the item's own colours */
+.tb-sidebar .nav-item.active .tb-nav-badge {
+  background: var(--tblr-primary-fg, #fff) !important;
+  color: var(--tblr-primary) !important;
+}
+/* W2's three tiles; a phone keeps three narrow ones */
+.tb-ex-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.tb-ex-tile {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+}
+/* a place's or a line's words beside its stepper: they take the room, the stepper wraps under them when there is none */
+.tb-ex-place {
+  flex: 1 1 10rem;
+}
+.tb-ex-stepper {
+  flex: 0 1 13rem;
+  min-width: 11rem;
+}
+.tb-ex-place-select {
+  min-width: 10rem;
+}
+.tb-ex-price {
+  max-width: 9rem;
+  flex-wrap: nowrap;
+}
+/* a table inside a window: its own border, the window's inset kept (B-LAYOUT-3) */
+.tb-ex-box {
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+}
+/* a picked client / part: one bordered row with «Փոխել» */
+.tb-ex-picked {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+}
+/* a line that cannot be picked or is not picked (B-FOCUS-4: muted tokens, never opacity on its controls) */
+.tb-ex-muted .tb-ex-place {
+  color: var(--tblr-secondary);
+}
+.tb-ex-under-check {
+  padding-inline-start: calc(1.25rem + var(--space-2));
+}
+/* two fields or two choices side by side; one column on a phone */
+.tb-ex-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+/* S6's two choices: tiles that press (B-PRESS-1), the chosen one outlined in the primary */
+.tb-ex-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-height: 4rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  background: var(--tblr-bg-surface);
+  color: inherit;
+  text-align: start;
+}
+.tb-ex-choice.is-on {
+  border-color: var(--tblr-primary);
+  box-shadow: 0 0 0 1px var(--tblr-primary);
+}
+.tb-ex-choice:disabled {
+  color: var(--tblr-secondary);
+}
+/* a row's text that takes what is left beside its badges and keeps the end's mark on the line */
+.tb-ex-grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* S5's bill */
+.tb-ex-bill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-4);
+}
+@media (max-width: 599.98px) {
+  .tb-ex-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tb-ex-stepper {
+    flex-basis: 100%;
   }
 }

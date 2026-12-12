@@ -10,6 +10,8 @@ export interface Person {
 export interface SharedProps {
   auth: { user: Person | null }
   locale: 'hy' | 'en'
+  /** B-EXIT-2: the requests waiting for «Ելք» — null to one who cannot answer them (the nav's badge, the «Ելք» tab). */
+  exitRequests?: number | null
   [key: string]: unknown
 }
 

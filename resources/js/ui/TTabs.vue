@@ -6,7 +6,8 @@ import { moveChoice } from './logic/segmented'
 import { vPress } from './press'
 import { arrive } from './motion'
 
-export interface TabItem { key: string; label: string; count?: number; disabled?: boolean }
+/** `alert`: a count that needs a look (the requests waiting — B-EXIT-18), in a filled orange badge (AS-023). */
+export interface TabItem { key: string; label: string; count?: number; disabled?: boolean; alert?: boolean }
 const props = defineProps<{ tabs: TabItem[]; label: string }>()
 const model = defineModel<string>({ required: true })
 const uid = useId()
@@ -44,7 +45,7 @@ function onKey(e: KeyboardEvent) {
           @click="model = tab.key"
         >
           {{ tab.label }}
-          <span v-if="tab.count !== undefined" class="badge bg-secondary-lt ms-2 tb-num">{{ tab.count }}</span>
+          <span v-if="tab.count !== undefined" class="badge ms-2 tb-num" :class="tab.alert ? 'bg-orange text-orange-fg' : 'bg-secondary-lt'">{{ tab.count }}</span>
         </button>
       </li>
     </ul>

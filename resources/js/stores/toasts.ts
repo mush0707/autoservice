@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { TOAST_HOLD, TOAST_RESUME_MIN } from '@/ui/motion'
-import { addToast, type Toast, type ToastKind } from '@/ui/logic/toasts'
+import { addToast, type Toast, type ToastAction, type ToastKind } from '@/ui/logic/toasts'
 
-export type { Toast, ToastKind }
+export type { Toast, ToastAction, ToastKind }
 
 let seq = 0
 
@@ -30,14 +30,24 @@ export const useToasts = defineStore('toasts', () => {
     clear(id)
     items.value = items.value.filter((t) => t.id !== id)
   }
-  function show(kind: ToastKind, title: string, text?: string, timeout: number = TOAST_HOLD[kind]) {
+  function show(kind: ToastKind, title: string, text?: string, timeout: number = TOAST_HOLD[kind], action?: ToastAction) {
     const before = new Set(items.value.map((t) => t.id))
-    items.value = addToast(items.value, { id: ++seq, kind, title, text, timeout })
+    items.value = addToast(items.value, { id: ++seq, kind, title, text, timeout, action })
     // the oldest pushed out loses its timer; the shown one (new or renewed) gets a fresh one
     for (const id of before) if (!items.value.some((t) => t.id === id)) clear(id)
     const shown = items.value.find((t) => t.kind === kind)!
     arm(shown.id, timeout)
     return shown.id
+  }
+  /** B-TOAST-10: a toast with one action (the thing just made — «Բացել վաճառքը»), its kind's hold. */
+  function withAction(kind: ToastKind, title: string, action: ToastAction, text?: string) {
+    return show(kind, title, text, TOAST_HOLD[kind], action)
+  }
+  /** B-TOAST-10: the action runs and its toast goes. */
+  function act(id: number) {
+    const x = items.value.find((t) => t.id === id)
+    dismiss(id)
+    x?.action?.run()
   }
   /** Hover / focus holds a toast; leaving gives it back the time it had left. */
   function pause(id: number) {
@@ -51,5 +61,5 @@ export const useToasts = defineStore('toasts', () => {
     if (!x || x.t) return
     arm(id, Math.max(TOAST_RESUME_MIN, x.left))
   }
-  return { items, show, dismiss, pause, resume }
+  return { items, show, withAction, act, dismiss, pause, resume }
 })

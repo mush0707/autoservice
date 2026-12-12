@@ -288,7 +288,9 @@ final class ExitRoutesTest extends TestCase
         // what is left to come back: 1
         $this->post($url, ['sale_id' => $sale->id, 'lines' => [['sale_line_id' => $line->id, 'quantity' => 2]]])
             ->assertSessionHasErrors(['lines.0.quantity' => 'Վերադարձնել կարելի է առավելագույնը 1 հատ (վաճառվածից հանած արդեն վերադարձվածը)։']);
-        $this->get('/warehouse/exit?tab=sales')->assertInertia(fn (Assert $p) => $p->where('sales.data.0.number', $sale->number)->has('returns.data', 2));
+        // AS-023: the sales and the returns in one list, newest first
+        $this->get('/warehouse/exit?tab=sales')->assertInertia(fn (Assert $p) => $p->has('feed.data', 3)
+            ->where('feed.data.0.kind', 'return')->where('feed.data.2.kind', 'sale')->where('feed.data.2.number', $sale->number)->where('feed.data.2.has_return', true));
         $this->get("/warehouse/exit?tab=sales&sale={$sale->id}", self::partial('sale'))
             ->assertJsonPath('props.sale.lines.0.returned', '2')->assertJsonPath('props.sale.lines.0.returnable', '1')->assertJsonCount(2, 'props.sale.returns');
         $this->get("/clients/{$client->id}")->assertInertia(fn (Assert $p) => $p->has('purchases.returns', 2));
@@ -399,6 +401,8 @@ final class ExitRoutesTest extends TestCase
         $target = app(OrderService::class)->create(['supplier_id' => $supplier->id, 'lines' => [['part_id' => $pad->id, 'quantity' => 1000]]], $this->by());
         $foreign = app(OrderService::class)->create(['supplier_id' => $another->id, 'lines' => [['part_id' => $pad->id, 'quantity' => 1000]]], $this->by());
         $url = '/orders/remaining/attach';
+        // AS-023 (B-REMAIN-9, B-EXIT-17): the window gets the remaining lines' suppliers' drafts and waiting orders only
+        $this->get('/orders/remaining')->assertInertia(fn (Assert $p) => $p->has('remaining.orders', 1)->where('remaining.orders.0.number', $target->number));
 
         $this->post($url, ['supplier_id' => $supplier->id, 'order_id' => $foreign->id, 'lines' => [['line_id' => $line->id, 'quantity' => 3]]])
             ->assertSessionHasErrors(['order_id' => "{$foreign->number}-ը այս մատակարարինը չէ․ ընտրեք նրա պատվերներից մեկը։"]);

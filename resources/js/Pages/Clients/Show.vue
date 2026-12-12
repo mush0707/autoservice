@@ -20,6 +20,7 @@ import OwnerModal from '@/clients/OwnerModal.vue'
 import WorkOrdersTable from '@/clients/WorkOrdersTable.vue'
 import { WO_OPEN, dayOf, fmtWhole, purchaseItems } from '@/clients/logic'
 import { useCs } from '@/clients/useCs'
+import { saleHref } from '@/exit/logic'
 import type { CarView, ClientRef, ClientView, MakeOption, Purchases, WoRow } from '@/clients/types'
 
 const props = defineProps<{ client: ClientView; cars: (CarView & { last_visit: string | null })[]; workOrders: WoRow[]; purchases: Purchases; makes: MakeOption[] }>()
@@ -208,7 +209,8 @@ const canNewWo = computed(() => can('service.manage') && !c.value.is_archived)
             <TEmptyState v-if="!buys.length" :icon="IconReceipt" :title="t('cs.clients.noBuys')" :text="t('cs.clients.noBuysText')" />
             <div v-else class="list-group list-group-flush">
               <div v-for="b in buys" :key="b.key" class="list-group-item d-flex flex-wrap gap-3 align-items-center">
-                <span class="font-monospace fw-bold tb-buy-no">{{ b.number }}</span>
+                <Link v-if="can('warehouse.exit')" :href="saleHref(b.saleId)" class="font-monospace fw-bold tb-buy-no">{{ b.number }}</Link>
+                <span v-else class="font-monospace fw-bold tb-buy-no">{{ b.number }}</span>
                 <TBadge :tone="b.kind === 'sale' ? 'green' : 'orange'">{{ b.kind === 'sale' ? t('cs.clients.sale') : t('cs.clients.return') }}</TBadge>
                 <div class="flex-fill min-w-0 text-secondary small tb-num">
                   {{ dayOf(b.at) }} · {{ b.kind === 'return' ? t('cs.clients.returnOf', { sale: b.sale ?? '' }) : b.source ?? t('cs.clients.directSale') }}

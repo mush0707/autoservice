@@ -7,7 +7,7 @@
  * and its price; one already waiting in this order is greyed «արդեն հարցված է». A pick asks for 1 at the part's price.
  * A waiting line: the one-row stepper (B-STOCK-26) and a bordered remove; every line while open: its price in place. The
  * columns: asked, issued, missing (orange), the state (its badge; «Պատվիրված · P-…» links the order), price, amount (only
- * the issued counts). «Պատվիրել պակասը» (S6) is AS-023's window: drawn now with its count, disabled «Շուտով». A person
+ * the issued counts). «Պատվիրել պակասը» with its count opens S6 (AS-023, `orders.manage`). A person
  * without the warehouse's key sees why the search is not there (AS-020 decision 10). Desktop a table; tablet and phone
  * record rows (B-TABLE-7).
  */
@@ -23,6 +23,7 @@ import PriceInput from './PriceInput.vue'
 import type { WoPart, WorkOrderView } from '@/clients/types'
 
 const props = defineProps<{ order: WorkOrderView; editable: boolean }>()
+const emit = defineEmits<{ orderMissing: [] }>()
 const { t, name, qty, dram, can } = useCs()
 const phone = useMedia(PHONE)
 const tablet = useMedia(TABLET)
@@ -160,10 +161,10 @@ const whCan = computed(() => can('warehouse.view'))
     <div class="card-header d-flex flex-wrap gap-2 align-items-center">
       <h3 class="card-title">{{ t('cs.service.parts') }}</h3>
       <span class="badge bg-secondary-lt tb-num">{{ order.parts.length }}</span>
-      <div v-if="missN" class="ms-auto">
-        <!-- S6's window is AS-023's: the button and its count stand now, disabled «Շուտով» (D-AS-36's «coming soon» state) -->
-        <TButton variant="attention" :icon="IconTruckDelivery" disabled>
-          {{ t('cs.service.orderMissing') }}<span class="badge bg-orange text-orange-fg tb-count-badge tb-num">{{ missN }}</span><TBadge class="ms-2">{{ t('cs.service.soon') }}</TBadge>
+      <div v-if="missN && can('orders.manage')" class="ms-auto">
+        <!-- S6 (AS-023, B-WORK-24): it makes or changes an order — `orders.manage` -->
+        <TButton variant="attention" :icon="IconTruckDelivery" @click="emit('orderMissing')">
+          {{ t('cs.service.orderMissing') }}<span class="badge bg-orange text-orange-fg tb-count-badge tb-num">{{ missN }}</span>
         </TButton>
       </div>
     </div>
@@ -196,7 +197,7 @@ const whCan = computed(() => can('warehouse.view'))
 
     <TEmptyState v-if="!order.parts.length" :title="t('cs.service.noParts')" :text="editable && whCan ? t('cs.service.noPartsText') : undefined" />
     <div v-else-if="desktop" class="table-responsive">
-      <table class="table table-vcenter card-table m-0">
+      <table class="table table-vcenter card-table m-0 tb-wo-parts">
         <thead>
           <tr>
             <th>{{ t('cs.service.part') }}</th>
@@ -219,9 +220,11 @@ const whCan = computed(() => can('warehouse.view'))
             <td class="text-end tb-num">{{ l.issuedText }}</td>
             <td class="text-end tb-num" :class="l.missingCls">{{ l.missingText }}</td>
             <td>
-              <TBadge :tone="LINE_TONE[l.st]">{{ l.stText }}</TBadge>
-              <Link v-if="l.order && can('orders.view')" :href="`/orders/${l.order.id}`" class="font-monospace fw-medium small ms-1">{{ l.order.number }}</Link>
-              <span v-else-if="l.order" class="font-monospace small ms-1">{{ l.order.number }}</span>
+              <div class="d-flex flex-wrap gap-1 align-items-center">
+                <TBadge :tone="LINE_TONE[l.st]">{{ l.stText }}</TBadge>
+                <Link v-if="l.order && can('orders.view')" :href="`/orders/${l.order.id}`" class="font-monospace fw-medium small">{{ l.order.number }}</Link>
+                <span v-else-if="l.order" class="font-monospace small">{{ l.order.number }}</span>
+              </div>
             </td>
             <td class="text-end">
               <PriceInput v-if="editable" :value="l.price" small :label="t('cs.service.price')" :error="lineErr[`${l.id}.price`]" @commit="send(l, { price: $event }, 'price')" />

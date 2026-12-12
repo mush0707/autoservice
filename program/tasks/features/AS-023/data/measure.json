@@ -1,0 +1,1610 @@
+[
+ {
+  "view": "out",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "client-buys",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": [
+   "sideways scroll inside: div.table-responsive.border.rounded «Պահեստամաս · ԿոդՊատվերՊատվիրվածԻնվոյսում» 906>684"
+  ]
+ },
+ {
+  "view": "client-buys",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": [
+   "sticks out: span.fw-bold «Մնացած 10»"
+  ]
+ },
+ {
+  "view": "client-buys",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "client-buys",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": [
+   "sideways scroll inside: div.table-responsive.border.rounded «Պահեստամաս · ԿոդՊատվերՊատվիրվածԻնվոյսում» 918>684"
+  ]
+ },
+ {
+  "view": "client-buys",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": [
+   "sticks out: span.fw-bold «Մնացած 10»"
+  ]
+ },
+ {
+  "view": "client-buys",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "client-buys",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": [
+   "sideways scroll inside: div.table-responsive.border.rounded «Part · CodeOrderOrderedIn invoiceRemaini» 873>684"
+  ]
+ },
+ {
+  "view": "client-buys",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "client-buys",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "client-buys",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": [
+   "sideways scroll inside: div.table-responsive.border.rounded «Part · CodeOrderOrderedIn invoiceRemaini» 873>684"
+  ]
+ },
+ {
+  "view": "client-buys",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "findings": []
+ },
+ {
+  "view": "out",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out-sales",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "out-wf",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "accept",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-new",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-refused",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-filled",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-confirm",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "sale-view",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "return",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "writeoff",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "writeoff-other",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-handover",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-missing",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-missing-attach",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "wo-done",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "part",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "remaining",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ },
+ {
+  "view": "client-buys",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "findings": []
+ }
+]

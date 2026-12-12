@@ -109,6 +109,28 @@ describe('the shell (the default layout)', () => {
     w.unmount()
   })
 
+  it('the warehouse item carries the requests waiting for «Ելք»; one who only answers them reaches «Ելք» (B-NAV-7)', async () => {
+    signIn('/service', { ...ADMIN, permissions: [...ADMIN.permissions, 'warehouse.exit'] })
+    page.props.exitRequests = 3
+    const AppLayout = (await import('@/Layouts/AppLayout.vue')).default
+    let w = await render(AppLayout)
+    const badge = w.find('#sidebar-menu a[href="/warehouse"] .badge')
+    expect(badge.text()).toBe('3')
+    expect(badge.attributes('aria-hidden')).toBe('true')
+    expect(w.find('#sidebar-menu a[href="/warehouse"] .visually-hidden').text()).toBe('Չպատասխանված հարցումներ՝ 3')
+    w.unmount()
+    page.props.exitRequests = 0
+    w = await render(AppLayout)
+    expect(w.find('#sidebar-menu a[href="/warehouse"] .badge').exists()).toBe(false)
+    w.unmount()
+    signIn('/service', { ...ADMIN, permissions: ['service.view', 'warehouse.exit'] })
+    page.props.exitRequests = 1
+    w = await render(AppLayout)
+    expect(w.find('#sidebar-menu a[href="/warehouse/exit"] .badge').text()).toBe('1')
+    w.unmount()
+    delete page.props.exitRequests
+  })
+
   it('on /ui itself (reached by its address) no sidebar item is lit', async () => {
     signIn('/ui')
     const AppLayout = (await import('@/Layouts/AppLayout.vue')).default
@@ -119,23 +141,31 @@ describe('the shell (the default layout)', () => {
   })
 
   for (const locale of ['hy', 'en'] as const) {
-    // the clients' and the service's pages are drawn (AS-022); «Ելք» stays interim until AS-023
-    it(`an interim page (AS-021) names itself, says it is not drawn yet, shows its props and leads nowhere (D-AS-2), ${locale.toUpperCase()}`, async () => {
-      signIn('/warehouse/exit')
+    // «Ելք» is drawn (AS-023): a tab of the warehouse, its three tabs, a request with «Պատասխանել»
+    it(`«Ելք» stands in the warehouse's frame with its tabs and a request (B-EXIT-18), ${locale.toUpperCase()}`, async () => {
+      signIn('/warehouse/exit', { ...ADMIN, permissions: [...ADMIN.permissions, 'warehouse.exit'] })
+      page.props.exitRequests = 1
       const Page = (await import('@/Pages/Warehouse/Exit.vue')).default
-      const w = await render(Page, locale, { tab: 'T-1', counts: { q: 'T-1' }, requests: [], sales: [], returns: [], writeOffs: [], damaged: [], reasons: [] })
-      const name = locale === 'hy' ? 'Ելք' : 'Exit'
-      expect(w.find('.page-title').text()).toBe(name)
-      expect(w.find('.empty-title').text()).toBe(locale === 'hy' ? 'Այս բաժինը դեռ պատրաստ չէ' : 'This section is not ready yet')
-      expect(w.find('.empty-subtitle').text()).toBe(
-        locale === 'hy' ? 'Այս էջը դեռ նկարված չէ։ Ներքևում՝ նրա տվյալները, ինչպես սերվերն է տալիս։' : 'This page is not drawn yet. Below: its data as the server gives it.',
-      )
-      expect(w.find('pre').text()).toContain('"q": "T-1"')
-      expect(w.find('.empty-action').exists()).toBe(false)
-      expect(w.find('.btn').exists()).toBe(false)
-      expect(w.text()).not.toMatch(/UI kit/i)
+      const req = {
+        id: 5, at: '12.12.2026 10:00', work_order: { id: 1, number: 'T-0016', status: 'in_work', client: { id: 1, name: 'Տիգրան' } },
+        car: { id: 1, plate: '35 OO 350', make: 'Changan', model: 'CS55' }, part: { id: 9, name_hy: 'Յուղ', name_en: 'Oil', oem_code: 'X-1', unit: 'լ' },
+        quantity: '5', price: 4000, free: '3', places: [{ stock_id: 2, place: 'A-02-01', unplaced: false, quantity: '3', free: '3' }],
+      }
+      const w = await render(Page, locale, {
+        tab: 'requests', counts: { requests: 1 }, requests: { data: [req], current_page: 1, last_page: 1, total: 1, from: 1, to: 1 },
+        feed: null, writeOffs: null, damaged: null, damagedCount: null, reasons: ['damaged', 'lost', 'internal_use', 'other'], lowStockCount: 2,
+      })
+      // the design: the warehouse's title, «Ելք» chosen in its segmented track with the requests' count
+      expect(w.find('.page-title').text()).toBe(locale === 'hy' ? 'Պահեստ' : 'Warehouse')
+      expect(w.find('.tb-wh-tabs .active').text()).toBe(locale === 'hy' ? 'Ելք1' : 'Exit1')
+      const tabs = w.findAll('[role="tab"]').map((x) => x.text())
+      expect(tabs).toEqual(locale === 'hy' ? ['Հարցումներ 1', 'Վաճառք', 'Դուրսգրում'] : ['Requests 1', 'Sales', 'Write-offs'])
+      expect(w.text()).toContain('T-0016')
+      expect(w.text()).toContain(locale === 'hy' ? 'Պատասխանել' : 'Answer')
+      expect(w.text()).toContain(locale === 'hy' ? 'Նոր վաճառք' : 'New sale')
       expect(visits.visit).toEqual([])
       w.unmount()
+      delete page.props.exitRequests
     })
 
     it(`Home keeps its card text and has no kit button (D-AS-2), ${locale.toUpperCase()}`, async () => {

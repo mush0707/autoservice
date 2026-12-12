@@ -1,7 +1,9 @@
 /** The toasts' law (B-TOAST-*), kept apart from the store so it is tested alone. */
 
 export type ToastKind = 'success' | 'info' | 'warning' | 'danger'
-export interface Toast { id: number; kind: ToastKind; title: string; text?: string; timeout: number; rev: number }
+/** B-TOAST-10: one action a toast may carry — the thing just made («Բացել վաճառքը»); pressing it runs it and closes the toast. */
+export interface ToastAction { label: string; run: () => void }
+export interface Toast { id: number; kind: ToastKind; title: string; text?: string; timeout: number; rev: number; action?: ToastAction }
 
 /** B-TOAST-4: at most this many toasts in view; never two of one kind. */
 export const MAX_TOASTS = 3

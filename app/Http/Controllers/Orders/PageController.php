@@ -48,8 +48,22 @@ final class PageController
 
         return Inertia::render('Orders/Index', [
             ...$this->listProps($request),
-            'remaining' => ['supplier' => $supplier, 'lines' => $this->remaining->list(null, $supplier)],
+            // O10's «Կցել պատվերին» (AS-023, B-REMAIN-9): the drafts and waiting orders the picked lines may join
+            'remaining' => ['supplier' => $supplier, 'lines' => $lines = $this->remaining->list(null, $supplier), 'orders' => self::attachableFor($lines)],
         ]);
+    }
+
+    /**
+     * O10's «Կցել պատվերին»: each remaining line's supplier's drafts and waiting orders, up to 50 each (B-REMAIN-9).
+     *
+     * @param  iterable<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private static function attachableFor(iterable $lines): array
+    {
+        $ids = collect($lines)->map(fn ($l) => data_get($l, 'supplier.id'))->filter()->unique()->values();
+
+        return $ids->flatMap(fn ($id) => \App\Orders\Views::attachable([(int) $id]))->values()->all();
     }
 
     /** O2: the new order's form — a page of its own (the approved design: the lines need the width and a draft its address). */

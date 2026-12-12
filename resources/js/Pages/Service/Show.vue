@@ -2,8 +2,8 @@
 /**
  * Տեխսպասարկում — S8, a work order's page (B-WORK-19, the approved design D-AS-41): the header — its number, its status, the plate, the
  * client and the car under it; the actions its status allows: «Չեղարկել» (outlined in danger, S7) while open, «Տպել»
- * disabled «Շուտով» (D-AS-36 Q3), and one main step — «Սկսել աշխատանքը» → «Պատրաստ է» (B-WORK-9) → «Հանձնել» (S5 is
- * AS-023's window: drawn now, disabled «Շուտով»); a phone keeps the main one and folds the others into «⋯» (B-HEADER-2).
+ * disabled «Շուտով» (D-AS-36 Q3), and one main step — «Սկսել աշխատանքը» → «Պատրաստ է» (B-WORK-9) → «Հանձնել» (S5's window,
+ * AS-023); a phone keeps the main one and folds the others into «⋯» (B-HEADER-2). The sale links to its window on «Ելք».
  * A cancelled order's reason, or a handed-over one's sale, above all. The data across the width (the client with a `tel:`
  * link, the car, VIN, the mileage, who accepted it and when, the sale); the steps with who and when (TSteps, vertical on
  * a phone); the works (S3), the parts (S4), the totals with what is left out of the bill (B-WORK-11). Read-only once
@@ -19,6 +19,9 @@ import WorksCard from '@/service/WorksCard.vue'
 import PartsCard from '@/service/PartsCard.vue'
 import CancelModal from '@/service/CancelModal.vue'
 import LibraryModal from '@/service/LibraryModal.vue'
+import HandOverModal from '@/service/HandOverModal.vue'
+import MissingModal from '@/service/MissingModal.vue'
+import { saleHref } from '@/exit/logic'
 import { WO_OPEN, fmtWhole, leftOut, nextStep, woSteps } from '@/clients/logic'
 import { useCs } from '@/clients/useCs'
 import type { LibGroup, WorkOrderView } from '@/clients/types'
@@ -50,7 +53,11 @@ const stepping = ref(false)
 const stepErr = ref('')
 function step() {
   const to = next.value
-  if (!to || to === 'handed_over' || stepping.value) return
+  if (to === 'handed_over') {
+    handOpen.value = true
+    return
+  }
+  if (!to || stepping.value) return
   stepErr.value = ''
   stepping.value = true
   router.put(`/service/${o.value.id}/status`, { status: to }, {
@@ -65,6 +72,9 @@ const nextLabel = computed(() => (next.value === 'in_work' ? t('cs.service.start
 const nextIcon = computed(() => (next.value === 'in_work' ? IconPlayerPlay : next.value === 'ready' ? IconCheck : IconKey))
 
 const cancelOpen = ref(false)
+const handOpen = ref(false)
+const missOpen = ref(false)
+const saleLink = computed(() => (o.value.sale && can('warehouse.exit') ? saleHref(o.value.sale.id) : null))
 const libOpen = ref(false)
 const canCancel = computed(() => manage.value && WO_OPEN.includes(o.value.status))
 const menu = computed<MenuAction[]>(() => [
@@ -89,10 +99,8 @@ const back = () => afterPress(() => router.visit('/service'))
         <TButton :icon="IconPrinter" disabled>{{ t('cs.service.print') }}<TBadge class="ms-2">{{ t('cs.service.soon') }}</TBadge></TButton>
       </template>
       <TMenu v-else :actions="menu" :label="t('cs.service.more')" @select="onMenu" />
-      <!-- «Հանձնել» is S5's window (AS-023): drawn now, disabled «Շուտով» -->
-      <TButton v-if="next" variant="main" :icon="nextIcon" :class="{ 'flex-fill': phone }" :loading="stepping" :disabled="next === 'handed_over'" @click="step">
-        {{ nextLabel }}<TBadge v-if="next === 'handed_over'" class="ms-2">{{ t('cs.service.soon') }}</TBadge>
-      </TButton>
+      <!-- «Հանձնել» opens S5's window (AS-023, B-WORK-23) -->
+      <TButton v-if="next" variant="main" :icon="nextIcon" :class="{ 'flex-fill': phone }" :loading="stepping" @click="step">{{ nextLabel }}</TButton>
     </template>
   </PageHeader>
   <div class="page-body">
@@ -114,6 +122,7 @@ const back = () => afterPress(() => router.visit('/service'))
             <div class="flex-fill">
               <div class="fw-bold">{{ t('cs.service.doneTitle', { at: o.handed_over_at ?? '' }) }}</div>
               <div>{{ o.sale ? t('cs.service.doneText', { sale: o.sale.number, total: dram(o.sale.total) }) : t('cs.service.doneNoSale') }}</div>
+              <Link v-if="saleLink" :href="saleLink" class="fw-medium">{{ t('ex.ho.openSale') }}</Link>
             </div>
           </div>
         </div>
@@ -144,7 +153,7 @@ const back = () => afterPress(() => router.visit('/service'))
                 <div class="datagrid-title">{{ t('cs.service.acceptedBy') }}</div>
                 <div class="datagrid-content">{{ o.created_by ?? '—' }}<div class="tb-num text-secondary small">{{ o.at }}</div></div>
               </div>
-              <div v-if="o.sale" class="datagrid-item"><div class="datagrid-title">{{ t('cs.service.sale') }}</div><div class="datagrid-content font-monospace fw-bold">{{ o.sale.number }}</div></div>
+              <div v-if="o.sale" class="datagrid-item"><div class="datagrid-title">{{ t('cs.service.sale') }}</div><div class="datagrid-content font-monospace fw-bold"><Link v-if="saleLink" :href="saleLink">{{ o.sale.number }}</Link><template v-else>{{ o.sale.number }}</template></div></div>
             </div>
             <div class="mt-3">
               <div class="datagrid-title mb-1">{{ t('cs.service.complaint') }}</div>
@@ -159,7 +168,7 @@ const back = () => afterPress(() => router.visit('/service'))
         </div>
 
         <WorksCard :order="o" :library="library" :editable="editable" :can-lib="can('services.manage')" @open-lib="libOpen = true" />
-        <PartsCard :order="o" :editable="editable" />
+        <PartsCard :order="o" :editable="editable" @order-missing="missOpen = true" />
 
         <div class="card">
           <div class="card-body d-flex flex-wrap gap-3 align-items-start">
@@ -180,5 +189,7 @@ const back = () => afterPress(() => router.visit('/service'))
   </div>
 
   <CancelModal v-if="canCancel" v-model:open="cancelOpen" :order="o" />
+  <HandOverModal v-if="manage && o.status === 'ready'" v-model:open="handOpen" :order="o" />
+  <MissingModal v-if="can('orders.manage') && o.is_open" v-model:open="missOpen" :order="o" />
   <LibraryModal v-if="can('services.manage')" v-model:open="libOpen" :library="library" />
 </template>

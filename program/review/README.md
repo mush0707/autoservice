@@ -179,6 +179,14 @@ Look for, most important first:
   and the other filters). A button or a link to a route the person's keys do not open (a row to `/service/{id}` for a
   `clients.view`-only person, «+ Նոր հաճախորդ» for a `service.manage`-only one). A form «dirty» on arrival because a value
   came prefilled from the URL.
+- **Learnt in AS-023's review:** a toast's action (or any callback) that writes the refs of a page instance a GET visit has
+  since remounted (a tab change, a page change) — it must navigate by a link; an awaited partial reload whose answer is
+  assigned without checking it is still the one asked last (open A, then B: A's answer lands in B's window); a prop that is
+  not a closure on a page with partial reloads (every keystroke of a picker recomputes the tab); a list cut by a global
+  `limit` and then filtered in the browser (a supplier's orders beyond the newest 50 vanish); a window's own «Հետ» that throws
+  away what was typed; an async load that overwrites a choice the person already made; a refusal of a second form in one
+  window shown on the first form's fields; a prop read on a partial reload that the page's own key does not cover (the
+  orders for a `service.view`-only person); a count's words put on a plain span's `aria-label`.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

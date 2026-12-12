@@ -1,0 +1,455 @@
+// Command autoservice is the car service's Windows launcher (AS-025, D-AS-47, -49; program/design/behaviours.md
+// § 19, B-LAUNCH): a double-click checks Windows, installs WSL 2 and Docker Desktop when missing (with the person's
+// consent), brings the application and its database up in containers, opens it in the browser, carries the update
+// from GitHub and tells trennity the install's version and state.
+//
+// Beside the .exe: app/ (the project, a checkout of main), autoservice.env (written on the first run), launcher.json
+// (trennity's address and token), launcher-state.json, version.txt (the zip's version), launcher.log.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+
+	"autoservice/launcher/internal/compose"
+	"autoservice/launcher/internal/envfile"
+	"autoservice/launcher/internal/secret"
+	"autoservice/launcher/internal/source"
+	"autoservice/launcher/internal/state"
+	"autoservice/launcher/internal/trennity"
+	"autoservice/launcher/internal/update"
+	"autoservice/launcher/internal/version"
+	"autoservice/launcher/internal/winsys"
+)
+
+// launcherVersion is set at packaging by bin/package-zip.sh (-ldflags -X); the deploy key comes from package secret.
+var launcherVersion = "dev"
+
+const (
+	repository = "git@github.com:mush0707/autoservice.git"
+	// singleInstance is a local port held while a launcher runs: a second double-click finds it taken.
+	singleInstance = "127.0.0.1:47831"
+)
+
+type launcher struct {
+	con      *console
+	root     string
+	cfg      state.Config
+	st       state.State
+	stack    compose.Stack
+	git      source.Git
+	trennity trennity.Client
+	once     trennity.Once
+	appURL   string
+	osLabel  string
+}
+
+func main() {
+	winsys.SetupConsole()
+	exe, err := os.Executable()
+	if err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+	root := filepath.Dir(exe)
+	con := newConsole(filepath.Join(root, state.LogFile))
+	code := run(con, root)
+	if code != 0 {
+		con.pause()
+	}
+	os.Exit(code)
+}
+
+func run(con *console, root string) int {
+	con.say(txtTitle, launcherVersion)
+	lock, err := net.Listen("tcp", singleInstance)
+	if err != nil {
+		con.say(txtAlreadyRunning)
+		return 1
+	}
+	defer lock.Close()
+
+	l := &launcher{con: con, root: root}
+	ctx := context.Background()
+	if code, done := l.prepare(ctx); done {
+		return code
+	}
+	l.start(ctx)
+	l.menu(ctx)
+	return 0
+}
+
+func (l *launcher) path(name string) string { return filepath.Join(l.root, name) }
+
+// prepare checks Windows, WSL 2 and Docker (B-LAUNCH-2, -3) and loads the launcher's files; done is true when the run
+// must end here (a restart, a refusal, a failure).
+func (l *launcher) prepare(ctx context.Context) (int, bool) {
+	label, err := winsys.CheckOS()
+	if err != nil {
+		l.con.say(txtOSBad, err)
+		return 1, true
+	}
+	l.osLabel = label
+	l.con.say(txtOS, label)
+
+	if l.cfg, err = state.LoadConfig(l.path(state.ConfigFile)); err != nil {
+		l.con.say("%v", err)
+		return 1, true
+	}
+	var first bool
+	if l.st, first, err = state.Load(l.path(state.StateFile)); err != nil {
+		l.con.say(txtStateBroken, err)
+		return 1, true
+	}
+	if first {
+		l.save()
+	}
+
+	if !winsys.WSLReady() {
+		l.con.say(txtWSLMissing)
+		if !yes(l.con.ask(txtWSLAsk)) {
+			l.con.say(txtNotInstalled)
+			return 1, true
+		}
+		l.con.say(txtWSLInstall)
+		if err := winsys.InstallWSL(); err != nil {
+			return l.installFailed(err), true
+		}
+		l.st.RestartPending = true
+		l.save()
+		l.con.say(txtRestart)
+		l.con.pause()
+		return 0, true
+	}
+
+	docker, ok := winsys.FindDocker()
+	if !ok {
+		l.con.say(txtDockerMiss)
+		if !yes(l.con.ask(txtDockerAsk)) {
+			l.con.say(txtNotInstalled)
+			return 1, true
+		}
+		if err := l.installDocker(ctx); err != nil {
+			return l.installFailed(err), true
+		}
+		l.st.RestartPending = true
+		l.save()
+		l.con.say(txtRestart)
+		l.con.pause()
+		return 0, true
+	}
+
+	if !winsys.DockerReady(ctx, docker) {
+		l.con.say(txtDockerStart)
+		if err := winsys.StartDockerDesktop(); err != nil {
+			l.con.note("start Docker Desktop: %v", err)
+		}
+		if !winsys.WaitDocker(ctx, docker, 4*time.Minute) {
+			l.con.say(txtDockerNoStart)
+			return 1, true
+		}
+	}
+	l.con.say(txtDockerReady)
+	if l.st.RestartPending {
+		l.st.RestartPending = false
+		l.save()
+	}
+
+	created, err := envfile.Ensure(l.path(state.EnvFile), nil)
+	if err != nil {
+		l.con.say("%v", err)
+		return 1, true
+	}
+	if created {
+		l.con.say(txtEnvWritten)
+	}
+	env, _ := envfile.Read(l.path(state.EnvFile))
+	port := env["APP_PORT"]
+	if port == "" {
+		port = "8000"
+	}
+	l.appURL = "http://localhost:" + port
+
+	appDir := l.path(state.AppDir)
+	l.stack = compose.Stack{Docker: docker, Dir: appDir, EnvFile: l.path(state.EnvFile), Out: l.con.stream(),
+		HealthURL: "http://127.0.0.1:" + port + "/up", HealthMax: 3 * time.Minute}
+	l.git = source.Git{Dir: appDir, URL: repository}
+	if l.cfg.Repository != "" {
+		l.git.URL = l.cfg.Repository
+	}
+	l.git.Key = secret.DeployKey()
+	l.trennity = trennity.Client{Base: l.cfg.TrennityURL, Token: l.cfg.Token, InstallID: l.st.InstallID}
+	l.once.Say = func(err error) {
+		if errors.Is(err, trennity.ErrNotConfigured) {
+			l.con.say(txtTrennityOff)
+		} else {
+			l.con.say(txtTrennityDown, err)
+		}
+	}
+
+	if l.st.Current.IsZero() {
+		l.st.Current = l.knownVersion()
+		l.save()
+	}
+	return 0, false
+}
+
+// knownVersion is the checkout's head, else the zip's version.txt (B-LAUNCH-10).
+func (l *launcher) knownVersion() version.Version {
+	if v, ok, err := l.git.Head(); err == nil && ok {
+		return v
+	}
+	v, err := version.ReadRevision(l.path(state.RevisionFile))
+	if err != nil {
+		l.con.say(txtNoVersion)
+		l.con.note("version.txt: %v", err)
+	}
+	return v
+}
+
+func (l *launcher) installFailed(err error) int {
+	if errors.Is(err, winsys.ErrDeclined) {
+		l.con.say(txtDeclined)
+	} else {
+		l.con.say(txtInstallFail, err)
+	}
+	return 1
+}
+
+// installDocker downloads Docker Desktop from Docker's address, checks its signature and runs it through UAC.
+func (l *launcher) installDocker(ctx context.Context) error {
+	dir := winsys.TempDir()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	path := filepath.Join(dir, "Docker Desktop Installer.exe")
+	defer os.Remove(path)
+	l.con.say(txtDownloading)
+	sum, err := winsys.Download(ctx, winsys.DockerInstallerURL, path, func(done, total int64) {
+		l.con.say(txtProgress, done*100/total, done>>20, total>>20)
+	})
+	if err != nil {
+		return err
+	}
+	l.con.note("Docker Desktop installer sha256 %s", sum)
+	l.con.say(txtVerifying)
+	if err := winsys.VerifyInstaller(path); err != nil {
+		l.con.say(txtBadInstaller, err)
+		return err
+	}
+	l.con.say(txtInstalling)
+	return winsys.InstallDocker(path)
+}
+
+func (l *launcher) tag() string {
+	if l.st.Current.IsZero() {
+		return "local"
+	}
+	return l.st.Current.String()
+}
+
+func (l *launcher) save() {
+	if err := state.Save(l.path(state.StateFile), l.st); err != nil {
+		l.con.note("save state: %v", err)
+	}
+}
+
+func (l *launcher) fail(err error) {
+	l.st.LastError = err.Error()
+	l.save()
+}
+
+// start brings the app up (B-LAUNCH-6): up, health, migrations, the seed on the first run only, the access sync; then
+// the browser and trennity.
+func (l *launcher) start(ctx context.Context) {
+	if err := l.bringUp(ctx); err != nil {
+		l.con.say(txtStartFail, err)
+		l.con.say(txtStartHint)
+		l.fail(err)
+		l.report(ctx, "start")
+		return
+	}
+	l.st.LastError = ""
+	l.save()
+	l.con.say(txtRunning, l.st.Current)
+	l.open()
+	l.report(ctx, "start")
+	l.offer(ctx)
+}
+
+func (l *launcher) bringUp(ctx context.Context) error {
+	tag := l.tag()
+	if !l.st.Seeded {
+		l.con.say(txtFirstBuild)
+	}
+	l.con.say(txtStarting)
+	if err := l.stack.Up(ctx, tag); err != nil {
+		return err
+	}
+	l.con.say(txtWaiting)
+	if err := l.stack.Healthy(ctx); err != nil {
+		return err
+	}
+	l.con.say(txtMigrating)
+	if err := l.stack.Migrate(ctx, tag); err != nil {
+		return err
+	}
+	if !l.st.Seeded {
+		l.con.say(txtSeeding)
+		if err := l.stack.Seed(ctx, tag); err != nil {
+			return err
+		}
+		l.st.Seeded = true
+		l.save()
+	}
+	return l.stack.SyncAccess(ctx, tag)
+}
+
+func (l *launcher) open() {
+	if err := winsys.OpenBrowser(l.appURL); err != nil {
+		l.con.say(txtOpenBrowserNo, l.appURL)
+		return
+	}
+	l.con.say(txtOpened, l.appURL)
+}
+
+// offer asks trennity for the latest version and says when it is newer (B-LAUNCH-11).
+func (l *launcher) offer(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	rel, err := l.trennity.Latest(ctx)
+	if err != nil {
+		l.once.Report(err)
+		return
+	}
+	if version.Newer(rel.AsVersion(), l.st.Current) {
+		l.con.say(txtNewVersion, rel.AsVersion())
+		if notes := strings.TrimSpace(rel.Notes); notes != "" {
+			l.con.say(txtNewNotes, notes)
+		}
+	}
+}
+
+// report sends the heartbeat (B-LAUNCH-11); a failure is said once a run, never stops the launcher.
+func (l *launcher) report(ctx context.Context, event string) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	if !l.trennity.Enabled() {
+		l.once.Report(trennity.ErrNotConfigured)
+		return
+	}
+	containers, err := l.stack.PS(ctx, l.tag())
+	if err != nil {
+		l.con.note("compose ps: %v", err)
+	}
+	var lastErr *string
+	if l.st.LastError != "" {
+		e := l.st.LastError
+		lastErr = &e
+	}
+	l.once.Report(l.trennity.Heartbeat(ctx, trennity.Beat{
+		InstallID: l.st.InstallID, Version: l.st.Current.String(), Number: l.st.Current.Number, Commit: l.st.Current.Commit,
+		Launcher: launcherVersion, OS: l.osLabel + " " + runtime.GOARCH, Containers: containers, LastError: lastErr, Event: event,
+	}))
+}
+
+func (l *launcher) menu(ctx context.Context) {
+	for {
+		l.con.say(txtMenu)
+		switch l.con.ask(txtChoose) {
+		case "1":
+			l.menuOpen(ctx)
+		case "2":
+			l.menuUpdate(ctx)
+		case "3":
+			l.menuStop(ctx)
+		case "4":
+			if err := l.stack.Logs(ctx, l.tag(), 200, l.con.out); err != nil {
+				l.con.say(txtLogsFail, err)
+			}
+		case "5", "":
+			l.con.say(txtBye, l.appURL)
+			l.report(ctx, "exit")
+			return
+		default:
+			l.con.say(txtWrong)
+		}
+	}
+}
+
+func (l *launcher) menuOpen(ctx context.Context) {
+	quick, cancel := context.WithTimeout(ctx, 3*time.Second)
+	healthy := compose.WaitHTTP(quick, l.stack.HealthURL, 3*time.Second, time.Second) == nil
+	cancel()
+	if !healthy {
+		if err := l.bringUp(ctx); err != nil {
+			l.con.say(txtStartFail, err)
+			l.con.say(txtStartHint)
+			l.fail(err)
+			return
+		}
+		l.st.LastError = ""
+		l.save()
+	}
+	l.open()
+}
+
+func (l *launcher) menuStop(ctx context.Context) {
+	if err := l.stack.Stop(ctx, l.tag()); err != nil {
+		l.con.say(txtStopFail, err)
+		return
+	}
+	l.con.say(txtStopped)
+	l.report(ctx, "stop")
+}
+
+// menuUpdate is «Թարմացնել» (B-LAUNCH-8, -9).
+func (l *launcher) menuUpdate(ctx context.Context) {
+	if len(l.git.Key) == 0 && l.cfg.Repository == "" {
+		l.con.say(txtUpdateOff)
+		return
+	}
+	l.con.say(txtUpdateFetch)
+	res := update.Run(ctx, l.git, &announcing{Stack: l.stack, l: l}, l.st.Current)
+	switch {
+	case res.UpToDate:
+		l.con.say(txtUpToDate, l.st.Current)
+		return
+	case res.Err != nil:
+		l.con.say(txtUpdateFail, res.Error())
+		l.fail(errors.New(res.Error()))
+		l.report(ctx, "update_failed")
+		return
+	}
+	drop := l.st.Advance(res.To)
+	l.st.LastError = ""
+	l.save()
+	if err := l.stack.SyncAccess(ctx, l.tag()); err != nil {
+		l.con.note("access sync after the update: %v", err)
+	}
+	if drop != "" {
+		if err := l.stack.RemoveImage(ctx, drop); err != nil {
+			l.con.note("remove image %s: %v", drop, err)
+		}
+	}
+	l.con.say(txtUpdated, l.st.Current)
+	l.report(ctx, "update")
+}
+
+// announcing says the update's start once main is fetched (the build is where the minutes go).
+type announcing struct {
+	compose.Stack
+	l *launcher
+}
+
+func (a *announcing) Build(ctx context.Context, tag string) error {
+	a.l.con.say(txtUpdating, a.l.st.Current, tag)
+	return a.Stack.Build(ctx, tag)
+}

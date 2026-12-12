@@ -1,8 +1,8 @@
 # autoservice — Ավտոսերվիս
 
 The car service's system: **one repository** (D-PX-973) holding the Laravel application, its front (Inertia + Vue 3 +
-TypeScript on Tabler's CSS, inside `resources/js/`) and the program's hub (`program/`). Local only: branch `main`, no
-remote, nothing pushed.
+TypeScript on Tabler's CSS, inside `resources/js/`), the program's hub (`program/`) and the Windows launcher
+(`launcher/`, [below](#windows-hand-over-as-025)). Local only: branch `main`, no remote, nothing pushed.
 
 ## The stack
 
@@ -248,3 +248,35 @@ The actions (`php artisan route:list --path=clients`, `--path=cars`, `--path=ser
 `flash` (`type`, `message`, `id`; a new client also `car_id`); a value another record holds (a phone, a ՀՎՀՀ, a VIN) is
 refused on its field and `flash` carries `{type: 'refused', field, message, link: {kind, id, label}}` (B-CLIENT-5).
 
+
+## Windows hand-over (AS-025)
+
+The car service reaches a client as **one zip** (D-AS-47, -49): the project, `autoservice.exe` and `ԿԱՐԴԱ.txt`. The
+`.exe` (Go, `launcher/`) installs WSL 2 and Docker Desktop when missing (with the person's consent), brings the app and
+PostgreSQL 17 up in containers, opens `http://localhost:8000`, carries «Թարմացնել» (a pull of GitHub's `main` with a
+read-only deploy key) and tells trennity the install's version and state. Its rules: `program/design/behaviours.md`
+§ 19 (B-LAUNCH); trennity's side: [launcher/TRENNITY.md](launcher/TRENNITY.md).
+
+| Path | What |
+|---|---|
+| `docker-compose.yml` | `db` (postgres:17, volume `pgdata`) and `app` (volume `storage`, `127.0.0.1:8000`); the image tagged per version (`APP_TAG`); the env file from `AUTOSERVICE_ENV` (the launcher's), else `.env` |
+| `docker/app/` | the image: Node builds the front, PHP 8.3 runs `php artisan serve` (4 workers); `php.ini` (5 MB uploads); `entrypoint.sh` (the caches, the server — or a one-off command) |
+| `launcher/` | the Go module: `cmd/autoservice` (the console and its menu), `internal/` — `envfile`, `version`, `update` (the steps and the rollback decision), `source` (go-git, GitHub's host keys), `compose`, `trennity`, `state`, `winsys` (Windows, WSL, Docker Desktop's download and signature, UAC), `secret` (the key, embedded at packaging) |
+| `bin/package-zip.sh` | builds the `.exe` (`GOOS=windows GOARCH=amd64`) with the key and makes `dist/autoservice-<git describe>.zip`; checks its listing |
+
+```sh
+cd launcher && ~/.local/go/bin/go test ./...                       # the launcher's tests (Go from go.dev under ~/.local/go)
+docker compose config -q                                           # the compose file (never `build` on this laptop)
+bin/package-zip.sh ~/keys/autoservice_deploy https://trennity…     # the zip: HEAD (pushed to GitHub's main first)
+```
+
+**The deploy key.** The owner makes it once: `ssh-keygen -t ed25519 -N '' -f ~/keys/autoservice_deploy` (outside this
+repository), and adds the `.pub` on GitHub → the repository → Settings → Deploy keys, **«Allow write access» off**. The
+script refuses a key inside the repository or with a passphrase; anyone holding the `.exe` can read the repository with
+it — a new key (and a new zip) revokes the old one.
+
+**On the client's computer** beside the `.exe`: `app/` (a checkout of `main` after the first update — a file put there
+by hand is removed by the next one), `autoservice.env` (the `APP_KEY` and the database password, written on the first
+run, kept), `launcher.json` (`trennity_url`, the install's `token`), `launcher-state.json`, `version.txt`, `launcher.log`.
+The seeded account is the one above, its password `password`: the app has no page to change it yet (BACKLOG B-034) —
+change it before the zip reaches a client.

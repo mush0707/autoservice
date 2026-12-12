@@ -187,6 +187,11 @@ Look for, most important first:
   away what was typed; an async load that overwrites a choice the person already made; a refusal of a second form in one
   window shown on the first form's fields; a prop read on a partial reload that the page's own key does not cover (the
   orders for a `service.view`-only person); a count's words put on a plain span's `aria-label`.
+- **Learnt in AS-025's review:** a secret compiled into a binary also lands in the build cache (`$GOCACHE`) — the
+  packaging gives the build a cache of its own and removes it; a migration that renames, narrows or drops what the
+  previous version reads (a client's failed update runs the previous code on the migrated database — B-LAUNCH-13); state
+  that is saved only after a long step (a window closed in the middle leaves files, image and state disagreeing); a
+  check of a distinguished name by a regular expression over the whole string (a quoted value can carry «O=…»).
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

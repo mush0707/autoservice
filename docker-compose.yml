@@ -1,0 +1,52 @@
+# The car service on the client's machine (AS-025, D-AS-49): the application and PostgreSQL 17 in containers, brought up
+# by the Windows launcher (launcher/). The launcher writes its env file on the first run (a fresh APP_KEY, a random
+# database password) beside the .exe, outside this folder, and runs `docker compose --env-file <it>` with AUTOSERVICE_ENV
+# naming it — compose reads it for both services. Without them (a developer's `docker compose config`) it is `.env`.
+# The image is built on the client's machine.
+name: autoservice
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-autoservice}
+      POSTGRES_USER: ${DB_USERNAME:-autoservice}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?the launcher writes DB_PASSWORD into its env file}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+    # One tag per version: an update builds the new tag beside the running one, so a failed update leaves the previous
+    # image to run (B-LAUNCH-9).
+    image: autoservice-app:${APP_TAG:-local}
+    restart: unless-stopped
+    env_file:
+      - path: ${AUTOSERVICE_ENV:-.env}
+        required: true
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+      LOG_CHANNEL: stderr
+      PHP_CLI_SERVER_WORKERS: "4"
+    # Only this computer by default (B-LAUNCH-5); APP_BIND=0.0.0.0 in .env opens it to the service's network.
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8000}:8000"
+    volumes:
+      - storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  storage:

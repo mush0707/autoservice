@@ -1,0 +1,23 @@
+# What the application image never takes (AS-025): secrets, the machine's dependencies, the program's hub, the launcher.
+.env
+.env.*
+!.env.example
+.git
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/private/*
+bootstrap/cache/*.php
+program
+launcher
+dist
+tests
+docker-compose.yml
+*.zip
+*.exe

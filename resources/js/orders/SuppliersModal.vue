@@ -77,7 +77,7 @@ const title = computed(() => (mode.value === 'list' ? t('orders.sup.title') : ed
           <table class="table table-vcenter card-table m-0">
             <thead>
               <tr>
-                <th>{{ t('orders.sup.name') }}</th>
+                <th class="text-nowrap">{{ t('orders.sup.name') }}</th>
                 <th class="text-nowrap">{{ t('orders.sup.country') }}</th>
                 <th class="text-nowrap">{{ t('orders.sup.phone') }} · {{ t('orders.sup.email') }}</th>
                 <th class="text-nowrap">{{ t('orders.sup.state') }}</th>

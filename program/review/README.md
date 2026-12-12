@@ -143,6 +143,10 @@ Look for, most important first:
   by its links alone takes a record that names another owner and was linked by mistake; a record of another named owner
   is refused or listed, never deleted silently — and the rows the plan read are locked (the parents too, so a new link
   waits) before the checks run.
+- **A width any text can drive** (AS-019): a box sized by its content (`width: fit-content`, a column without a width)
+  grows for the longest line in it — a reason, an error, a lead sentence — not only for the content it is meant to fit;
+  the intended content alone sets the width (the rest held, `contain: inline-size`) and every free text in it has a
+  measure (`tb-cell-text`), checked with the longest text and with an error shown.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

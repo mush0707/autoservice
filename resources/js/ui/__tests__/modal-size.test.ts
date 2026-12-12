@@ -43,9 +43,14 @@ describe('the window sizes (B-MODAL-2)', () => {
   })
 
   it('app.css: the fit grows to the table, between lg and the screen less the gutters, above the phone only', () => {
-    const media = appCss.indexOf('@media (min-width: 576px) {\n  /* Only the table sets the width')
-    expect(media).toBeGreaterThanOrEqual(0)
+    // the media block that holds the fit's selector, found by the selector, not by a comment
+    const sel = appCss.indexOf('.modal-dialog.tb-modal-fit:has(.table-responsive) {')
+    expect(sel).toBeGreaterThanOrEqual(0)
+    const media = appCss.lastIndexOf('@media', sel)
+    expect(appCss.slice(media, appCss.indexOf('{', media))).toMatch(/min-width:\s*576px/) // the phone unchanged
     const block = appCss.slice(media, appCss.indexOf('\n}\n', media))
+    // only xl's windows: every rule of the block is scoped to tb-modal-fit
+    for (const m of block.matchAll(/^\s*([^{}@/*][^{}]*)\{/gm)) expect(m[1], m[1]).toMatch(/tb-modal-fit/)
     const fit = block.slice(block.indexOf('.modal-dialog.tb-modal-fit:has(.table-responsive) {'), block.indexOf('}', block.indexOf('.modal-dialog.tb-modal-fit:has')))
     expect(fit).toMatch(/width:\s*fit-content/)
     expect(fit).toMatch(/min-width:\s*var\(--tblr-modal-width\)/)

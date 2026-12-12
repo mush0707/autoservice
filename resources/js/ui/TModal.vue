@@ -9,7 +9,8 @@
  * `dirty`: every way of closing it (✕, Escape, «Չեղարկել» through the footer's `close`) asks the unsaved-changes
  * guard first (B-GUARD-2). `closeOnOutside` false for a form or a confirm (B-MODAL-7).
  * `size="xl"`: a window with a table (B-MODAL-2, G-UX-28) — as wide as its table needs, from lg's width up to the
- * screen less the page gutters (B-LAYOUT-1); on a phone the same width as every window, the table scrolling inside.
+ * screen less the page gutters (B-LAYOUT-1); on a phone the same width as every window, its table record rows
+ * (B-TABLE-7) or scrolling inside.
  */
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'

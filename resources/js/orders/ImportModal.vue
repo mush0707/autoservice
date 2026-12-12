@@ -188,7 +188,7 @@ function confirm() {
               <thead>
                 <tr>
                   <th class="text-nowrap">{{ t('orders.imp.colCode') }}</th>
-                  <th>{{ t('orders.show.part') }}</th>
+                  <th class="text-nowrap">{{ t('orders.show.part') }}</th>
                   <th class="text-end text-nowrap">{{ t('orders.imp.colInFile') }}</th>
                   <th class="text-end text-nowrap">{{ t('orders.show.ordered') }}</th>
                   <th class="text-end text-nowrap">{{ t('orders.imp.colDiff') }}</th>
@@ -201,7 +201,7 @@ function confirm() {
                   <td><span class="font-monospace small text-nowrap">{{ r.code }}</span><div v-if="r.old" class="text-secondary small">{{ t('orders.imp.oldCode') }}</div></td>
                   <td>
                     <div class="lh-sm tb-cell-text">{{ r.desc }}</div>
-                    <div v-if="r.reason" class="small d-flex gap-1 align-items-center"><IconBan :size="14" aria-hidden="true" />{{ r.reason }}</div>
+                    <div v-if="r.reason" class="small d-flex gap-1 align-items-center tb-cell-text"><IconBan :size="14" aria-hidden="true" />{{ r.reason }}</div>
                   </td>
                   <td class="text-end tb-num">{{ r.qty }}</td>
                   <td class="text-end tb-num">{{ r.ord }}</td>

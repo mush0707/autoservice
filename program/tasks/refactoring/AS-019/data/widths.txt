@@ -1,13 +1,16 @@
-# AS-019 — measured with Playwright (Chromium 1248) against the worktree's build on :8619, autoservice_dev, light theme, 2026-12-12.
+# AS-019 — measured with Playwright (Chromium 1248) against the worktree's build on :8619, autoservice_dev, light theme, 2026-12-12, after the review's fixes.
 # <window> <viewport> {dialog width px, table scrollWidth/clientWidth (equal = no horizontal scroll), each heading's width}
-remAll 1440 {"title":"Մնացած · բոլոր պատվերները","dialog":983,"tables":"931/931","ths":":52 | Պահեստամաս ·:209 | Պատվեր:105 | Պատվիրված:108 | Ինվոյսում:104 | Մնացած:80 | Նոր պատվերու:273"}
-remAll 1000 {"title":"Մնացած · բոլոր պատվերները","dialog":968,"tables":"916/916","ths":":52 | Պահեստամաս ·:207 | Պատվեր:105 | Պատվիրված:108 | Ինվոյսում:104 | Մնացած:80 | Նոր պատվերու:260"}
+# 768: the screen itself is narrower than the general «Մնացած»'s columns (776 px of table in a 736 px window), so its table scrolls inside — B-MODAL-2 allows it; 390: record rows, no table.
+remAll 1440 {"title":"Մնացած · բոլոր պատվերները","dialog":854,"tables":"802/802","ths":":52 | Պահեստամաս ·:209 | Պատվեր:105 | Պատվիրված:108 | Ինվոյսում:104 | Մնացած:80 | Նոր պատվերու:143"}
+remAll 1000 {"title":"Մնացած · բոլոր պատվերները","dialog":854,"tables":"802/802","ths":":52 | Պահեստամաս ·:209 | Պատվեր:105 | Պատվիրված:108 | Ինվոյսում:104 | Մնացած:80 | Նոր պատվերու:143"}
 remAll 390 {"title":"Մնացած · բոլոր պատվերները","dialog":374,"tables":"","ths":""}
+remAll 768 {"title":"Մնացած · բոլոր պատվերները","dialog":736,"tables":"776/684","ths":":52 | Պահեստամաս ·:184 | Պատվեր:105 | Պատվիրված:108 | Ինվոյսում:104 | Մնացած:80 | Նոր պատվերու:143"}
 import 1440 {"title":"Մուտքագրել ինվոյս","dialog":950,"tables":"898/898","ths":"Կոդ:172 | Պահեստամաս:324 | Ֆայլում:84 | Պատվիրված:108 | Տարբ.:63 | Գին:60 | Գումար:87"}
 import 1000 {"title":"Մուտքագրել ինվոյս","dialog":950,"tables":"898/898","ths":"Կոդ:172 | Պահեստամաս:324 | Ֆայլում:84 | Պատվիրված:108 | Տարբ.:63 | Գին:60 | Գումար:87"}
-impStep1 1440 {"title":"Մուտքագրել ինվոյս","dialog":720,"tables":"","ths":""}
-impStep1 1000 {"title":"Մուտքագրել ինվոյս","dialog":720,"tables":"","ths":""}
 remOrder 1440 {"title":"Մնացած · P-0006","dialog":720,"tables":"668/668","ths":"Պահեստամաս ·:346 | Պատվիրված:108 | Ինվոյսում:107 | Մնացած:107"}
 suppliers 1440 {"title":"Մատակարարներ","dialog":852,"tables":"800/800","ths":"Անվանում:231 | Երկիր:105 | Հեռախոս · Էլ:170 | Վիճակ:102 | Գործողությու:191"}
+code 1440 {"title":"Կոդ · 15.6 դյույմանոց էկրանի կոփված ապակուց պաշտպանիչ","dialog":540,"tables":"490/490","ths":"Ամսաթիվ, ժամ:127 | Ով:148 | Հին → նոր:215"}
+price 1440 {"title":"Վաճառքի գին · Փորձնական մաս AS006","dialog":540,"tables":"490/490","ths":"Ամսաթիվ, ժամ:167 | Ով:195 | Հին → նոր:128"}
 supForm 1440 {"title":"Նոր մատակարար","dialog":720,"tables":"","ths":""}
+impStep1 1440 {"title":"Մուտքագրել ինվոյս","dialog":720,"tables":"","ths":""}
 makes 1440 {"title":"Մակնիշներ և մոդելներ","dialog":720,"tables":"439/439","ths":"Մոդել:132 | Տարիներ:133 | Մաս:53 | Գործողությու:121"}

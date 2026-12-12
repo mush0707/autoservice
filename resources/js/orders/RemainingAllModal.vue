@@ -92,12 +92,12 @@ function create() {
             <thead>
               <tr>
                 <th v-if="picking" class="w-1"><label class="tb-check-hit"><input type="checkbox" class="form-check-input m-0" :checked="allOn" :aria-label="t('orders.rem.pickAll')" @change="toggleAll" /></label></th>
-                <th>{{ t('orders.show.part') }} · {{ t('orders.imp.colCode') }}</th>
+                <th class="text-nowrap">{{ t('orders.show.part') }} · {{ t('orders.imp.colCode') }}</th>
                 <th class="text-nowrap">{{ t('orders.list.colOrder') }}</th>
                 <th class="text-end text-nowrap">{{ t('orders.show.ordered') }}</th>
                 <th class="text-end text-nowrap">{{ t('orders.rem.colInInv') }}</th>
                 <th class="text-end text-nowrap">{{ t('orders.show.remaining') }}</th>
-                <th v-if="picking" class="text-nowrap">{{ t('orders.rem.colNew') }}</th>
+                <th v-if="picking" class="w-1 text-nowrap">{{ t('orders.rem.colNew') }}</th>
               </tr>
             </thead>
             <tbody>

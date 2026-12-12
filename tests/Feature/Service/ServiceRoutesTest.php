@@ -253,7 +253,25 @@ final class ServiceRoutesTest extends TestCase
 
         $this->get('/service')->assertInertia(fn (Assert $p) => $p->component('Service/Index')
             ->where('workOrders.data.0.client.name', 'Աննա')->where('workOrders.data.0.car.plate', '01 AA 001')
-            ->where('statuses', WorkOrder::STATUSES)->has('library')->has('makes')->missing('clientOptions'));
+            ->where('statuses', WorkOrder::STATUSES)->has('library')->missing('clientOptions')
+            // the filters' counts (AS-022): by status; the open ones waiting for the warehouse / with a line answered in part
+            ->where('counts.status.in_work', 1)->where('counts.status.cancelled', 1)->where('counts.parts.waiting', 1)->where('counts.parts.missing', 0));
+    }
+
+    public function test_the_new_work_order_page_picks_its_client_and_car(): void
+    {
+        $aram = $this->client('Արամ', '091 23 45 67');
+        $car = $this->car($aram, ['plate' => '35 OS 350']);
+        $gone = $this->client('Գոռ', '093 11 11 11');
+        $gone->update(['is_archived' => true]);
+
+        $this->get('/service/new')->assertOk()->assertInertia(fn (Assert $p) => $p->component('Service/New')
+            ->where('client', null)->where('carId', null)->has('makes')->missing('clientOptions'));
+        $this->get("/service/new?client={$aram->id}&car={$car->id}")->assertInertia(fn (Assert $p) => $p
+            ->where('client.name', 'Արամ')->where('client.cars.0.plate', '35 OS 350')->where('carId', $car->id));
+        // a car of another client is not picked; an archived client is never offered (B-CLIENT-8)
+        $this->get("/service/new?client={$aram->id}&car=999999")->assertInertia(fn (Assert $p) => $p->where('carId', null));
+        $this->get("/service/new?client={$gone->id}")->assertInertia(fn (Assert $p) => $p->where('client', null));
     }
 
     public function test_the_client_picker_is_read_on_a_partial_reload(): void
@@ -262,7 +280,7 @@ final class ServiceRoutesTest extends TestCase
         $this->car($aram, ['plate' => '35 OS 350']);
         $this->client('Աննա', '093 00 00 00');
 
-        $this->get('/service?client_q=35os', ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Service/Index', 'X-Inertia-Partial-Data' => 'clientOptions', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])
+        $this->get('/service/new?client_q=35os', ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Service/New', 'X-Inertia-Partial-Data' => 'clientOptions', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])
             ->assertOk()->assertJsonCount(1, 'props.clientOptions')->assertJsonPath('props.clientOptions.0.name', 'Արամ')
             ->assertJsonPath('props.clientOptions.0.cars.0.plate', '35 OS 350')->assertJsonPath('props.clientOptions.0.phone', '+374 91 23 45 67');
     }
@@ -286,10 +304,11 @@ final class ServiceRoutesTest extends TestCase
         $this->put("/services/{$service->id}/archived", ['is_archived' => true])->assertSessionHasNoErrors();
         $this->post('/services', $ok)->assertSessionHasErrors(['name_hy' => '«Յուղի փոխարինում» ծառայությունն այս խմբում արխիվացված է։ Վերականգնեք այն։']);
 
-        // the list's window sees the archived marked; a work order's page only the active
+        // the window sees the archived marked, from the list and from a work order's page (its picker offers the active only —
+        // the page filters, AS-022); «Օգտագործված» counts the work orders that hold the work
         $order = $this->workOrder();
-        $this->get('/service')->assertInertia(fn (Assert $p) => $p->where('library.0.services.0.is_archived', true));
-        $this->get("/service/{$order->id}")->assertInertia(fn (Assert $p) => $p->has('library.0.services', 0));
+        $this->get('/service')->assertInertia(fn (Assert $p) => $p->where('library.0.services.0.is_archived', true)->where('library.0.services.0.used', 0));
+        $this->get("/service/{$order->id}")->assertInertia(fn (Assert $p) => $p->where('library.0.services.0.is_archived', true));
         $this->put("/services/{$service->id}/archived", ['is_archived' => false])->assertSessionHasNoErrors();
         $this->assertFalse($service->refresh()->is_archived);
     }
@@ -304,6 +323,7 @@ final class ServiceRoutesTest extends TestCase
         $this->get('/service')->assertOk();
         $this->get("/service/{$order->id}")->assertOk();
         $this->post('/service', [])->assertForbidden();
+        $this->get('/service/new')->assertForbidden();
         $this->put("/service/{$order->id}/status", ['status' => 'in_work'])->assertForbidden();
         $this->put("/service/{$order->id}/cancel", ['reason' => 'x'])->assertForbidden();
         $this->post("/service/{$order->id}/works", [])->assertForbidden();
@@ -318,6 +338,7 @@ final class ServiceRoutesTest extends TestCase
 
         $this->actingAs($this->personWith(['service.manage']));
         $this->get('/service')->assertForbidden();
+        $this->get('/service/new')->assertOk();
         $this->put("/service/{$order->id}/status", ['status' => 'in_work'])->assertSessionHasNoErrors();
         $this->post('/services/groups', [])->assertForbidden();
         $this->put("/services/{$service->id}/archived", ['is_archived' => true])->assertForbidden();
@@ -330,6 +351,7 @@ final class ServiceRoutesTest extends TestCase
         $this->get('/service')->assertRedirect('/login');
         $this->get("/service/{$order->id}")->assertRedirect('/login');
         $this->post('/service', [])->assertRedirect('/login');
+        $this->get('/service/new')->assertRedirect('/login');
         $this->post('/services', [])->assertRedirect('/login');
         foreach ([['put', "/service/{$order->id}/status"], ['put', "/service/{$order->id}/cancel"], ['post', "/service/{$order->id}/works"],
             ['put', "/service/{$order->id}/works/{$work->id}"], ['delete', "/service/{$order->id}/works/{$work->id}"], ['post', "/service/{$order->id}/parts"],

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Service;
 
 use App\Clients\Phone;
 use App\Clients\Views;
+use App\Models\Car;
+use App\Models\Client;
 use App\Models\ClientPhone;
 use App\Models\Sale;
 use App\Models\Service;
@@ -64,6 +66,25 @@ final class PageController
             ]),
             'statuses' => WorkOrder::STATUSES,
             'library' => self::library(true),
+            'counts' => self::counts(),
+        ]);
+    }
+
+    /**
+     * S2, the new work order's page (AS-022, the approved design: a page with its sticky foot, the client and the car made in
+     * place). `?client=` (and `?car=`) pick them — from the client's or the car's page, or after «+ Նոր հաճախորդ» /
+     * «+ Նոր մեքենա» answered their ids (B-CLIENT-7, B-WORK-15); an archived client is never picked (B-CLIENT-8).
+     * `clientOptions` is the picker, read on a partial reload with `?client_q=`.
+     */
+    public function create(Request $request): Response
+    {
+        $client = $request->integer('client') > 0
+            ? Client::query()->where('is_archived', false)->with(['phones', 'cars.model.make'])->find($request->integer('client'))
+            : null;
+
+        return Inertia::render('Service/New', [
+            'client' => $client ? [...Views::client($client), 'cars' => $client->cars->map(fn (Car $car) => Views::car($car))->all()] : null,
+            'carId' => $client && $client->cars->contains('id', $request->integer('car')) ? $request->integer('car') : null,
             'makes' => Views::makes(),
             'clientOptions' => Inertia::optional(fn () => Views::options((string) $request->query('client_q', ''))),
         ]);
@@ -112,8 +133,26 @@ final class PageController
                 // S8: after «Հանձնել» its sale with a link (AS-021, B-EXIT-8)
                 'sale' => ($sale = Sale::query()->where('work_order_id', $o->id)->first(['id', 'number', 'total'])) ? ['id' => $sale->id, 'number' => $sale->number, 'total' => $sale->total] : null,
             ],
-            'library' => self::library(false),
+            // S3's picker offers the active works; S9's window, opened from this page too, shows the archived marked (B-SERVICE-3)
+            'library' => self::library(true),
         ]);
+    }
+
+    /**
+     * S1's filter counts (AS-022, the design's numbers beside each option): the work orders by status, and the open ones with a
+     * request the warehouse has not answered / with a line answered in part (B-WORK-14).
+     *
+     * @return array{status: array<string, int>, parts: array{waiting: int, missing: int}}
+     */
+    private static function counts(): array
+    {
+        return [
+            'status' => WorkOrder::query()->groupBy('status')->selectRaw('status, count(*) as n')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all(),
+            'parts' => [
+                'waiting' => (new self)->search(['q' => '', 'status' => null, 'parts' => 'waiting'])->count(),
+                'missing' => (new self)->search(['q' => '', 'status' => null, 'parts' => 'missing'])->count(),
+            ],
+        ];
     }
 
     /**
@@ -124,11 +163,18 @@ final class PageController
      */
     private static function library(bool $archived): array
     {
+        $used = WorkOrderWork::query()->whereNotNull('service_id')->groupBy('service_id')
+            ->selectRaw('service_id, count(distinct work_order_id) as n')->pluck('n', 'service_id');
+
         return ServiceGroup::query()->orderBy('sort')->orderBy('id')
             ->with(['services' => fn ($q) => $q->when(! $archived, fn ($s) => $s->where('is_archived', false))])->get()
             ->map(fn (ServiceGroup $g) => [
                 'id' => $g->id, 'name_hy' => $g->name_hy, 'name_en' => $g->name_en, 'sort' => $g->sort,
-                'services' => $g->services->map(fn (Service $s) => ['id' => $s->id, 'name_hy' => $s->name_hy, 'name_en' => $s->name_en, 'price' => $s->price, 'is_archived' => $s->is_archived])->all(),
+                'services' => $g->services->map(fn (Service $s) => [
+                    'id' => $s->id, 'name_hy' => $s->name_hy, 'name_en' => $s->name_en, 'price' => $s->price, 'is_archived' => $s->is_archived,
+                    // S9's «Օգտագործված»: in how many work orders (AS-022)
+                    'used' => (int) ($used[$s->id] ?? 0),
+                ])->all(),
             ])->all();
     }
 

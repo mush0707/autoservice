@@ -166,6 +166,8 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::get('/', [Service\PageController::class, 'index']);
             Route::get('{workOrder}', [Service\PageController::class, 'show'])->whereNumber('workOrder')->name('.show');
         });
+        // S2, the new work order's page (AS-022, the approved design: a page, not a window)
+        Route::get('new', [Service\PageController::class, 'create'])->middleware('permission:service.manage')->name('.create');
         Route::middleware('permission:service.manage')->controller(Service\WorkOrderController::class)
             ->whereNumber(['workOrder', 'work', 'part'])->scopeBindings()->group(function () {
                 Route::post('/', 'store')->name('.store');

@@ -42,7 +42,9 @@ final class ClientsRoutesTest extends TestCase
             ->has('clients.data', 2)->has('makes')
             ->where('clients.data.0.name', 'Արարատ Տաքսի')->where('clients.data.0.open_count', 1)->where('clients.data.0.kind', 'company')
             ->where('clients.data.0.cars.0.plate', '77 TX 777')->whereNot('clients.data.0.last_visit', null)
-            ->where('clients.data.1.phone', '+374 91 23 45 67')->where('clients.data.1.last_visit', null));
+            ->where('clients.data.1.phone', '+374 91 23 45 67')->where('clients.data.1.last_visit', null)
+            // the filters' counts (AS-022): the active by kind and by car, the archived apart
+            ->where('counts.kind.company', 1)->where('counts.kind.person', 1)->where('counts.car.with', 2)->where('counts.car.without', 0)->where('counts.archived', 1));
 
         $this->assertSame(['Արամ Պետրոսյան'], array_column($names('/clients?q=արամ'), 'name'));
         $this->assertSame(['Արամ Պետրոսյան'], array_column($names('/clients?q=091 23'), 'name'));
@@ -123,7 +125,8 @@ final class ClientsRoutesTest extends TestCase
             ->where('client.name', 'Արամ Պետրոսյան')->where('client.open_count', 1)
             ->where('client.phones.0.phone', '+37491234567')->where('client.phones.0.display', '+374 91 23 45 67')
             ->where('cars.0.plate', '35 OS 350')->where('cars.0.mileage', 1200)->whereNot('cars.0.last_visit', null)
-            ->where('workOrders.0.number', $order->number)->where('workOrders.0.total', 0)->has('makes'));
+            ->where('workOrders.0.number', $order->number)->where('workOrders.0.total', 0)->where('workOrders.0.works', [])->has('makes')
+            ->where('client.since', now('Asia/Yerevan')->format('d.m.Y')));
 
         $this->put("/clients/{$client->id}/archived", ['is_archived' => true])
             ->assertSessionHasErrors(['is_archived' => "Հաճախորդը բաց տեխսպասարկում ունի ({$order->number})։ Նախ փակեք կամ չեղարկեք այն, հետո արխիվացրեք։"]);

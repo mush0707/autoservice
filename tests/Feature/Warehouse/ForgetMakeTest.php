@@ -72,8 +72,7 @@ final class ForgetMakeTest extends TestCase
         $this->artisan('as:forget-make', ['make' => 'gone'])
             ->expectsOutputToContain('Dry run — would forget «Gone»')
             ->expectsOutputToContain('Models: Han, Seal')
-            ->expectsOutputToContain('GONE 1')
-            ->expectsOutputToContain('— 1')
+            ->expectsOutputToContain('Parts by brand: GONE 1, — 1')
             ->expectsOutputToContain('A-01-01')
             ->expectsOutputToContain('2 -> 1')
             ->expectsOutputToContain('Gone-ի համար ադապտեր')
@@ -140,6 +139,65 @@ final class ForgetMakeTest extends TestCase
             ->assertFailed();
 
         $this->assertSame($before, $this->counts());
+    }
+
+    public function test_a_damaged_item_of_the_part_on_another_parts_invoice_row_refuses(): void
+    {
+        Storage::fake('local');
+        ['gone' => $gone] = $this->world();
+        $this->order(['OTHER-1' => '2'], $this->supplier(), Order::ACTIVE, 'SUP-9');
+        $invoice = $this->invoice([['OTHER-1', '2', 'SUP-9']], 'INV-88');
+        DB::table('damaged_items')->insert(['invoice_line_id' => $invoice->lines()->value('id'), 'part_id' => $gone->id,
+            'quantity' => '1', 'user_id' => $this->someone()->id, 'created_at' => now()]);
+        $before = $this->counts();
+
+        $this->artisan('as:forget-make', ['make' => 'Gone', '--apply' => true])
+            ->expectsOutputToContain('invoice INV-88')
+            ->assertFailed();
+
+        $this->assertSame($before, $this->counts());
+    }
+
+    public function test_an_invoice_row_on_the_parts_order_line_refuses_by_the_line(): void
+    {
+        Storage::fake('local');
+        ['gone' => $gone] = $this->world();
+        $order = $this->order(['G-2' => '2'], $this->supplier(), Order::ACTIVE, 'SUP-7');
+        $invoice = $this->invoice([['G-2', '2', 'SUP-7']], 'INV-99');
+        // the row keeps its order line; its own part column emptied, the line still names the part
+        DB::table('invoice_lines')->where('invoice_id', $invoice->id)->update(['part_id' => null]);
+
+        $this->artisan('as:forget-make', ['make' => 'Gone'])
+            ->expectsOutputToContain("{$order->number}; invoice INV-99")
+            ->assertFailed();
+    }
+
+    public function test_a_part_of_another_brand_fitting_only_the_makes_models_refuses(): void
+    {
+        $this->world();
+        $stray = $this->part(['name_hy' => 'Սխալ կապ', 'brand' => 'Changan', 'oem_code' => 'S-1'], ['S-1']);
+        $stray->models()->attach($this->model('Gone', 'Seal')->id);
+        $before = $this->counts();
+
+        $this->artisan('as:forget-make', ['make' => 'Gone', '--apply' => true])
+            ->expectsOutputToContain("Parts of another brand fitting only this make: #{$stray->id} Սխալ կապ (Changan)")
+            ->assertFailed();
+
+        $this->assertSame($before, $this->counts());
+    }
+
+    public function test_a_part_that_names_the_make_in_its_brand_or_a_code_is_listed_and_kept(): void
+    {
+        $this->world();
+        $variant = $this->part(['name_hy' => 'Զտիչ', 'brand' => 'Gone Auto', 'oem_code' => 'V-1'], ['V-1']);
+        $coded = $this->part(['name_hy' => 'Լամպ', 'brand' => 'Nevo', 'oem_code' => 'N-1'], ['N-1', 'GONE-77']);
+
+        $this->artisan('as:forget-make', ['make' => 'Gone', '--apply' => true])
+            ->expectsOutputToContain('Զտիչ')
+            ->expectsOutputToContain('Լամպ')
+            ->assertSuccessful();
+
+        $this->assertSame(2, Part::query()->whereKey([$variant->id, $coded->id])->count());
     }
 
     public function test_a_part_that_fits_another_makes_model_too_refuses(): void

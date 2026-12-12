@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\DB;
  * its models, with every row that hangs on them (codes, code and price history, model links, stock). A dry run unless
  * `--apply`; the apply recomputes the plan inside one transaction with the parts' rows locked. It refuses, deleting
  * nothing, when such a part is on an order's line, an invoice's row or among the damaged (the history keeps its part —
- * B-PARTS-12), or when a part fits one of the make's models and a model of another make (the owner decides). A part of
- * another brand that only names the make in its name or code is listed, never deleted.
+ * B-PARTS-12), when a part fits one of the make's models and a model of another make, or when a part of another brand
+ * fits only the make's models (the owner decides). A part that only names the make (its name, brand or a code) is listed,
+ * never deleted.
  */
 #[Signature('as:forget-make {make : the make\'s name, any case («Nevo»)} {--apply : delete; without it nothing is written}')]
 #[Description('Forget a car make: its models, its parts and every row on them (a dry run unless --apply)')]
@@ -66,7 +67,9 @@ final class ForgetMake extends Command
     {
         $needle = mb_strtolower($name);
         $make = DB::table('vehicle_makes')->whereRaw('lower(name) = ?', [$needle])->when($lock, fn ($q) => $q->lockForUpdate())->first();
-        $models = $make ? DB::table('vehicle_models')->where('make_id', $make->id)->orderBy('name')->get(['id', 'name']) : collect();
+        // the models locked too: a link made to one of them meanwhile waits, then fails on its foreign key
+        $models = $make ? DB::table('vehicle_models')->where('make_id', $make->id)->when($lock, fn ($q) => $q->lockForUpdate())
+            ->orderBy('name')->get(['id', 'name']) : collect();
         $modelIds = $models->pluck('id')->all();
 
         // the parts of the brand, and the parts whose every model link is one of the make's models
@@ -100,6 +103,13 @@ final class ForgetMake extends Command
             ->whereExists(fn ($q) => $q->from('part_vehicle_model')->whereColumn('part_vehicle_model.part_id', 'parts.id')
                 ->when($modelIds !== [], fn ($q) => $q->whereNotIn('part_vehicle_model.vehicle_model_id', $modelIds)))
             ->orderBy('parts.id')->get(['parts.id', 'parts.name_hy', 'parts.brand']);
+        // a part that fits only the make's models but carries another brand («Changan» linked by mistake): never taken
+        // silently with the make — the owner decides (B-PARTS-13)
+        $otherBrand = $parts->filter(fn ($p) => trim((string) $p->brand) !== '' && mb_strtolower(trim($p->brand)) !== $needle);
+        if ($otherBrand->isNotEmpty()) {
+            $refusals[] = 'Parts of another brand fitting only this make: '
+                .$otherBrand->map(fn ($p) => "#{$p->id} {$p->name_hy} ({$p->brand})")->implode(', ').'.';
+        }
         if ($mixed->isNotEmpty()) {
             $refusals[] = 'Parts fitting another make\'s model too: '
                 .$mixed->map(fn ($p) => "#{$p->id} {$p->name_hy} ({$p->brand})")->implode(', ').'.';
@@ -113,11 +123,13 @@ final class ForgetMake extends Command
             ->get(['stock.id', 'stock.cell_id', 'stock.place_description_id', 'stock.quantity', 'parts.name_hy', 'parts.unit',
                 'warehouse_cells.full_code', 'place_descriptions.text']);
 
-        // listed, never deleted: another brand's part that names the make
+        // listed, never deleted: another part that names the make — in its name, its brand («BYD Auto») or one of its codes
         $like = '%'.addcslashes($needle, '%_\\').'%';
         $named = DB::table('parts')->whereNotIn('id', $ids)
             ->where(fn ($q) => $q->whereRaw('lower(name_hy) like ?', [$like])->orWhereRaw('lower(name_en) like ?', [$like])
-                ->orWhereRaw('lower(oem_code) like ?', [$like]))
+                ->orWhereRaw('lower(oem_code) like ?', [$like])->orWhereRaw('lower(brand) like ?', [$like])
+                ->orWhereExists(fn ($c) => $c->from('part_codes')->whereColumn('part_codes.part_id', 'parts.id')
+                    ->whereRaw('lower(part_codes.code) like ?', [$like])))
             ->orderBy('id')->get(['id', 'name_hy', 'brand']);
 
         $counts = [

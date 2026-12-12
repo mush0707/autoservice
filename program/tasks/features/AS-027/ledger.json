@@ -1,0 +1,9 @@
+{
+  "id": "AS-027", "title": "The launcher speaks English", "kind": "ticket", "zb": "D-AS-54", "repo": "autoservice", "type": "features",
+  "versions": [{"id": null, "scope": null, "status": "todo"}], "version": "backlog", "status": "todo",
+  "state_note": "written by the planner on D-AS-54; its chat started", "apps": ["launcher"], "screens": [], "complexity": 1,
+  "report": null, "source": null, "needs": ["AS-025"], "decisions": ["D-AS-54"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["the launcher's texts in English"]},
+  "engineering": {"done": [], "planned": ["texts.go", "README.txt"]},
+  "updated_at": "2026-12-12 10:45 +04:00"
+}

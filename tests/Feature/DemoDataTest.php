@@ -38,8 +38,8 @@ final class DemoDataTest extends TestCase
 
     /** The tables the demo may write without recording them: what B-DEMO-2 keeps and the shared stock (B-DEMO-5). */
     private const KEPT = [
-        'users', 'roles', 'permissions', 'role_user', 'permission_role', 'migrations', 'sessions', 'cache', 'cache_locks', 'jobs',
-        'parts', 'part_codes', 'part_price_changes', 'part_code_changes', 'part_kinds', 'part_sections', 'part_vehicle_models', 'vehicle_makes', 'vehicle_models',
+        'users', 'roles', 'permissions', 'user_role', 'role_permission', 'migrations', 'sessions', 'cache', 'cache_locks', 'jobs',
+        'parts', 'part_codes', 'part_price_changes', 'part_code_changes', 'part_kinds', 'part_sections', 'part_vehicle_model', 'vehicle_makes', 'vehicle_models',
         'warehouses', 'warehouse_rows', 'warehouse_racks', 'warehouse_cells', 'place_descriptions',
         'services', 'service_groups', 'order_scenarios', 'stock', 'demo_rows',
     ];
@@ -140,14 +140,18 @@ final class DemoDataTest extends TestCase
         app(StockService::class)->put($heater, Place::cell($cell), 3000);
         $demoOrder = WorkOrder::query()->where('status', WorkOrder::ACCEPTED)->sole();
         app(WorkOrderService::class)->addWork($demoOrder, ['name' => 'Լրացուցիչ ստուգում', 'price' => 1000]);
+        // the demo's own request holds all 3 unplaced: it goes with the demo, so it never counts against the take-back
+        DB::table('stock_reservations')->insert(['work_order_part_id' => DB::table('work_order_parts')->value('id'),
+            'stock_id' => Stock::query()->where('part_id', $heater->id)->whereNull('cell_id')->value('id'), 'quantity' => '3.000', 'user_id' => $this->admin_()->id, 'created_at' => now()]);
         $files = Invoice::query()->pluck('file_path')->all();
         $kept = [
             'parts' => Part::query()->count(), 'services' => Service::query()->count(), 'cells' => WarehouseCell::query()->count(),
             'users' => User::query()->count(), 'scenario' => OrderScenario::query()->count(),
         ];
 
-        $this->actingAs($this->admin_())->from('/orders')->delete('/demo-data')
-            ->assertRedirect('/orders')->assertSessionHasNoErrors()
+        // pressed on a demo order's own page: the answer opens the home page, never the record just removed (B-DEMO-7)
+        $this->actingAs($this->admin_())->from('/orders/'.Order::query()->value('id'))->delete('/demo-data')
+            ->assertRedirect('/')->assertSessionHasNoErrors()
             ->assertSessionHas('flash.type', 'success')
             ->assertSessionHas('flash.counts', ['suppliers' => 3, 'orders' => 8, 'invoices' => 3, 'clients' => 4, 'cars' => 5, 'work_orders' => 4])
             ->assertSessionHas('flash.message', 'Փորձնական տվյալները հեռացված են՝ 3 մատակարար, 8 պատվեր, 3 ինվոյս, 4 հաճախորդ, 5 մեքենա, 4 տեխսպասարկում։');
@@ -199,6 +203,45 @@ final class DemoDataTest extends TestCase
         }
     }
 
+    /** B-DEMO-5: a demo sale and a shelf write-off took stock out — it goes back; a written-off return and a damaged item's write-off never moved stock. */
+    public function test_the_stock_the_demos_documents_took_out_goes_back(): void
+    {
+        $this->demo();
+        $by = $this->admin_()->id;
+        $heater = Part::query()->whereHas('codes', fn ($q) => $q->where('code', 'C673F280104-3803'))->sole();
+        $cell = $this->aCell('Z', '99', '99');
+        app(StockService::class)->put($heater, Place::cell($cell), 5000); // real
+        $unplaced = Stock::query()->where('part_id', $heater->id)->whereNull('cell_id')->sole(); // the demo's 1
+        $record = fn (string $table, int $id) => DB::table('demo_rows')->insert(['table_name' => $table, 'row_id' => $id, 'created_at' => now()]);
+        $anna = Client::query()->where('name', 'Աննա Սարգսյան')->value('id');
+
+        // a demo sale of the unplaced 1 (the place emptied, as SaleService does)
+        $sale = DB::table('sales')->insertGetId(['number' => 'S-0901', 'client_id' => $anna, 'total' => 1000, 'user_id' => $by, 'created_at' => now()]);
+        $line = DB::table('sale_lines')->insertGetId(['sale_id' => $sale, 'part_id' => $heater->id, 'stock_id' => $unplaced->id, 'quantity' => '1.000', 'price' => 1000, 'amount' => 1000]);
+        $unplaced->delete();
+        $record('sales', $sale);
+        // its return, broken: written off at once, never in the stock
+        $broken = DB::table('write_offs')->insertGetId(['part_id' => $heater->id, 'stock_id' => null, 'quantity' => '1.000', 'reason' => 'damaged', 'note' => 'R-0901', 'user_id' => $by, 'created_at' => now()]);
+        $return = DB::table('sale_returns')->insertGetId(['number' => 'R-0901', 'sale_id' => $sale, 'client_id' => $anna, 'user_id' => $by, 'created_at' => now()]);
+        DB::table('sale_return_lines')->insert(['sale_return_id' => $return, 'sale_line_id' => $line, 'part_id' => $heater->id, 'quantity' => '1.000', 'amount' => 1000, 'write_off_id' => $broken]);
+        $record('sale_returns', $return);
+        $record('write_offs', $broken);
+        // a demo write-off of 1 from the real shelf
+        $shelf = DB::table('write_offs')->insertGetId(['part_id' => $heater->id, 'stock_id' => Stock::query()->where('cell_id', $cell->id)->value('id'), 'quantity' => '1.000', 'reason' => 'lost', 'user_id' => $by, 'created_at' => now()]);
+        Stock::query()->where('cell_id', $cell->id)->update(['quantity' => '4.000']);
+        $record('write_offs', $shelf);
+        // a demo write-off of the demo invoice's damaged display: it never lay in the stock
+        $damaged = DB::table('damaged_items')->value('id');
+        $record('write_offs', DB::table('write_offs')->insertGetId(['part_id' => DB::table('damaged_items')->value('part_id'), 'stock_id' => null, 'damaged_item_id' => $damaged, 'quantity' => '1.000', 'reason' => 'damaged', 'user_id' => $by, 'created_at' => now()]));
+
+        // the demo put in 1 and took out 2 (the sale, the shelf): the real 1 it took goes back, unplaced
+        $this->actingAs($this->admin_())->delete('/demo-data')->assertSessionHasNoErrors()
+            ->assertSessionHas('flash.counts', ['suppliers' => 3, 'orders' => 8, 'invoices' => 3, 'clients' => 4, 'cars' => 5, 'work_orders' => 4, 'sales' => 1, 'sale_returns' => 1, 'write_offs' => 3]);
+        $this->assertSame([[$cell->id, '4.000'], [null, '1.000']], Stock::query()->where('part_id', $heater->id)->orderBy('id')->get()->map(fn ($r) => [$r->cell_id, $r->quantity])->all());
+        $this->assertSame(0, DB::table('write_offs')->count() + DB::table('sales')->count());
+        $this->assertSame(0, Artisan::call('as:check-whole'));
+    }
+
     public function test_the_demos_stock_given_out_stops_the_purge(): void
     {
         $this->demo();
@@ -206,7 +249,7 @@ final class DemoDataTest extends TestCase
         app(StockService::class)->set(Stock::query()->where('part_id', $heater->id)->sole(), 0);
 
         $this->actingAs($this->admin_())->from('/')->delete('/demo-data')
-            ->assertSessionHasErrors(['demo' => 'Փորձնական տվյալները պահեստ են դրել «Էլեկտրական տաքացուցիչ» (C673F280104-3803) 1 հատ, իսկ ազատ մնացել է 0 հատ՝ մնացածը վաճառվել, դուրս է գրվել կամ պահված է իրական տեխսպասարկման համար։ Ոչինչ չի ջնջվել։ Փոխեք կամ թողեք այդ կապը և փորձեք նորից։']);
+            ->assertSessionHasErrors(['demo' => 'Փորձնական տվյալները պահեստ են դրել «Էլեկտրական տաքացուցիչ» (C673F280104-3803) 1 հատ, իսկ ազատ մնացել է 0 հատ՝ մնացածը վաճառվել, դուրս է գրվել կամ պահված է իրական տեխսպասարկման համար։ Ոչինչ չի ջնջվել։ Պահեստ վերադարձրեք պակասող քանակը (կամ ազատեք պահումը) և փորձեք նորից։']);
         $this->assertGreaterThan(0, DB::table('demo_rows')->count());
     }
 

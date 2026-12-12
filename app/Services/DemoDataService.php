@@ -87,12 +87,13 @@ final class DemoDataService
 
     /**
      * Runs a demo seeder's `$make` in one transaction and records every row it wrote in the demo's tables (B-DEMO-1): the
-     * rows above each table's highest id before it ran. Meant for a database nobody else writes at that moment (the
-     * launcher's first start, a developer's seed).
+     * rows above each table's highest id before it ran. The demo's tables are locked against other writers for the run
+     * (they wait), so a real row made meanwhile — the launcher's retry runs beside a working app — is never taken for demo.
      */
     public function record(Closure $make): void
     {
         DB::transaction(function () use ($make) {
+            DB::statement('LOCK TABLE '.implode(', ', self::TABLES).' IN SHARE ROW EXCLUSIVE MODE');
             $before = [];
             foreach (self::TABLES as $table) {
                 $before[$table] = (int) DB::table($table)->max('id');
@@ -198,7 +199,8 @@ final class DemoDataService
     private function demoSet(): array
     {
         $ids = [];
-        foreach (self::TABLES as $table) {
+        // locked parents first, as the services lock them (a work order, then its lines), so an edit never deadlocks with it
+        foreach (array_reverse(self::TABLES) as $table) {
             $ids[$table] = DB::table($table)->whereIn('id', DB::table('demo_rows')->where('table_name', $table)->select('row_id'))
                 ->orderBy('id')->lockForUpdate()->pluck('id')->map(fn ($id) => (int) $id)->all();
         }
@@ -302,7 +304,7 @@ final class DemoDataService
                 throw ValidationException::withMessages(['demo' => __('app.demo.stock_gone', [
                     'part' => $part->name_hy, 'code' => $part->oem_code ?? '—', 'want' => Quantity::human($milli),
                     'free' => Quantity::human(max(0, $free)), 'unit' => __('app.units.'.$part->unit),
-                ]).' '.__('app.demo.nothing_removed')]);
+                ]).' '.__('app.demo.stock_hint')]);
             }
         }
     }

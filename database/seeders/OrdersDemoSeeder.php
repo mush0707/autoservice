@@ -16,6 +16,7 @@ use App\Warehouse\Library\PartService;
 use App\Warehouse\Text;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use RuntimeException;
@@ -47,7 +48,8 @@ class OrdersDemoSeeder extends Seeder
         if (app()->isProduction() && ! $launcher) {
             throw new RuntimeException('The orders\' demo enters a production database only through DemoSeeder.');
         }
-        if (Supplier::query()->where('name', self::SUPPLIER)->exists()) {
+        // already there: by the registry (a name the owner may rename), or by its name on a database loaded before it
+        if (DB::table('demo_rows')->where('table_name', 'suppliers')->exists() || Supplier::query()->where('name', self::SUPPLIER)->exists()) {
             $this->command?->info('The orders\' demo is already there.');
 
             return;

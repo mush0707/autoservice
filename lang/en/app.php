@@ -288,6 +288,7 @@ return [
         'real_more' => ':n more such links.',
         'nothing_removed' => 'Nothing was removed. Change or leave that link and try again.',
         'stock_gone' => 'The demo data put :want :unit of «:part» (:code) in the warehouse, but only :free :unit is free: the rest was sold, written off or is held for a real work order.',
+        'stock_hint' => 'Nothing was removed. Put the missing quantity back in the warehouse (or free its hold) and try again.',
         'removed' => 'The demo data is removed: :list.',
         'none' => 'There is no demo data left.',
         'kinds' => [

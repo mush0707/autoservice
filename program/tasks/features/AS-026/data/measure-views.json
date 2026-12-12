@@ -1,0 +1,170 @@
+[
+ {
+  "name": "header",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "hy",
+  "theme": "light",
+  "width": 1440,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "hy",
+  "theme": "light",
+  "width": 768,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "hy",
+  "theme": "light",
+  "width": 390,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 1440,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 768,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "hy",
+  "theme": "dark",
+  "width": 390,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "en",
+  "theme": "light",
+  "width": 1440,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "en",
+  "theme": "light",
+  "width": 768,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "en",
+  "theme": "light",
+  "width": 390,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "en",
+  "theme": "dark",
+  "width": 1440,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "en",
+  "theme": "dark",
+  "width": 768,
+  "found": []
+ },
+ {
+  "name": "header",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "found": []
+ },
+ {
+  "name": "confirm",
+  "lang": "en",
+  "theme": "dark",
+  "width": 390,
+  "found": []
+ }
+]

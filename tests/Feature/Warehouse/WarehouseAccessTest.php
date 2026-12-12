@@ -3,9 +3,11 @@
 namespace Tests\Feature\Warehouse;
 
 use App\Models\Stock;
+use App\Service\WorkOrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as Router;
+use Tests\Clients\Builds;
 use Tests\TestCase;
 use Tests\Warehouse\Http;
 
@@ -15,7 +17,7 @@ use Tests\Warehouse\Http;
  */
 final class WarehouseAccessTest extends TestCase
 {
-    use Http, RefreshDatabase;
+    use Builds, Http, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -32,6 +34,8 @@ final class WarehouseAccessTest extends TestCase
         $description = $this->description();
         $kind = $this->kind();
         $model = $this->model();
+        // «Ելք»'s answer names a work order's request (AS-021)
+        $request = app(WorkOrderService::class)->addPart($this->workOrder(), ['part_id' => $part->id, 'quantity' => 1000]);
         $routes = [];
         foreach (Router::getRoutes()->getRoutes() as $route) {
             /** @var Route $route */
@@ -44,6 +48,7 @@ final class WarehouseAccessTest extends TestCase
                 '{stock}' => $stock->id, '{description}' => $description->id, '{section}' => $kind->section_id, '{kind}' => $kind->id,
                 '{make}' => $model->make_id, '{vehicleModel}' => $model->id,
                 '{token}' => '9b2f8a52-3c1d-4e5f-8a6b-7c8d9e0f1a2b', '{type}' => 'parts', // the import's leave and sample (AS-017)
+                '{workOrderPart}' => $request->id,
             ]);
             $permission = collect($route->gatherMiddleware())->first(fn ($m) => is_string($m) && str_starts_with($m, 'permission:'));
             $routes[$name] = [collect($route->methods())->first(fn ($m) => $m !== 'HEAD'), $url, substr((string) $permission, 11)];
@@ -52,11 +57,12 @@ final class WarehouseAccessTest extends TestCase
         return $routes;
     }
 
-    public function test_there_are_the_thirty_nine_routes_each_with_a_warehouse_permission(): void
+    public function test_there_are_the_forty_four_routes_each_with_a_warehouse_permission(): void
     {
         $routes = $this->routes();
 
-        $this->assertCount(39, $routes);
+        // 39 and «Ելք»'s 5 (AS-021)
+        $this->assertCount(44, $routes);
         foreach ($routes as $name => [, , $permission]) {
             $this->assertStringStartsWith('warehouse.', $permission, $name);
         }

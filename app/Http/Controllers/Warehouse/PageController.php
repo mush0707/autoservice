@@ -131,6 +131,8 @@ final class PageController
                 'model_ids' => $part->models->pluck('id')->all(),
             ],
             'places' => $where['places'],
+            // what is not held for a work order (B-STOCK-27); each place says its own `reserved` and `free`
+            'free' => $where['free'],
             // B-PARTS-12: the orders / invoices naming the part — «Ջնջել» then offers archiving with that reason, no confirm
             'deleteRefused' => ($refs = PartService::namedIn($part->id)) === null ? null : __('app.warehouse.part_in_orders', ['refs' => $refs]),
             ...$this->library(),

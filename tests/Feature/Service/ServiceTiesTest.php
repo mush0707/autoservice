@@ -36,7 +36,7 @@ final class ServiceTiesTest extends TestCase
         $part = $this->part();
         WorkOrderPart::query()->create(['work_order_id' => $order->id, 'part_id' => $part->id, 'quantity' => '1', 'price' => 1]);
 
-        $this->delete("/warehouse/parts/{$part->id}")->assertSessionHasErrors(['part' => "Պահեստամասը չի ջնջվում․ այն կա պատվերում, տեխսպասարկումում կամ ինվոյսում՝ {$order->number}։ Արխիվացրեք այն։"]);
+        $this->delete("/warehouse/parts/{$part->id}")->assertSessionHasErrors(['part' => "Պահեստամասը չի ջնջվում․ այն կա պատվերում, տեխսպասարկումում, վաճառքում, ինվոյսում կամ դուրսգրումում՝ {$order->number}։ Արխիվացրեք այն։"]);
         $this->assertNotNull($part->fresh());
     }
 

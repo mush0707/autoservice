@@ -62,7 +62,7 @@ final class UnplacedStockTest extends TestCase
         $this->get('/warehouse?place=none&q=Տեղում')->assertInertia(fn (Assert $page) => $page->has('parts.data', 0)->where('unplacedCount', 0));
 
         $this->get("/warehouse/parts/{$received->id}")->assertInertia(fn (Assert $page) => $page
-            ->where('places.0', ['id' => $row->id, 'quantity' => '3', 'unplaced' => true, 'cell' => null, 'description' => null]));
+            ->where('places.0', ['id' => $row->id, 'quantity' => '3', 'reserved' => '0', 'free' => '3', 'unplaced' => true, 'cell' => null, 'description' => null]));
     }
 
     public function test_placing_is_the_move_from_no_place_the_whole_quantity_or_part_of_it(): void
@@ -85,7 +85,7 @@ final class UnplacedStockTest extends TestCase
         $order = $this->order(['A-1' => '1']);
         $part = $this->partCoded('A-1');
 
-        $this->delete("/warehouse/parts/{$part->id}")->assertSessionHasErrors(['part' => "Պահեստամասը չի ջնջվում․ այն կա պատվերում, տեխսպասարկումում կամ ինվոյսում՝ {$order->number}։ Արխիվացրեք այն։"]);
+        $this->delete("/warehouse/parts/{$part->id}")->assertSessionHasErrors(['part' => "Պահեստամասը չի ջնջվում․ այն կա պատվերում, տեխսպասարկումում, վաճառքում, ինվոյսում կամ դուրսգրումում՝ {$order->number}։ Արխիվացրեք այն։"]);
         $this->assertNotNull($part->fresh());
         $this->assertSame(1, $order->lines()->count());
     }

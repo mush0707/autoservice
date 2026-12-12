@@ -27,6 +27,9 @@ class Part extends Model
         'invoice_lines' => ['quantity'],
         'damaged_items' => ['quantity'],
         'work_order_parts' => ['quantity', 'issued_quantity'],
+        'sale_lines' => ['quantity'],
+        'sale_return_lines' => ['quantity'],
+        'write_offs' => ['quantity'],
     ];
 
     /** The rows of `$table` that hold a counted quantity (an ignored invoice row is kept, never counted). */

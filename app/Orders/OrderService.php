@@ -10,6 +10,7 @@ use App\Models\OrderStatusChange;
 use App\Models\Part;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Models\WorkOrderPart;
 use App\Warehouse\Quantity;
 use App\Warehouse\Text;
 use Illuminate\Database\Eloquent\Builder;
@@ -114,6 +115,33 @@ final class OrderService
         });
     }
 
+    /**
+     * «Կցել պատվերին» (D-AS-25 (6), -36 Q2 (a)): parts added to an existing order in `draft` or `waiting` only — the quantity
+     * added to the part's line, or a new line (B-ORDER-9). Runs inside the caller's transaction; the order locked here.
+     *
+     * @param  array<int, int>  $parts  part id => the quantity in thousandths
+     * @return array<int, OrderLine> part id => its line in the order
+     */
+    public function attach(Order $order, array $parts, string $field = 'order_id'): array
+    {
+        $locked = $this->locked($order);
+        if (! in_array($locked->status, Order::EDITABLE, true)) {
+            throw Refusal::on($field, 'attach_not_editable', ['number' => $locked->number, 'status' => __('app.orders.status.'.$locked->status)]);
+        }
+        $lines = $locked->lines()->orderBy('id')->lockForUpdate()->get()->keyBy('part_id');
+        $out = [];
+        foreach ($parts as $partId => $milli) {
+            $line = $lines[$partId] ?? null;
+            $line === null
+                ? $line = $locked->lines()->create(['part_id' => $partId, 'quantity' => Quantity::format($milli)])
+                : $line->update(['quantity' => Quantity::format(Quantity::toMilli($line->quantity) + $milli)]);
+            $out[$partId] = $line;
+        }
+        $locked->touch();
+
+        return $out;
+    }
+
     /** O2 / O3: a draft goes to `waiting` — it needs its supplier and a line. */
     public function toWaiting(Order $order, User $by): void
     {
@@ -176,6 +204,8 @@ final class OrderService
             foreach ($locked->lines()->get() as $line) {
                 $this->release($line);
             }
+            // a work order's missing ordered in it is missing again — it may be ordered anew (B-EXIT-14)
+            WorkOrderPart::query()->whereIn('order_line_id', $locked->lines()->select('id'))->update(['order_line_id' => null]);
             $this->move($locked, Order::CANCELLED, $by);
             $order->setRawAttributes($locked->getAttributes(), true);
         });

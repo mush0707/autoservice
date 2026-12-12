@@ -48,6 +48,7 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::delete('{order}/files/{file}', 'destroyFile')->whereNumber('file')->scopeBindings()->name('.files.destroy');
             });
             Route::post('remaining/new', [Orders\RemainingController::class, 'store'])->name('.remaining.store');
+            Route::post('remaining/attach', [Orders\RemainingController::class, 'attach'])->name('.remaining.attach');
             Route::put('invoices/{invoice}/customs', [Orders\InvoiceController::class, 'customs'])->whereNumber('invoice')->name('.invoices.customs');
         });
 
@@ -127,6 +128,15 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('stock', [Warehouse\StockController::class, 'store'])->middleware('permission:warehouse.stock.receive')->name('.stock.store');
         Route::put('stock/{stock}', [Warehouse\StockController::class, 'update'])->middleware('permission:warehouse.stock.adjust')->name('.stock.update');
         Route::post('stock/{stock}/move', [Warehouse\StockController::class, 'move'])->middleware('permission:warehouse.stock.move')->name('.stock.move');
+
+        // «Ելք» (AS-021, clients-service scenarios W1–W5): the requests answered, a direct sale, a return, a write-off.
+        Route::prefix('exit')->name('.exit')->middleware('permission:warehouse.exit')->controller(Warehouse\ExitController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::put('requests/{workOrderPart}', 'answer')->whereNumber('workOrderPart')->name('.answer');
+            Route::post('sales', 'sell')->name('.sales.store');
+            Route::post('returns', 'giveBack')->name('.returns.store');
+            Route::post('write-offs', 'writeOff')->name('.write-offs.store');
+        });
     });
 
     // Հաճախորդներ (AS-020, program/analysis/clients-service/scenarios.md C1–C6): the list, a client, a car; actions answer back
@@ -149,8 +159,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         });
     });
 
-    // Տեխսպասարկում (AS-020, scenarios S1–S4, S7–S9): the list, a work order, the services library. «Հանձնել» and the
-    // warehouse's answer to a part request come with AS-021.
+    // Տեխսպասարկում (AS-020, scenarios S1–S9): the list, a work order, the services library; «Հանձնել» (the sale) and the
+    // missing ordered are AS-021's.
     Route::prefix('service')->name('service')->group(function () {
         Route::middleware('permission:service.view')->group(function () {
             Route::get('/', [Service\PageController::class, 'index']);
@@ -161,6 +171,7 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::post('/', 'store')->name('.store');
                 Route::put('{workOrder}/status', 'status')->name('.status');
                 Route::put('{workOrder}/cancel', 'cancel')->name('.cancel');
+                Route::put('{workOrder}/handover', 'handOver')->name('.handover');
                 Route::post('{workOrder}/works', 'storeWork')->name('.works.store');
                 Route::put('{workOrder}/works/{work}', 'updateWork')->name('.works.update');
                 Route::delete('{workOrder}/works/{work}', 'destroyWork')->name('.works.destroy');
@@ -168,6 +179,9 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::put('{workOrder}/parts/{part}', 'updatePart')->name('.parts.update');
                 Route::delete('{workOrder}/parts/{part}', 'destroyPart')->name('.parts.destroy');
             });
+        // S6 «Պատվիրել պակասը» (AS-021): it makes or changes an order — the orders' key
+        Route::post('{workOrder}/missing', [Service\WorkOrderController::class, 'orderMissing'])->whereNumber('workOrder')
+            ->middleware('permission:orders.manage')->name('.missing');
     });
 
     // S9: the services library's window of the service's page.

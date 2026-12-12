@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A part of a work order — **a request to the warehouse** (S4, D-AS-24): the quantity asked, the price (the part's sale price at
@@ -33,6 +34,12 @@ class WorkOrderPart extends Model
     public function part(): BelongsTo
     {
         return $this->belongsTo(Part::class);
+    }
+
+    /** What the warehouse holds for it on the shelves until the handover (W2). */
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(StockReservation::class)->orderBy('id');
     }
 
     public function orderLine(): BelongsTo

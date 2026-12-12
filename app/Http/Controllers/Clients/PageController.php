@@ -10,6 +10,7 @@ use App\Models\Client;
 use App\Models\ClientPhone;
 use App\Models\WorkOrder;
 use App\Service\Totals;
+use App\Warehouse\Exit\Views as ExitViews;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -82,6 +83,8 @@ final class PageController
                 'last_visit' => isset($visits[$car->id]) ? Views::at(new \DateTimeImmutable($visits[$car->id])) : null,
             ])->all(),
             'workOrders' => $orders->map(fn (WorkOrder $o) => self::orderRow($o, $totals[$o->id]['total']))->all(),
+            // C3 «Գնումներ» (AS-021, B-CLIENT-10): every sale and return, newest first
+            'purchases' => ExitViews::purchases($client->id),
             'makes' => Views::makes(),
         ]);
     }

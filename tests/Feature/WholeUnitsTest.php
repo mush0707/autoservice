@@ -248,7 +248,7 @@ final class WholeUnitsTest extends TestCase
 
         $this->get("/warehouse/parts/{$free->id}")->assertInertia(fn (Assert $page) => $page->where('deleteRefused', null));
         $this->get("/warehouse/parts/{$named->id}")->assertInertia(fn (Assert $page) => $page
-            ->where('deleteRefused', "Պահեստամասը չի ջնջվում․ այն կա պատվերում, տեխսպասարկումում կամ ինվոյսում՝ {$order->number}։ Արխիվացրեք այն։"));
+            ->where('deleteRefused', "Պահեստամասը չի ջնջվում․ այն կա պատվերում, տեխսպասարկումում, վաճառքում, ինվոյսում կամ դուրսգրումում՝ {$order->number}։ Արխիվացրեք այն։"));
         $this->delete("/warehouse/parts/{$named->id}")->assertSessionHasErrors('part');
         $this->delete("/warehouse/parts/{$free->id}")->assertSessionHasNoErrors();
     }

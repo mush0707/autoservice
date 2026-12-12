@@ -13,6 +13,7 @@ return [
     'warehouse.stock.adjust' => 'Մնացորդի ուղղում',
     'warehouse.stock.move' => 'Մնացորդի տեղափոխում',
     'warehouse.prices.manage' => 'Վաճառքի գնի փոփոխում',
+    'warehouse.exit' => 'Պահեստի «Ելք» (հարցումների պատասխան, վաճառք, վերադարձ, դուրսգրում)',
     'orders.view' => 'Պատվերների դիտում',
     'orders.manage' => 'Պատվերների կառավարում (ստեղծում, խմբագրում, քայլեր, չեղարկում)',
     'orders.invoices.upload' => 'Ինվոյսի մուտքագրում',

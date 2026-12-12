@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Warehouse\Exit\RequestService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -19,6 +20,8 @@ class HandleInertiaRequests extends Middleware
             'locale' => fn () => app()->getLocale(),
             // What the last action did (AS-002): {type, message, …} for one page view, else null.
             'flash' => fn () => $request->hasSession() ? $request->session()->get('flash') : null,
+            // The warehouse's nav badge (D-AS-37 Q4, B-EXIT-2): the requests waiting for «Ելք» — only to those who answer them.
+            'exitRequests' => fn () => $request->user()?->hasPermission('warehouse.exit') ? RequestService::openCount() : null,
         ];
     }
 

@@ -27,7 +27,7 @@ Every request carries:
 | `Accept` | `application/json` |
 
 Trennity answers **401** to a missing or unknown token and **403** to a token revoked; the launcher shows neither as an
-error to the person beyond the one «trennity-ին միանալ չհաջողվեց» line. HTTPS only (the packaging refuses another
+error to the person beyond the one «Could not connect to trennity» line. HTTPS only (the packaging refuses another
 scheme). Timeouts: 10 s a version request, 15 s a heartbeat.
 
 ## Versions
@@ -45,7 +45,7 @@ The latest version the install should run.
   "version": "r210-abcdef1",
   "number": 210,
   "commit": "abcdef1234567890abcdef1234567890abcdef12",
-  "notes": "«Ելք»-ում՝ վերադարձի պատուհան։ Պահեստի որոնումը՝ ըստ հին կոդի։",
+  "notes": "A return window in the warehouse exit. The part search finds old codes too.",
   "released_at": "2026-12-20T10:00:00Z"
 }
 ```
@@ -55,19 +55,19 @@ The latest version the install should run.
 | `version` | string | the label; required |
 | `number` | int | required (the launcher reads it from `version` when it is 0) |
 | `commit` | string | the full hash (7 or more hex digits accepted) |
-| `notes` | string | Armenian, plain text, at most ~500 characters — printed to the person as «Ինչ է նոր․ …» |
+| `notes` | string | English, plain ASCII text (D-AS-54: Windows' console has no Armenian letters), at most ~500 characters — printed to the person as «What is new: …» |
 | `released_at` | string | RFC 3339, UTC |
 
 200 with the body; any other status is «unreachable». The launcher asks at its start; when the number is higher than
-the running one it says «Կա նոր տարբերակ՝ r210-abcdef1։ Ընտրեք «Թարմացնել»։» and the notes. **The update itself never
-goes through trennity**: «Թարմացնել» pulls `main` from GitHub with the deploy key (B-LAUNCH-8) — trennity only tells.
+the running one it says «A new version is available: r210-abcdef1. Choose 'Update'.» and the notes. **The update itself never
+goes through trennity**: «Update» pulls `main` from GitHub with the deploy key (B-LAUNCH-8) — trennity only tells.
 Trennity's ticket decides where its «latest» comes from (GitHub's `main` read with its own key, or set by hand when a
 version is released to clients).
 
 ## `POST /api/autoservice/heartbeat`
 
 The install's state. Sent at the launcher's start (`start`), after an update (`update` or `update_failed`), after
-«Կանգնեցնել» (`stop`) and at «Ելք» (`exit`).
+«Stop» (`stop`) and at «Exit» (`exit`).
 
 ```json
 {

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// console prints the person's lines (Armenian, plain) and keeps them in launcher.log with the time.
+// console prints the person's lines (English, plain — D-AS-54) and keeps them in launcher.log with the time.
 type console struct {
 	out io.Writer
 	log io.Writer
@@ -48,7 +48,7 @@ func (c *console) ask(prompt string) string {
 	return strings.TrimSpace(s)
 }
 
-// yes reads a consent: «ա», «այո», «y», «yes» or 1.
+// yes reads a consent: «y», «yes» or 1 — the prompt says [y/n] (D-AS-54); the Armenian «ա», «այո» are still accepted.
 func yes(answer string) bool {
 	switch strings.ToLower(strings.TrimSpace(answer)) {
 	case "ա", "այո", "y", "yes", "1":

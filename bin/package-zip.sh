@@ -4,7 +4,7 @@
 #   autoservice/app/              the project at HEAD (git archive: no .env, no vendor, no node_modules)
 #   autoservice/version.txt       `<commit> <number>` — the version the launcher starts from
 #   autoservice/launcher.json     trennity's address (the second argument) and an empty token, filled per install
-#   autoservice/ԿԱՐԴԱ.txt         the three steps, in Armenian
+#   autoservice/README.txt        the three steps, in plain English (D-AS-54)
 #
 # Usage: bin/package-zip.sh <deploy-key-path> [trennity-url]
 # The key is the private half of a read-only deploy key of git@github.com:mush0707/autoservice.git, kept outside the
@@ -83,30 +83,30 @@ with open(sys.argv[1], 'w', encoding='utf-8') as f:
 PY
 
 # Notepad reads it as UTF-8 by the BOM; Windows line ends.
-python3 - "$out_dir/ԿԱՐԴԱ.txt" <<'PY'
+python3 - "$out_dir/README.txt" <<'PY'
 import sys
-text = """Ավտոսերվիս — ինչպես գործարկել
+text = """Autoservice - how to start it
 
-1. Բացեք այս zip-ը (աջ սեղմում → «Extract All…») պարզ թղթապանակի մեջ, օրինակ՝ C:\\autoservice
-   (ոչ Desktop-ի կամ OneDrive-ի մեջ)։
+1. Unzip this file (right-click -> "Extract All...") into a plain folder, for example C:\\autoservice
+   (not on the Desktop and not in OneDrive).
 
-2. Կրկնակի սեղմեք autoservice.exe-ի վրա։ Եթե Windows-ը գրի «Windows protected your PC»,
-   սեղմեք «More info» → «Run anyway»։ Եթե Docker-ը կամ WSL 2-ը չկան, ծրագիրը կհարցնի և
-   կտեղադրի դրանք (Windows-ը կխնդրի ադմինիստրատորի թույլտվություն), հետո կխնդրի
-   վերագործարկել համակարգիչը․ վերագործարկելուց հետո նորից կրկնակի սեղմեք autoservice.exe-ի վրա։
+2. Double-click autoservice.exe. If Windows says "Windows protected your PC",
+   click "More info" -> "Run anyway". If Docker or WSL 2 is missing, the program will ask
+   and install it (Windows will ask for administrator permission), then ask you to
+   restart the computer. After the restart, double-click autoservice.exe again.
 
-3. Առաջին գործարկումը տևում է 10–20 րոպե (ծրագիրը հավաքվում է այս համակարգչում)։
-   Հետո բրաուզերում կբացվի http://localhost:8000 — մուտք գործեք մատակարարի տված հաշվով։
-   Հետագայում՝ նույն autoservice.exe-ն․ նրա ցանկում են «Բացել», «Թարմացնել»,
-   «Կանգնեցնել», «Մատյան» և «Ելք»։
+3. The first start takes 10-20 minutes (the program is built on this computer).
+   Then http://localhost:8000 opens in the browser - log in with the account your
+   supplier gave you. Later, use the same autoservice.exe: its menu has
+   "Open", "Update", "Stop", "Log" and "Exit".
 
-Մի ջնջեք autoservice.env ֆայլը՝ այնտեղ է բազայի գաղտնաբառը։
+Do not delete the file autoservice.env: it holds the database password.
 """
 with open(sys.argv[1], 'w', encoding='utf-8-sig', newline='\r\n') as f:
     f.write(text)
 PY
 
-# --- the zip (UTF-8 names: Windows' own unzip reads ԿԱՐԴԱ.txt) ---
+# --- the zip ---
 mkdir -p dist
 zip_path="$root/dist/autoservice-$describe.zip"
 rm -f -- "$zip_path"
@@ -130,7 +130,7 @@ bad = [n for n in z.namelist() if bad_name.search(n)]
 # a key's text: its header line, then its base64 body (this script names the header alone, which is no key)
 key_text = re.compile(rb'-----BEGIN [A-Z ]*PRIVATE KEY-----\r?\n[A-Za-z0-9+/=]{20,}')
 leaks = [n for n in z.namelist() if not n.endswith('.exe') and key_text.search(z.read(n))]
-for part in ('autoservice/autoservice.exe', 'autoservice/version.txt', 'autoservice/launcher.json', 'autoservice/ԿԱՐԴԱ.txt',
+for part in ('autoservice/autoservice.exe', 'autoservice/version.txt', 'autoservice/launcher.json', 'autoservice/README.txt',
              'autoservice/app/docker-compose.yml', 'autoservice/app/docker/app/Dockerfile', 'autoservice/app/artisan'):
     if part not in z.namelist():
         sys.exit(f'package-zip: {part} is missing from the zip')

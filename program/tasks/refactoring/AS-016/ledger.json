@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-016 (21961bd + report); the dry-run merge clean; the planner lands it and runs as:forget-make BYD on autoservice_dev (373 parts out, 263 left)",
+  "state_note": "landed on main 8f3c80e; as:forget-make BYD --apply run on autoservice_dev (263 parts left); built",
   "apps": [
     "app"
   ],
@@ -67,5 +67,5 @@
     ],
     "planned": []
   },
-  "updated_at": "2026-12-12 04:06 +04:00"
+  "updated_at": "2026-12-12 04:07 +04:00"
 }

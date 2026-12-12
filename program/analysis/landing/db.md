@@ -1,4 +1,4 @@
-# The public site — the database (phase 4) — waiting for the owner
+# The public site — the database (phase 4) — answered (D-AS-45)
 
 On D-AS-44 and D-PX-983…996. PostgreSQL 17, as the rest of the app: money in whole drams (`bigint`), every table with
 `created_at` / `updated_at` unless it says «never edited», every write of several rows in one transaction. The site
@@ -53,3 +53,8 @@ model and answers with the phone / WhatsApp; the management sees the month's spe
   (b) kept always.
 - **Q4. Parts shown on the site.** (a) Every part with a sale price — «Առկա է» when free quantity > 0, else «Կբերենք
   X–Y օրում» (a pre-order) — *recommended*; (b) only the parts in stock.
+
+## The answers (D-AS-45, 2026-12-12)
+
+Q1 (a) a request now, the bank later; Q2 (a) «Հայտեր», a booking → a work order in one press; Q3 (a) 90 days;
+Q4 (a) every part with a sale price, its availability shown.

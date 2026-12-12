@@ -10,8 +10,10 @@ the owner before the next.
 | 3 | The data | does not apply (the clients are entered by hand) | — |
 | 4 | The database | **answered** (D-AS-30, D-AS-32) — next: phase 5, the scenarios | [db.md](db.md) |
 | 5 | The scenarios | **answered** (D-AS-36, -37) — next: phase 6, the design prompt | [scenarios.md](scenarios.md) |
-| 6 | The design | **drawn** (https://claude.ai/artifact/ERFUxMZXHrN19RaDdwmJLt); correction 1 (D-AS-39) — waiting for it and the owner's approval | [../../design/prompts/clients-service.md](../../design/prompts/clients-service.md) |
-| 7–10 | Behaviours, tickets, land, record | — | — |
+| 6 | The design | **approved** (D-AS-41) — https://claude.ai/artifact/ERFUxMZXHrN19RaDdwmJLt, correction 1 (D-AS-39) | [../../design/prompts/clients-service.md](../../design/prompts/clients-service.md) |
+| 7 | The behaviours | in each ticket (D-AS-17): B-CLIENT, B-CAR, B-WORK, B-SERVICE (AS-020), B-EXIT, B-SALE, B-RETURN, B-WRITEOFF (AS-021), their screens' rules (AS-022, AS-023) | `program/design/behaviours.md` |
+| 8 | The tickets | AS-020 → AS-021 → AS-022 → AS-023 | `program/tasks/features/` |
+| 9–10 | Land, record | — | — |
 
 ## The planner's readings (the owner corrects)
 

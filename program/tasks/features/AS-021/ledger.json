@@ -1,0 +1,9 @@
+{
+  "id": "AS-021", "title": "The warehouse's «Ելք» server: requests, reservations, sales, returns, write-offs", "kind": "ticket", "zb": "D-AS-41", "repo": "autoservice", "type": "features",
+  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
+  "state_note": "written by the planner on D-AS-41; waits for AS-020 to land", "apps": ["app"], "screens": ["warehouse", "service", "orders"], "complexity": 5,
+  "report": null, "source": null, "needs": ["AS-020"], "decisions": ["D-AS-20", "D-AS-23", "D-AS-24", "D-AS-25", "D-AS-30", "D-AS-32", "D-AS-36", "D-AS-37", "D-AS-39", "D-AS-41"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["the warehouse answers requests", "sale at handover", "direct sale, return, write-off"]},
+  "engineering": {"done": [], "planned": ["db.md § 4", "free quantity", "B-EXIT, B-SALE, B-RETURN, B-WRITEOFF"]},
+  "updated_at": "2026-12-12 05:29 +04:00"
+}

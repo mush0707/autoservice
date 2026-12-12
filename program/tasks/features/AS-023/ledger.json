@@ -1,0 +1,9 @@
+{
+  "id": "AS-023", "title": "The «Ելք» screens, handing over, the missing ordered", "kind": "ticket", "zb": "D-AS-41", "repo": "autoservice", "type": "features",
+  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
+  "state_note": "written by the planner on D-AS-41; waits for AS-022 to land", "apps": ["app"], "screens": ["warehouse", "service", "orders"], "complexity": 4,
+  "report": null, "source": null, "needs": ["AS-022"], "decisions": ["D-AS-20", "D-AS-23", "D-AS-24", "D-AS-25", "D-AS-30", "D-AS-32", "D-AS-36", "D-AS-37", "D-AS-39", "D-AS-41"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["«Ելք» to the design", "handing over", "the missing ordered"]},
+  "engineering": {"done": [], "planned": ["the block and windows", "the nav badge", "breakage measured"]},
+  "updated_at": "2026-12-12 05:29 +04:00"
+}

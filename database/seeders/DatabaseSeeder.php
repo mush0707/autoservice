@@ -15,7 +15,8 @@ class DatabaseSeeder extends Seeder
 
     /** Idempotent: the permissions of config/permissions.php, the role admin holding them all, the admin account, the warehouse's
      *  places and the parts library's sections, kinds and cars (the parts themselves come by `php artisan as:import-parts`),
-     *  the orders' one scenario. The orders' sample data is apart: `php artisan db:seed --class=OrdersDemoSeeder` (dev only). */
+     *  the orders' one scenario, the services library's start. The sample data is apart (dev only): `php artisan db:seed
+     *  --class=OrdersDemoSeeder`, `--class=ServiceDemoSeeder` (AS-020). */
     public function run(AccessSync $access): void
     {
         $admin = $access->sync();
@@ -27,6 +28,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $user->roles()->syncWithoutDetaching([$admin->id]);
 
-        $this->call([WarehouseSeeder::class, PartsLibrarySeeder::class, OrderScenarioSeeder::class]);
+        $this->call([WarehouseSeeder::class, PartsLibrarySeeder::class, OrderScenarioSeeder::class, ServiceLibrarySeeder::class]);
     }
 }

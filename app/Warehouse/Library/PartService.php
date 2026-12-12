@@ -108,7 +108,7 @@ final class PartService
     }
 
     /**
-     * B-PARTS-12: the orders and the invoices that name the part, for the person («P-0011, P-0014, ինվոյս 7781 +2»), or
+     * B-PARTS-12: the orders, the work orders and the invoices that name the part, for the person («P-0011, T-0004, ինվոյս 7781 +2»), or
      * null when none does — such a part is never deleted, only archived.
      */
     public static function namedIn(int $partId): ?string
@@ -118,7 +118,10 @@ final class PartService
         $invoices = DB::table('invoice_lines')->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')
             ->where('invoice_lines.part_id', $partId)->distinct()->orderBy('invoices.number')->pluck('invoices.number')
             ->map(fn ($n) => __('app.warehouse.invoice_ref', ['number' => $n]));
-        $all = $orders->concat($invoices);
+        // a work order's part request (AS-020) keeps the part as an order's line does
+        $workOrders = DB::table('work_order_parts')->join('work_orders', 'work_orders.id', '=', 'work_order_parts.work_order_id')
+            ->where('work_order_parts.part_id', $partId)->distinct()->orderBy('work_orders.number')->pluck('work_orders.number');
+        $all = $orders->concat($workOrders)->concat($invoices);
         if ($all->isEmpty()) {
             return null;
         }

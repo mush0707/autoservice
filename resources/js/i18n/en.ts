@@ -276,7 +276,7 @@ const en: typeof hy = {
   },
   page: {
     soon: 'This section is not ready yet',
-    soonText: 'The pages of «{name}» will be here.',
+    interim: 'This page is not drawn yet. Below: its data as the server gives it.',
     homeTitle: 'Home',
     homeText: 'The shell is ready: the side menu, the page header, the account, the theme and the language.',
   },

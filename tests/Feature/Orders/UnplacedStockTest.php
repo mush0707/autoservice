@@ -11,6 +11,7 @@ use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\OrdersDemoSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -84,7 +85,7 @@ final class UnplacedStockTest extends TestCase
         $order = $this->order(['A-1' => '1']);
         $part = $this->partCoded('A-1');
 
-        $this->delete("/warehouse/parts/{$part->id}")->assertSessionHasErrors(['part' => "Պահեստամասը չի ջնջվում․ այն կա պատվերում կամ ինվոյսում՝ {$order->number}։ Արխիվացրեք այն։"]);
+        $this->delete("/warehouse/parts/{$part->id}")->assertSessionHasErrors(['part' => "Պահեստամասը չի ջնջվում․ այն կա պատվերում, տեխսպասարկումում կամ ինվոյսում՝ {$order->number}։ Արխիվացրեք այն։"]);
         $this->assertNotNull($part->fresh());
         $this->assertSame(1, $order->lines()->count());
     }
@@ -100,7 +101,7 @@ final class UnplacedStockTest extends TestCase
         // the owner's sample waits for its invoice (AS-009's acceptance): its order is active and the file reads three rows of it
         $keys = Order::query()->where('supplier_order_no', '261120MS09167ED')->sole();
         $this->assertSame(Order::ACTIVE, $keys->status);
-        $file = new \Illuminate\Http\UploadedFile(base_path('program/analysis/orders/data/dpl-sample.xls'), 'DPL 261120MS09167ED-AIR.xls', null, null, true);
+        $file = new UploadedFile(base_path('program/analysis/orders/data/dpl-sample.xls'), 'DPL 261120MS09167ED-AIR.xls', null, null, true);
         $this->post('/orders/invoices/preview', ['file' => $file])->assertSessionHasNoErrors()
             ->assertSessionHas('flash.preview.orders.0.id', $keys->id)->assertSessionHas('flash.preview.totals.rows', 3);
         $this->get('/orders')->assertInertia(fn (Assert $page) => $page->has('orders.data', 8)->where('remainingCount', 2));

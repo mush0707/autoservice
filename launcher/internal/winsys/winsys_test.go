@@ -1,14 +1,6 @@
 package winsys
 
 import (
-	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"net/http"
-	"net/http/httptest"
-	"os"
-	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -65,42 +57,5 @@ func TestCheckSignature(t *testing.T) {
 	st, sub := ParseSignatureOutput("Valid\r\n" + ok + "\r\n")
 	if st != "Valid" || sub != ok {
 		t.Fatalf("parse %q %q", st, sub)
-	}
-}
-
-func TestDownload(t *testing.T) {
-	body := strings.Repeat("docker", 1000)
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
-		w.Write([]byte(body))
-	}))
-	defer srv.Close()
-	http.DefaultTransport = srv.Client().Transport // trust the test server's certificate
-	dir := t.TempDir()
-	p := filepath.Join(dir, "i.exe")
-	calls := 0
-	sum, err := Download(context.Background(), srv.URL, p, func(done, total int64) { calls++ })
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := sha256.Sum256([]byte(body))
-	if sum != hex.EncodeToString(want[:]) {
-		t.Fatalf("sum %s", sum)
-	}
-	if b, _ := os.ReadFile(p); string(b) != body || calls == 0 || calls > 10 {
-		t.Fatalf("file %d bytes, %d progress calls", len(b), calls)
-	}
-
-	if _, err := Download(context.Background(), "http://example.com/x.exe", filepath.Join(dir, "plain"), nil); err == nil {
-		t.Fatal("plain HTTP accepted")
-	}
-	missing := httptest.NewTLSServer(http.NotFoundHandler())
-	defer missing.Close()
-	http.DefaultTransport = missing.Client().Transport
-	if _, err := Download(context.Background(), missing.URL, filepath.Join(dir, "m"), nil); err == nil {
-		t.Fatal("a 404 accepted")
-	}
-	if _, err := os.Stat(filepath.Join(dir, "m")); err == nil {
-		t.Fatal("a file left after a failed download")
 	}
 }

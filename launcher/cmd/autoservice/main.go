@@ -242,6 +242,9 @@ func (l *launcher) knownVersion() version.Version {
 }
 
 func (l *launcher) installFailed(err error) int {
+	if errors.Is(err, errSaid) {
+		return 1
+	}
 	if errors.Is(err, winsys.ErrDeclined) {
 		l.con.say(txtDeclined)
 	} else {
@@ -250,7 +253,8 @@ func (l *launcher) installFailed(err error) int {
 	return 1
 }
 
-// installDocker downloads Docker Desktop from Docker's address, checks its signature and runs it through UAC.
+// installDocker downloads Docker Desktop from Docker's address, resuming a dropped connection (B-LAUNCH-3, AS-028),
+// checks its signature on the complete file and runs it through UAC.
 func (l *launcher) installDocker(ctx context.Context) error {
 	dir := winsys.TempDir()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -259,21 +263,46 @@ func (l *launcher) installDocker(ctx context.Context) error {
 	path := filepath.Join(dir, "Docker Desktop Installer.exe")
 	defer os.Remove(path)
 	l.con.say(txtDownloading)
-	sum, err := winsys.Download(ctx, winsys.DockerInstallerURL, path, func(done, total int64) {
-		l.con.say(txtProgress, done*100/total, done>>20, total>>20)
+	sum, err := winsys.Download(ctx, winsys.DockerInstallerURL, path, winsys.DownloadOptions{
+		Progress: func(done, total int64) { l.con.say(txtProgress, done*100/total, done>>20, total>>20) },
+		Resumed: func(done, total int64) {
+			if total > 0 {
+				l.con.say(txtResuming, done*100/total, done>>20, total>>20)
+			}
+		},
+		Retry: func(r winsys.Retry) {
+			l.con.note("download: %v", r.Err)
+			secs := int(r.Wait / time.Second)
+			if r.Total > 0 {
+				l.con.say(txtRetryAt, r.Done*100/r.Total, secs, r.N, r.Of)
+			} else {
+				l.con.say(txtRetry, secs, r.N, r.Of)
+			}
+		},
+		Check: func(p string) error {
+			l.con.say(txtVerifying)
+			return winsys.VerifyInstaller(p)
+		},
+		Recheck: func(err error) { l.con.say(txtRedownload, err) },
 	})
-	if err != nil {
+	switch {
+	case errors.Is(err, winsys.ErrGaveUp):
+		l.con.note("download: %v", err)
+		l.con.say(txtDownloadFail)
+		return errSaid
+	case errors.Is(err, winsys.ErrCheckFailed):
+		l.con.say(txtBadInstaller, err)
+		return err
+	case err != nil:
 		return err
 	}
 	l.con.note("Docker Desktop installer sha256 %s", sum)
-	l.con.say(txtVerifying)
-	if err := winsys.VerifyInstaller(path); err != nil {
-		l.con.say(txtBadInstaller, err)
-		return err
-	}
 	l.con.say(txtInstalling)
 	return winsys.InstallDocker(path)
 }
+
+// errSaid: the failure was already said in full; installFailed adds nothing.
+var errSaid = errors.New("said")
 
 func (l *launcher) tag() string { return l.st.Current.Tag() }
 

@@ -1,4 +1,4 @@
-# Հաճախորդներ / Տեխսպասարկում — the scenarios (phase 5) — waiting for the owner
+# Հաճախորդներ / Տեխսպասարկում — the scenarios (phase 5) — answered (D-AS-36, -37)
 
 On D-AS-20, -23…25, -30, -32 and [db.md](db.md). Who: a person with the permission named; the admin has all. Every
 refusal stands on its field in words the person can act on (G-UX-05), HY and EN. Every screen uses the kit and the law
@@ -93,4 +93,4 @@ refusal stands on its field in words the person can act on (G-UX-05), HY and EN.
 ## The answers (D-AS-36, 2026-12-12)
 
 Q2 (a) — «այո»; Q3 — later, **the print button shown on S8 now, disabled, «Շուտով»** (a kit's «coming soon» state);
-Q1 and Q4 — not understood, asked again.
+Q1 and Q4 — not understood, asked again: **Q1 (a)**, **Q4 (a)** (D-AS-37). Every question answered.

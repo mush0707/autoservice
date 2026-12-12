@@ -95,7 +95,11 @@ final class ForgetMake extends Command
         // a work order's part request names the part (AS-020): kept as the orders' are
         $workOrders = DB::table('work_order_parts')->join('work_orders', 'work_orders.id', '=', 'work_order_parts.work_order_id')
             ->whereIn('work_order_parts.part_id', $ids)->distinct()->orderBy('work_orders.number')->pluck('work_orders.number');
-        $orders = $orders->concat($workOrders);
+        // a sale or a write-off of «Ելք» names the part (AS-021): its history is never edited
+        $sales = DB::table('sale_lines')->join('sales', 'sales.id', '=', 'sale_lines.sale_id')
+            ->whereIn('sale_lines.part_id', $ids)->distinct()->orderBy('sales.number')->pluck('sales.number');
+        $writeOffs = DB::table('write_offs')->whereIn('part_id', $ids)->orderBy('id')->pluck('id')->map(fn ($id) => "write-off #{$id}");
+        $orders = $orders->concat($workOrders)->concat($sales)->concat($writeOffs);
         // a client's car of one of the make's models (AS-020): its service book would lose its model — the owner decides
         $cars = $modelIds === [] ? collect() : DB::table('cars')->whereIn('model_id', $modelIds)->orderBy('id')->get(['id', 'plate', 'vin']);
         if ($cars->isNotEmpty()) {

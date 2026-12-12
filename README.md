@@ -54,17 +54,22 @@ app/Warehouse/               the warehouse's rules (AS-002): Structure (rows →
                              descriptions' library), Library (parts, codes per brand, the search, the seed Catalogue),
                              Stock (put / set / move, totals, low stock), Price (the sale price and its history, AS-006),
                              Code (a part's main code and its history, AS-007),
-                             Import (as:import-parts); Text, Quantity, Refusal
-app/Http/Controllers/Warehouse/  the warehouse's pages, actions (back with `flash`) and lookups; Requests/Warehouse their forms
+                             Import (as:import-parts); Text, Quantity, Refusal; Exit (AS-021, «Ելք»: RequestService — a
+                             request answered by reservations, released on a cancel; SaleService — the handover's sale and a
+                             direct sale `S-0001`; ReturnService `R-0001`; WriteOffService; Views; Refusal) — the stock counts
+                             the free quantity (its quantity less the open reservations) wherever it is offered
+app/Http/Controllers/Warehouse/  the warehouse's pages, actions (back with `flash`) and lookups; Requests/Warehouse their forms;
+                             ExitController — «Ելք» (`/warehouse/exit`), its forms in Requests/Exit
 app/Orders/                  the orders' rules (AS-008): OrderService (the order's life and number), SupplierService,
-                             RemainingService (O9, O10), Invoice/ (InvoiceReader — the DPL's shape by PhpSpreadsheet,
+                             RemainingService (O9, O10 and its «attach»), MissingService (a work order's missing ordered,
+                             S6), Invoice/ (InvoiceReader — the DPL's shape by PhpSpreadsheet,
                              InvoiceMatcher, InvoiceService — preview, save, customs, received); Refusal
 app/Http/Controllers/Orders/ the orders' pages and actions (back with `flash`); Requests/Orders their forms
 app/Clients/                 the clients' rules (AS-020): ClientService (a client, its phones, the archive), CarService (a car,
                              its VIN, the owner change), Phone (one stored form, the search's digits), Views (shared props); Refusal
 app/Service/                 the service's rules (AS-020): WorkOrderService (the work order's life and number `T-0001`, works,
                              parts requests, steps, cancel), LibraryService (the services library), Totals; WorkOrderCancelled
-                             (the hook AS-021 releases the reservations on); Refusal
+                             (the hook «Ելք» releases the reservations on); «Հանձնել» makes the sale (AS-021); Refusal
 app/Http/Controllers/Clients/, Service/  their pages and actions (back with `flash`); Requests/Clients, Requests/Service their forms
 app/Console/Commands/        as:import-parts, as:check-whole, as:forget-make
 config/permissions.php       every permission key a route names
@@ -75,10 +80,12 @@ database/seeders/            DatabaseSeeder → WarehouseSeeder, PartsLibrarySee
 tests/Unit/Warehouse/        the warehouse's rules; tests/Feature/Warehouse/ its routes; tests/Fixtures/import a small CSV set
 tests/Unit/Orders/           the orders' rules; tests/Feature/Orders/ their routes, pages, refusals and the warehouse's no-place stock
 tests/Feature/Clients/, Service/  the clients' and the service's routes, props and refusals; tests/Clients/Builds their records
+tests/Feature/Exit/          «Ելք», «Հանձնել», the missing: routes, refusals; ExitRaceTest — two answers racing in two processes
 resources/views/app.blade.php  the one HTML page Inertia mounts into
 resources/js/app.ts          createInertiaApp: the pages, the default layout, Pinia, i18n
 resources/js/Pages/          the Inertia pages (Auth/Login, Home, UiKit, Warehouse/*, Orders/{Index,Form,Show,Invoice}; Clients/{Index,Show},
-                             Cars/Show, Service/{Index,Show} — interim, their props as they are, until AS-022 (clients/InterimPage))
+                             Cars/Show, Service/{Index,Show}, Warehouse/Exit — interim, their props as they are, until AS-022 / AS-023
+                             (clients/InterimPage))
 resources/js/Layouts/        the shell: AppLayout (Tabler's vertical sidebar), PageHeader, AccountMenu, nav.ts
                              — on one edge line, the page gutter (program/design/behaviours.md § 18, B-LAYOUT)
 resources/js/ui/             the UI kit (thin components over Tabler's markup, listed in ui/index.ts; their logic in ui/logic/);

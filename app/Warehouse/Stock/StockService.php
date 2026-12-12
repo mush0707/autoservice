@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * The quantities in places (scenarios D1–D3, D-PX-968: no documents, the numbers live only in `stock`). Every change runs
  * in one transaction with the touched rows locked; a quantity never goes below zero; a place set to 0 is removed. What an
- * invoice brought in lies with no place (`Place::none()`, O8 / O12) until a move (D3) from it places it.
+ * invoice brought in lies with no place (`Place::none()`, O8 / O12) until a move (D3) from it places it. What a work order's
+ * request holds on a shelf (`stock_reservations`, AS-021) stays there and nobody else takes it: a move, a sale or a write-off
+ * counts only the free quantity, and a place is never set below what is held there (B-STOCK-27).
  */
 final class StockService
 {
@@ -57,6 +59,11 @@ final class StockService
 
         return DB::transaction(function () use ($stock, $milli) {
             $locked = Stock::query()->whereKey($stock->id)->lockForUpdate()->firstOrFail();
+            // B-STOCK-27: what a work order holds here stays here — the count is never set below it
+            $held = $this->queries()->reserved([$locked->id])[$locked->id] ?? 0;
+            if ($milli < $held) {
+                throw Refusal::on('quantity', 'below_reserved', ['held' => Quantity::human($held), 'unit' => __('app.units.'.$locked->part->unit)]);
+            }
             if ($milli === 0) {
                 $locked->delete();
 
@@ -94,14 +101,72 @@ final class StockService
                 ->where('cell_id', $to->cell?->id)->where('place_description_id', $to->description?->id)->value('id');
             $rows = Stock::query()->whereKey(array_values(array_filter([$from->id, $there])))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $locked = $rows[$from->id] ?? throw (new ModelNotFoundException)->setModel(Stock::class, [$from->id]);
-            $have = Quantity::toMilli($locked->quantity);
-            if ($milli > $have) {
-                throw Refusal::on('quantity', 'not_enough', ['have' => Quantity::human($have), 'unit' => $locked->part->unit]);
-            }
-            $have === $milli ? $locked->delete() : $locked->update(['quantity' => Quantity::format($have - $milli)]);
+            $this->takeOut($locked, $milli, 'quantity'); // only the free quantity moves (B-STOCK-27)
 
             return $this->put($locked->part, $to, $milli);
         });
+    }
+
+    /**
+     * The rows locked in the order of their ids (as move() does, so two writers never deadlock), each with its free quantity
+     * read under the lock: its quantity less its open reservations (B-STOCK-27). Must run inside a transaction.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array{stock: Stock, free: int}> by stock id; a row that no longer exists is left out
+     */
+    public function lockedFree(array $ids): array
+    {
+        $rows = Stock::query()->whereKey(array_values(array_unique($ids)))->orderBy('id')->lockForUpdate()->with('part')->get();
+        $held = $this->queries()->reserved($rows->pluck('id')->all());
+
+        return $rows->mapWithKeys(fn (Stock $s) => [$s->id => ['stock' => $s, 'free' => Quantity::toMilli($s->quantity) - ($held[$s->id] ?? 0)]])->all();
+    }
+
+    /**
+     * Takes `$milli` out of a locked row's free quantity (a move's source, a sale, a write-off): refused on `$field` above what
+     * is free there — naming what is held for work orders when that is the reason; a row brought to 0 is removed (B-STOCK-10).
+     */
+    public function takeOut(Stock $locked, int $milli, string $field): void
+    {
+        $have = Quantity::toMilli($locked->quantity);
+        $this->refuseAboveFree($locked, $have - ($this->queries()->reserved([$locked->id])[$locked->id] ?? 0), $milli, $field);
+        $have === $milli ? $locked->delete() : $locked->update(['quantity' => Quantity::format($have - $milli)]);
+    }
+
+    /**
+     * B-STOCK-27: `$milli` above a locked row's `$free` quantity is refused on `$field` — naming what is held there for work
+     * orders when that is the reason («Ազատ է 2 հատ, 3-ը պահված է տեխսպասարկման համար»).
+     */
+    public function refuseAboveFree(Stock $locked, int $free, int $milli, string $field): void
+    {
+        if ($milli <= $free) {
+            return;
+        }
+        $have = Quantity::toMilli($locked->quantity);
+        $held = $have - $free;
+
+        throw $held > 0
+            ? Refusal::on($field, 'not_enough_free', ['free' => Quantity::human(max(0, $free)), 'held' => Quantity::human($held), 'unit' => __('app.units.'.$locked->part->unit)])
+            : Refusal::on($field, 'not_enough', ['have' => Quantity::human($have), 'unit' => __('app.units.'.$locked->part->unit)]);
+    }
+
+    /**
+     * Takes a reserved quantity off its shelf at the handover (S5): the reservation already counted it out of the free, so
+     * only the quantity is checked; a row brought to 0 is removed. The caller deletes the reservation.
+     */
+    public function takeReserved(Stock $locked, int $milli): void
+    {
+        $have = Quantity::toMilli($locked->quantity);
+        if ($milli > $have) {
+            // cannot happen while every write keeps the free quantity (B-NEVER-8); never a quantity below zero
+            throw new \RuntimeException("Stock #{$locked->id} holds {$have} below its reservation {$milli}.");
+        }
+        $have === $milli ? $locked->delete() : $locked->update(['quantity' => Quantity::format($have - $milli)]);
+    }
+
+    private function queries(): StockQueries
+    {
+        return app(StockQueries::class);
     }
 
     private function lockedAt(int $partId, Place $place): ?Stock

@@ -1,9 +1,14 @@
 {
   "id": "AS-021", "title": "The warehouse's «Ելք» server: requests, reservations, sales, returns, write-offs", "kind": "ticket", "zb": "D-AS-41", "repo": "autoservice", "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
-  "state_note": "written by the planner on D-AS-41; waits for AS-020 to land", "apps": ["app"], "screens": ["warehouse", "service", "orders"], "complexity": 5,
-  "report": null, "source": null, "needs": ["AS-020"], "decisions": ["D-AS-20", "D-AS-23", "D-AS-24", "D-AS-25", "D-AS-30", "D-AS-32", "D-AS-36", "D-AS-37", "D-AS-39", "D-AS-41"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
-  "product": {"done": [], "planned": ["the warehouse answers requests", "sale at handover", "direct sale, return, write-off"]},
-  "engineering": {"done": [], "planned": ["db.md § 4", "free quantity", "B-EXIT, B-SALE, B-RETURN, B-WRITEOFF"]},
-  "updated_at": "2026-12-12 05:29 +04:00"
+  "versions": [{"id": null, "scope": null, "status": "done"}], "version": "backlog", "status": "done",
+  "state_note": "done on branch as-021 (7c02cdb, c977a9a + report); 309 PHP / 230 Vitest green, build clean; review 11: 10 fixed, 1 deferred; the dry-run merge onto main eb88649 clean — waits for the planner to land",
+  "apps": ["app"], "screens": ["warehouse", "service", "orders", "clients"], "complexity": 5,
+  "report": "tasks/features/AS-021/report.md", "source": null, "needs": ["AS-020"],
+  "decisions": ["D-AS-20", "D-AS-23", "D-AS-24", "D-AS-25", "D-AS-30", "D-AS-32", "D-AS-36", "D-AS-37", "D-AS-39", "D-AS-41"],
+  "backlog": {"opened": ["B-028", "B-029"], "closed": ["B-026", "B-027"]},
+  "deviations": [],
+  "review": {"at": "2026-12-12", "by": "reviewer subagent (opus)", "findings": 11, "fixed": 10, "deferred": 1, "rejected": 0, "kept": 0, "owner": 0},
+  "product": {"done": ["the warehouse answers a work order's request from its places' free quantity — in full, in part or «Չկա» — and reserves it", "«Հանձնել» makes the sale S-0001 at the order's prices; the cancel releases the reservations", "the missing ordered as a new draft or attached to a draft / waiting order; «Կցել պատվերին» in the general «Մնացած»", "a direct sale with a client, a return R-0001, a write-off with its reason (the orders' damaged items too)", "the nav count of open requests; a client's purchases"], "planned": ["the «Ելք» screens, «Հանձնել»'s confirm, «Պատվիրել պակասը» (AS-023)"]},
+  "engineering": {"done": ["db.md § 4: six tables, S- / R- sequences", "free quantity in StockService / StockQueries", "app/Warehouse/Exit/, app/Orders/MissingService, attach", "8 routes, warehouse.exit, exitRequests", "interim Warehouse/Exit page", "B-EXIT, B-SALE, B-RETURN, B-WRITEOFF, B-STOCK-27, B-ORDER-9, B-REMAIN-9", "ExitRoutesTest, ExitRaceTest (two processes)"], "planned": []},
+  "updated_at": "2026-12-12 06:45 +04:00"
 }

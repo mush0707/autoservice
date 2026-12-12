@@ -47,18 +47,22 @@ final class LookupController
         $ids = $parts->pluck('id')->all();
         $old = $search->oldHits($ids, $q);
         $totals = $stock->totals($ids);
+        // S4 / W3: what is free of it — the total less what work orders hold (B-STOCK-27)
+        $free = $stock->freeTotals($ids);
         // The entry window's result line (E1, B-STOCK-12: «A-03-12-ում արդեն կա 4 → կդառնա 6») needs what lies where.
-        $where = Stock::query()->whereIn('part_id', $ids)->get(['part_id', 'cell_id', 'place_description_id', 'quantity'])->groupBy('part_id');
+        $where = Stock::query()->whereIn('part_id', $ids)->get(['id', 'part_id', 'cell_id', 'place_description_id', 'quantity'])->groupBy('part_id');
+        $held = $stock->reserved($where->flatten()->pluck('id')->all());
 
         return response()->json(['data' => $parts->map(fn (Part $p) => [
             'id' => $p->id, 'name_hy' => $p->name_hy, 'name_en' => $p->name_en, 'oem_code' => $p->oem_code, 'brand' => $p->brand,
-            'unit' => $p->unit, 'total' => Quantity::human($totals[$p->id]), 'sale_price' => $p->sale_price,
+            'unit' => $p->unit, 'total' => Quantity::human($totals[$p->id]), 'free' => Quantity::human(max(0, $free[$p->id])), 'sale_price' => $p->sale_price,
             // D-AS-10: found by a code it no longer has («հին կոդ … → …»); a part without its main code cannot be entered
             'old_code' => $old[$p->id] ?? null,
             // the order's part search draws the models it fits as chips (AS-009, the approved design D-AS-14)
             'models' => $p->models->map(fn ($m) => $m->make->name.' '.$m->name)->sort()->values()->all(),
             'places' => ($where[$p->id] ?? collect())->map(fn (Stock $s) => [
-                'cell_id' => $s->cell_id, 'description_id' => $s->place_description_id, 'quantity' => Quantity::human(Quantity::toMilli($s->quantity)),
+                'stock_id' => $s->id, 'cell_id' => $s->cell_id, 'description_id' => $s->place_description_id, 'quantity' => Quantity::human(Quantity::toMilli($s->quantity)),
+                'free' => Quantity::human(Quantity::toMilli($s->quantity) - ($held[$s->id] ?? 0)),
             ])->values()->all(),
         ])->all()]);
     }

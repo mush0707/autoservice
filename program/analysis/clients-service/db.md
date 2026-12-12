@@ -47,6 +47,12 @@ After `handed_over` everything stays — the missing parts with their order link
 The stock goes down only by a sale line or a write-off, and comes back by a return line; a reservation keeps the quantity on its shelf, but nobody
 else can take it.
 
+**Built 2026-12-12 by AS-021** (`database/migrations/2026_12_12_000004_create_warehouse_exit_tables.php`), the tables as
+written, with these readings (the ticket's `decisions.md`): a reservation is open while its row exists — the handover and
+the cancel delete it (no status column); `sale_lines.stock_id` and `write_offs.stock_id` are nullable — null for a damaged
+item's or a broken return's write-off (they never lay in stock), and set null when the place is emptied (a place at 0 is
+removed, B-STOCK-10), the history row itself staying; one sale per work order (a partial unique index).
+
 ## 5. The orders — what changes
 
 | table | change | why |

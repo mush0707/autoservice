@@ -108,7 +108,8 @@ final class PartService
     }
 
     /**
-     * B-PARTS-12: the orders, the work orders and the invoices that name the part, for the person («P-0011, T-0004, ինվոյս 7781 +2»), or
+     * B-PARTS-12: the orders, the work orders, the sales, the invoices and the write-offs that name the part, for the person
+     * («P-0011, T-0004, S-0002, ինվոյս 7781 +2»), or
      * null when none does — such a part is never deleted, only archived.
      */
     public static function namedIn(int $partId): ?string
@@ -121,7 +122,12 @@ final class PartService
         // a work order's part request (AS-020) keeps the part as an order's line does
         $workOrders = DB::table('work_order_parts')->join('work_orders', 'work_orders.id', '=', 'work_order_parts.work_order_id')
             ->where('work_order_parts.part_id', $partId)->distinct()->orderBy('work_orders.number')->pluck('work_orders.number');
-        $all = $orders->concat($workOrders)->concat($invoices);
+        // a sale, a return or a write-off (AS-021) keeps its part: the «Ելք»'s history is never edited
+        $sales = DB::table('sale_lines')->join('sales', 'sales.id', '=', 'sale_lines.sale_id')
+            ->where('sale_lines.part_id', $partId)->distinct()->orderBy('sales.number')->pluck('sales.number');
+        $writeOffs = DB::table('write_offs')->where('part_id', $partId)->orderBy('id')->pluck('id')
+            ->map(fn ($id) => __('app.warehouse.write_off_ref', ['id' => $id]));
+        $all = $orders->concat($workOrders)->concat($sales)->concat($invoices)->concat($writeOffs);
         if ($all->isEmpty()) {
             return null;
         }

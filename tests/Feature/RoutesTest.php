@@ -33,7 +33,8 @@ final class RoutesTest extends TestCase
         // the shell's 4 + the warehouse's 37 (AS-002, AS-006: the price, AS-007: the code) + the orders' 18 and the suppliers' 3 (AS-008)
         // + the order's form pages, new and edit (AS-009) + the import's leave and its sample (AS-017)
         // + the clients' 9, the service's 11 and the library's 5, the shell's two sections now among them (AS-020)
-        $this->assertSame(89, $checked);
+        // + «Ելք»'s 5, «Հանձնել», the missing ordered and the general «Մնացած»'s «attach» (AS-021)
+        $this->assertSame(97, $checked);
     }
 
     public function test_every_listed_permission_guards_a_route(): void

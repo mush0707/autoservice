@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Service;
 use App\Clients\Phone;
 use App\Clients\Views;
 use App\Models\ClientPhone;
+use App\Models\Sale;
 use App\Models\Service;
 use App\Models\ServiceGroup;
 use App\Models\WorkOrder;
@@ -57,7 +58,7 @@ final class PageController
                 'client' => ['id' => $o->client->id, 'name' => $o->client->name, 'kind' => $o->client->kind],
                 'car' => ['id' => $o->car->id, 'plate' => $o->car->plate, 'make' => $o->car->model?->make?->name, 'model' => $o->car->model?->name],
                 'total' => $totals[$o->id]['total'],
-                'waiting' => $states[$o->id]['waiting'] ?? false,
+                'waiting' => $o->isOpen() && ($states[$o->id]['waiting'] ?? false),
                 'missing' => $states[$o->id]['missing'] ?? false,
                 'at' => Views::at($o->created_at),
             ]),
@@ -108,6 +109,8 @@ final class PageController
                 'parts' => $parts->all(),
                 // B-WORK-11: works + what the warehouse issued × its price
                 'totals' => ['works' => $worksTotal, 'parts' => $partsTotal, 'total' => $worksTotal + $partsTotal],
+                // S8: after «Հանձնել» its sale with a link (AS-021, B-EXIT-8)
+                'sale' => ($sale = Sale::query()->where('work_order_id', $o->id)->first(['id', 'number', 'total'])) ? ['id' => $sale->id, 'number' => $sale->number, 'total' => $sale->total] : null,
             ],
             'library' => self::library(false),
         ]);
@@ -136,7 +139,8 @@ final class PageController
 
         return WorkOrder::query()
             ->when($filters['status'], fn (Builder $query, $status) => $query->where('status', $status))
-            ->when($filters['parts'] === 'waiting', fn (Builder $query) => $query->whereHas('parts', fn ($p) => $p->where('status', WorkOrderPart::REQUESTED)))
+            // a request left at the handover is history, not waiting (B-EXIT-10)
+            ->when($filters['parts'] === 'waiting', fn (Builder $query) => $query->whereIn('status', WorkOrder::OPEN)->whereHas('parts', fn ($p) => $p->where('status', WorkOrderPart::REQUESTED)))
             ->when($filters['parts'] === 'missing', fn (Builder $query) => $query->whereHas('parts', fn ($p) => $p->where('status', WorkOrderPart::ANSWERED)->whereColumn('issued_quantity', '<', 'quantity')))
             ->when($q !== '', function (Builder $query) use ($q) {
                 $like = '%'.Text::like(mb_strtolower($q)).'%';

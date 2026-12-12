@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Warehouse\Quantity;
 use App\Warehouse\Text;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -63,6 +64,36 @@ final class RemainingService
     }
 
     /**
+     * O10 «Կցել պատվերին» (D-AS-25 (6)): the picked lines of one supplier added to an existing order of that supplier in
+     * `draft` or `waiting` (a part's quantity added to its line, or a new line); each picked line is filled with its
+     * `carried_to_line_id`, as a new order's would be (B-REMAIN-9).
+     *
+     * @param  list<array{line_id: int, quantity: int}>  $picked  quantities in thousandths
+     */
+    public function attach(int $supplierId, int $orderId, array $picked): Order
+    {
+        if ($picked === []) {
+            throw Refusal::on('lines', 'remaining_pick');
+        }
+
+        return DB::transaction(function () use ($supplierId, $orderId, $picked) {
+            // the order first, then the lines — the cancel's order (the order, then the lines it carried), so they never deadlock
+            $order = $this->orders->locked(Order::query()->find($orderId) ?? throw Refusal::on('order_id', 'attach_missing'));
+            if ($order->supplier_id !== $supplierId) {
+                throw Refusal::on('order_id', 'attach_other_supplier', ['number' => $order->number]);
+            }
+            [$lines, $parts] = $this->checked($supplierId, $picked);
+            $new = $this->orders->attach($order, $parts);
+            foreach ($picked as $p) {
+                $line = $lines[$p['line_id']];
+                $line->update(['is_filled' => true, 'carried_to_line_id' => $new[$line->part_id]->id]);
+            }
+
+            return $order;
+        });
+    }
+
+    /**
      * O10 «Ստեղծել նոր պատվեր»: a draft of the supplier with the picked lines (a part picked from two orders is one line, the
      * quantities added); each picked line is filled with its `carried_to_line_id`. The lines locked: two people picking the
      * same line at once — the second is refused.
@@ -76,24 +107,7 @@ final class RemainingService
         }
 
         return DB::transaction(function () use ($supplierId, $picked, $by) {
-            $ids = array_column($picked, 'line_id');
-            $lines = OrderLine::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->with('part:id,name_hy,oem_code,unit')->get()->keyBy('id');
-            $still = $this->query(null, $supplierId)->whereKey($ids)->pluck('order_lines.id')->flip();
-            $parts = [];
-            foreach ($picked as $i => $p) {
-                $line = $lines[$p['line_id']] ?? null;
-                if ($line === null || ! isset($still[$line->id])) {
-                    throw Refusal::on("lines.{$i}.line_id", 'remaining_gone');
-                }
-                if (Text::code((string) $line->part->oem_code) === '') {
-                    throw Refusal::on("lines.{$i}.line_id", 'part_no_code', ['part' => $line->part->name_hy]);
-                }
-                if ($p['quantity'] <= 0) {
-                    throw Refusal::on("lines.{$i}.quantity", 'quantity_positive');
-                }
-                Quantity::refuseFraction($p['quantity'], $line->part->unit, "lines.{$i}.quantity"); // D-AS-16
-                $parts[$line->part_id] = ($parts[$line->part_id] ?? 0) + $p['quantity'];
-            }
+            [$lines, $parts] = $this->checked($supplierId, $picked);
 
             $order = $this->orders->create([
                 'supplier_id' => $supplierId,
@@ -107,5 +121,36 @@ final class RemainingService
 
             return $order;
         });
+    }
+
+    /**
+     * The picked lines locked and checked — each still remaining for this supplier, its part with a code, its quantity above 0
+     * in the part's unit; a part picked from two orders is one quantity.
+     *
+     * @param  list<array{line_id: int, quantity: int}>  $picked
+     * @return array{0: Collection<int, OrderLine>, 1: array<int, int>} the lines by id; part id => quantity
+     */
+    private function checked(int $supplierId, array $picked): array
+    {
+        $ids = array_column($picked, 'line_id');
+        $lines = OrderLine::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->with('part:id,name_hy,oem_code,unit')->get()->keyBy('id');
+        $still = $this->query(null, $supplierId)->whereKey($ids)->pluck('order_lines.id')->flip();
+        $parts = [];
+        foreach ($picked as $i => $p) {
+            $line = $lines[$p['line_id']] ?? null;
+            if ($line === null || ! isset($still[$line->id])) {
+                throw Refusal::on("lines.{$i}.line_id", 'remaining_gone');
+            }
+            if (Text::code((string) $line->part->oem_code) === '') {
+                throw Refusal::on("lines.{$i}.line_id", 'part_no_code', ['part' => $line->part->name_hy]);
+            }
+            if ($p['quantity'] <= 0) {
+                throw Refusal::on("lines.{$i}.quantity", 'quantity_positive');
+            }
+            Quantity::refuseFraction($p['quantity'], $line->part->unit, "lines.{$i}.quantity"); // D-AS-16
+            $parts[$line->part_id] = ($parts[$line->part_id] ?? 0) + $p['quantity'];
+        }
+
+        return [$lines, $parts];
     }
 }

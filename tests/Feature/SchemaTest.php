@@ -26,9 +26,10 @@ final class SchemaTest extends TestCase
             'car_owner_changes', 'cars', 'client_phones', 'clients',
             'damaged_items', 'invoice_lines', 'invoices', 'migrations', 'order_files', 'order_lines', 'order_scenarios', 'order_status_changes', 'orders',
             'part_code_changes', 'part_codes', 'part_kinds', 'part_price_changes', 'part_sections', 'part_vehicle_model', 'parts', 'permissions', 'place_descriptions',
-            'role_permission', 'roles', 'service_groups', 'services', 'stock', 'suppliers', 'user_role', 'users', 'vehicle_makes', 'vehicle_models',
+            'role_permission', 'roles', 'sale_lines', 'sale_return_lines', 'sale_returns', 'sales', 'service_groups', 'services', 'stock',
+            'stock_reservations', 'suppliers', 'user_role', 'users', 'vehicle_makes', 'vehicle_models',
             'warehouse_cells', 'warehouse_racks', 'warehouse_rows', 'warehouses',
-            'work_order_parts', 'work_order_status_changes', 'work_order_works', 'work_orders',
+            'work_order_parts', 'work_order_status_changes', 'work_order_works', 'work_orders', 'write_offs',
         ], $tables);
     }
 

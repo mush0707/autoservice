@@ -5,12 +5,14 @@ namespace App\Service;
 use App\Models\Car;
 use App\Models\Client;
 use App\Models\Part;
+use App\Models\Sale;
 use App\Models\Service;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
 use App\Models\WorkOrderStatusChange;
 use App\Models\WorkOrderWork;
+use App\Warehouse\Exit\SaleService;
 use App\Warehouse\Quantity;
 use App\Warehouse\Text;
 use Illuminate\Support\Facades\DB;
@@ -19,11 +21,13 @@ use Illuminate\Support\Facades\DB;
  * A work order's life (S2–S4, S7, D-AS-23…25, -30): create (`T-0001`, the car's mileage raised), its works, its parts as
  * requests to the warehouse, the steps `accepted` → `in_work` → `ready`, the cancel before `handed_over`. Every write runs in
  * one transaction with the order's row locked and its status read again under the lock; every step writes one
- * `work_order_status_changes` row. «Հանձնել» (`handed_over`, the sale) and the warehouse's answer are AS-021's.
+ * `work_order_status_changes` row. «Հանձնել» (`handed_over`) makes the sale of what the warehouse reserved (AS-021, S5).
  */
 final class WorkOrderService
 {
-    /** The steps this ticket moves (B-WORK-9); `handed_over` comes with the sale (AS-021). */
+    public function __construct(private SaleService $sales) {}
+
+    /** The steps of S5 (B-WORK-9); `handed_over` is handOver()'s — it makes the sale (AS-021). */
     private const STEPS = [
         WorkOrder::ACCEPTED => [WorkOrder::IN_WORK],
         WorkOrder::IN_WORK => [WorkOrder::READY],
@@ -73,6 +77,31 @@ final class WorkOrderService
             }
             $this->move($locked, $to, $by);
             $order->setRawAttributes($locked->getAttributes(), true);
+        });
+    }
+
+    /**
+     * S5 «Հանձնել» (D-AS-24 (1), -37 Q1): from `ready` only, one transaction — what the warehouse reserved becomes the sale of
+     * the order's client at the order's prices (`S-…`), the stock goes down, the reservations close; a request the warehouse
+     * has not answered is left out, named in the answer and kept as not issued (B-EXIT-10). Nothing changes after it.
+     *
+     * @return array{sale: ?Sale, dropped: list<string>} the sale (none when nothing was issued) and the parts left out
+     */
+    public function handOver(WorkOrder $order, User $by): array
+    {
+        return DB::transaction(function () use ($order, $by) {
+            $locked = $this->lockedOpen($order, 'status');
+            if ($locked->status !== WorkOrder::READY) {
+                throw Refusal::on('status', 'handover_not_ready', ['status' => self::statusWord($locked->status), 'to' => self::statusWord(WorkOrder::READY)]);
+            }
+            $dropped = WorkOrderPart::query()->where('work_order_id', $locked->id)->where('status', WorkOrderPart::REQUESTED)
+                ->join('parts', 'parts.id', '=', 'work_order_parts.part_id')->orderBy('work_order_parts.id')->pluck('parts.name_hy')->all();
+            $sale = $this->sales->fromWorkOrder($locked, $by);
+            $locked->update(['handed_over_at' => now()]);
+            $this->move($locked, WorkOrder::HANDED_OVER, $by);
+            $order->setRawAttributes($locked->getAttributes(), true);
+
+            return ['sale' => $sale, 'dropped' => $dropped];
         });
     }
 

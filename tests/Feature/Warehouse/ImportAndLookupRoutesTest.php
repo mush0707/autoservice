@@ -3,6 +3,7 @@
 namespace Tests\Feature\Warehouse;
 
 use App\Models\Part;
+use App\Models\Stock;
 use Database\Seeders\PartsLibrarySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -72,7 +73,8 @@ final class ImportAndLookupRoutesTest extends TestCase
             ->assertJsonPath('data.0.name_hy', 'Կոճղակ')->assertJsonPath('data.0.total', '2')
             // the entry window's price prefill and its result line (E1, B-STOCK-12)
             ->assertJsonPath('data.0.sale_price', 12500)
-            ->assertJsonPath('data.0.places', [['cell_id' => $cell->id, 'description_id' => null, 'quantity' => '2']])
+            ->assertJsonPath('data.0.free', '2')
+            ->assertJsonPath('data.0.places', [['stock_id' => Stock::query()->where('part_id', $part->id)->value('id'), 'cell_id' => $cell->id, 'description_id' => null, 'quantity' => '2', 'free' => '2']])
             // the order's part search draws the models it fits (AS-009)
             ->assertJsonPath('data.0.models', []);
     }
@@ -98,8 +100,8 @@ final class ImportAndLookupRoutesTest extends TestCase
         $this->assertSame([$entered->id, $yesterday->id, ...array_map(fn ($p) => $p->id, array_reverse(array_slice($old, 2)))], array_column($data, 'id'));
         // the same row shape as a search: the total, the places, the models
         $this->assertSame('3', $data[0]['total']);
-        $this->assertSame([['cell_id' => $cell->id, 'description_id' => null, 'quantity' => '3']], $data[0]['places']);
-        $this->assertSame(['id', 'name_hy', 'name_en', 'oem_code', 'brand', 'unit', 'total', 'sale_price', 'old_code', 'models', 'places'], array_keys($data[0]));
+        $this->assertSame([['stock_id' => Stock::query()->where('part_id', $entered->id)->value('id'), 'cell_id' => $cell->id, 'description_id' => null, 'quantity' => '3', 'free' => '3']], $data[0]['places']);
+        $this->assertSame(['id', 'name_hy', 'name_en', 'oem_code', 'brand', 'unit', 'total', 'free', 'sale_price', 'old_code', 'models', 'places'], array_keys($data[0]));
         // no `q` at all is the same; spaces only too
         $this->assertSame(array_column($data, 'id'), array_column($this->getJson('/warehouse/lookup/parts')->json('data'), 'id'));
         $this->assertSame(array_column($data, 'id'), array_column($this->getJson('/warehouse/lookup/parts?q=%20%20')->json('data'), 'id'));

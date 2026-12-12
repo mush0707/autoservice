@@ -30,6 +30,12 @@ class ServiceDemoSeeder extends Seeder
 
     public function run(ClientService $clients, CarService $cars, WorkOrderService $orders): void
     {
+        // all or nothing: a refusal halfway leaves no partial demo that the «already there» guard would then keep
+        DB::transaction(fn () => $this->make($clients, $cars, $orders));
+    }
+
+    private function make(ClientService $clients, CarService $cars, WorkOrderService $orders): void
+    {
         if (app()->isProduction()) {
             throw new RuntimeException('The service\'s demo is for the development database only.');
         }
@@ -62,7 +68,7 @@ class ServiceDemoSeeder extends Seeder
         $cars->changeOwner($sold, $anna, $by);
 
         $library = Service::query()->pluck('id', 'name_en');
-        $parts = Part::query()->where('is_archived', false)->whereNotNull('oem_code')->orderBy('id')->limit(3)->get();
+        $parts = Part::query()->where('is_archived', false)->whereNotNull('oem_code')->where('oem_code', '<>', '')->orderBy('id')->limit(3)->get();
         $work = fn (WorkOrder $o, string $en) => isset($library[$en]) ? $orders->addWork($o, ['service_id' => $library[$en]]) : null;
 
         // accepted: just taken in

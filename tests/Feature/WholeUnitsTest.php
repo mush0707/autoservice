@@ -110,7 +110,7 @@ final class WholeUnitsTest extends TestCase
         // a fraction in an order's line keeps the unit (B-PARTFORM-8)
         $this->order(['OIL-1' => '0.5']);
         $this->put("/warehouse/parts/{$oil->id}", $form(['unit' => 'հատ', 'min_stock' => '2']))
-            ->assertSessionHasErrors(['unit' => 'Միավորը չի դառնում «հատ»․ այս պահեստամասի քանակներից մեկը կոտորակային է (պահեստում, պատվերում կամ ինվոյսում)։']);
+            ->assertSessionHasErrors(['unit' => 'Միավորը չի դառնում «հատ»․ այս պահեստամասի քանակներից մեկը կոտորակային է (պահեստում, պատվերում, տեխսպասարկումում կամ ինվոյսում)։']);
         $this->assertSame('լ', $oil->fresh()->unit);
 
         // whole quantities only: it may become pieces

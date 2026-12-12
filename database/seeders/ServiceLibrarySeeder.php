@@ -8,8 +8,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * The services library's start (S9, D-AS-24 (3)): the groups and the common works with a default price in whole drams — the
- * owner changes them in the library's window. Idempotent: a group or a work already there (by its English name) is kept as
- * the owner left it.
+ * owner changes them in the library's window. Only an empty library is seeded: once it holds a group, the owner's renames,
+ * prices and archives are never touched or duplicated (B-SERVICE-1).
  */
 class ServiceLibrarySeeder extends Seeder
 {
@@ -41,6 +41,9 @@ class ServiceLibrarySeeder extends Seeder
 
     public function run(): void
     {
+        if (ServiceGroup::query()->exists()) {
+            return;
+        }
         $sort = 0;
         foreach (self::LIBRARY as $groupEn => [$groupHy, $works]) {
             $group = ServiceGroup::query()->firstOrCreate(['name_en' => $groupEn], ['name_hy' => $groupHy, 'sort' => ++$sort]);

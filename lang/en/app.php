@@ -18,7 +18,7 @@ return [
     'warehouse' => [
         // D-AS-16, B-STOCK-10: a fraction for a part counted in whole units
         'qty_whole' => 'The quantity must be a whole number (:unit)',
-        'unit_fraction' => 'The unit cannot become «:unit»: one of this part\'s quantities holds a fraction (in stock, an order or an invoice).',
+        'unit_fraction' => 'The unit cannot become «:unit»: one of this part\'s quantities holds a fraction (in stock, an order, a work order or an invoice).',
         'row_taken' => 'Row «:code» is already in this warehouse. Choose another code.',
         'rack_taken' => 'Rack «:code» is already in row «:row». Choose another code.',
         'cell_taken' => 'Cell «:code» already exists. Choose another code.',

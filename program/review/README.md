@@ -160,6 +160,12 @@ Look for, most important first:
 - **A placeholder or a label one option can lengthen** (AS-014): a text built from a name and a choice («Նվազագույն
   քանակ, հավաքածու») is measured at 390 with the longest choice; where it does not fit it is shortened by its rule
   (`placeholderFor`), never cut — and a value whose only name is a placeholder also has a visible label.
+- **Learnt in AS-020's review:** a seeder that matches its rows by a name the owner may rename (`firstOrCreate` on a
+  name) — the next `db:seed` duplicates them: seed an empty table only, or match by what the rule keeps unique; two writes
+  that lock the same rows in opposite orders (a car then its client here, the client then the car there) — a deadlock is
+  a 500, not a refusal; a demo seeder of many service calls outside one transaction (a refusal halfway leaves a partial
+  demo its «already there» guard keeps); a uniqueness checked by `exists()` with no lock or index behind it; an order a
+  test pins that the database's collation decides (it skips punctuation: sort in PHP).
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

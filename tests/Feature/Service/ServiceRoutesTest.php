@@ -93,7 +93,11 @@ final class ServiceRoutesTest extends TestCase
 
         $work = WorkOrderWork::query()->orderByDesc('id')->first();
         $this->put("/service/{$order->id}/works/{$work->id}", ['name' => 'Լվացում և չորացում', 'price' => 2500])->assertSessionHasNoErrors();
-        $this->assertSame(['Լվացում և չորացում', 2500, null], [$work->refresh()->name, $work->price, $work->note]);
+        $this->assertSame(['Լվացում և չորացում', 2500, 'ներսից'], [$work->refresh()->name, $work->price, $work->note]);
+        // an edit sends only what changed: the name kept when only the price comes (AS-006)
+        $this->put("/service/{$order->id}/works/{$work->id}", ['price' => 2600])->assertSessionHasNoErrors();
+        $this->assertSame(['Լվացում և չորացում', 2600], [$work->refresh()->name, $work->price]);
+        $this->put("/service/{$order->id}/works/{$work->id}", ['name' => ''])->assertSessionHasErrors('name');
         $this->delete("/service/{$order->id}/works/{$work->id}")->assertSessionHasNoErrors();
         $this->assertSame(2, WorkOrderWork::query()->count());
 
@@ -101,6 +105,10 @@ final class ServiceRoutesTest extends TestCase
         $other = $this->workOrder($this->car($this->client('Աննա', '093 00 00 00'), ['plate' => '01 AA 001']));
         $first = WorkOrderWork::query()->orderBy('id')->first();
         $this->delete("/service/{$other->id}/works/{$first->id}")->assertNotFound();
+        $this->put("/service/{$other->id}/works/{$first->id}", ['price' => 1])->assertNotFound();
+        $line = WorkOrderPart::query()->create(['work_order_id' => $order->id, 'part_id' => $this->part()->id, 'quantity' => '1', 'price' => 1]);
+        $this->put("/service/{$other->id}/parts/{$line->id}", ['price' => 2])->assertNotFound();
+        $this->delete("/service/{$other->id}/parts/{$line->id}")->assertNotFound();
     }
 
     public function test_parts_are_requests_to_the_warehouse_priced_from_the_sale_price(): void
@@ -129,6 +137,10 @@ final class ServiceRoutesTest extends TestCase
         // a waiting request changes and goes
         $this->put("/service/{$order->id}/parts/{$lines[0]->id}", ['quantity' => '3', 'price' => 17000])->assertSessionHasNoErrors();
         $this->assertSame(['3.000', 17000], [$lines[0]->refresh()->quantity, $lines[0]->price]);
+        // a quantity alone keeps the price another person set meanwhile (AS-006)
+        DB::table('work_order_parts')->where('id', $lines[0]->id)->update(['price' => 16500]);
+        $this->put("/service/{$order->id}/parts/{$lines[0]->id}", ['quantity' => '3'])->assertSessionHasNoErrors();
+        $this->assertSame(16500, $lines[0]->refresh()->price);
         $this->put("/service/{$order->id}/parts/{$lines[0]->id}", ['quantity' => '2.5', 'price' => 17000])->assertSessionHasErrors(['quantity' => 'Քանակը պետք է ամբողջ թիվ լինի (հատ)։']);
         $this->delete("/service/{$order->id}/parts/{$lines[1]->id}")->assertSessionHasNoErrors();
         $this->assertSame(1, WorkOrderPart::query()->count());
@@ -149,7 +161,8 @@ final class ServiceRoutesTest extends TestCase
         $order = $this->workOrder();
 
         $this->put("/service/{$order->id}/status", ['status' => 'ready'])->assertSessionHasErrors(['status' => 'Տեխսպասարկումը «Ընդունված» է․ չի կարող անցնել «Պատրաստ»։']);
-        $this->put("/service/{$order->id}/status", ['status' => 'handed_over'])->assertSessionHasErrors('status');
+        $this->put("/service/{$order->id}/status", ['status' => 'handed_over'])->assertSessionHasErrors(['status' => 'Տեխսպասարկումը «Ընդունված» է․ չի կարող անցնել «Հանձնված»։']);
+        $this->put("/service/{$order->id}/status", ['status' => 'cancelled'])->assertSessionHasErrors('status');
         $this->put("/service/{$order->id}/status", ['status' => 'in_work'])->assertSessionHasNoErrors();
         $this->put("/service/{$order->id}/status", ['status' => 'in_work'])->assertSessionHasErrors('status');
         $this->put("/service/{$order->id}/status", ['status' => 'ready'])->assertSessionHasNoErrors();
@@ -249,7 +262,7 @@ final class ServiceRoutesTest extends TestCase
         $this->car($aram, ['plate' => '35 OS 350']);
         $this->client('Աննա', '093 00 00 00');
 
-        $this->get('/service?client_q=35os', ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Service/Index', 'X-Inertia-Partial-Data' => 'clientOptions', 'X-Inertia-Version' => Inertia::getVersion()])
+        $this->get('/service?client_q=35os', ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Service/Index', 'X-Inertia-Partial-Data' => 'clientOptions', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])
             ->assertOk()->assertJsonCount(1, 'props.clientOptions')->assertJsonPath('props.clientOptions.0.name', 'Արամ')
             ->assertJsonPath('props.clientOptions.0.cars.0.plate', '35 OS 350')->assertJsonPath('props.clientOptions.0.phone', '+374 91 23 45 67');
     }
@@ -285,6 +298,8 @@ final class ServiceRoutesTest extends TestCase
     {
         $order = $this->workOrder();
         $service = $this->service();
+        $work = WorkOrderWork::query()->create(['work_order_id' => $order->id, 'name' => 'Ա', 'price' => 1]);
+        $line = WorkOrderPart::query()->create(['work_order_id' => $order->id, 'part_id' => $this->part()->id, 'quantity' => '1', 'price' => 1]);
         $this->actingAs($this->personWith(['service.view']));
         $this->get('/service')->assertOk();
         $this->get("/service/{$order->id}")->assertOk();
@@ -293,7 +308,13 @@ final class ServiceRoutesTest extends TestCase
         $this->put("/service/{$order->id}/cancel", ['reason' => 'x'])->assertForbidden();
         $this->post("/service/{$order->id}/works", [])->assertForbidden();
         $this->post("/service/{$order->id}/parts", [])->assertForbidden();
+        $this->put("/service/{$order->id}/works/{$work->id}", [])->assertForbidden();
+        $this->delete("/service/{$order->id}/works/{$work->id}")->assertForbidden();
+        $this->put("/service/{$order->id}/parts/{$line->id}", [])->assertForbidden();
+        $this->delete("/service/{$order->id}/parts/{$line->id}")->assertForbidden();
         $this->post('/services', [])->assertForbidden();
+        $this->put("/services/{$service->id}", [])->assertForbidden();
+        $this->put("/services/groups/{$service->group_id}", [])->assertForbidden();
 
         $this->actingAs($this->personWith(['service.manage']));
         $this->get('/service')->assertForbidden();
@@ -310,6 +331,12 @@ final class ServiceRoutesTest extends TestCase
         $this->get("/service/{$order->id}")->assertRedirect('/login');
         $this->post('/service', [])->assertRedirect('/login');
         $this->post('/services', [])->assertRedirect('/login');
+        foreach ([['put', "/service/{$order->id}/status"], ['put', "/service/{$order->id}/cancel"], ['post', "/service/{$order->id}/works"],
+            ['put', "/service/{$order->id}/works/{$work->id}"], ['delete', "/service/{$order->id}/works/{$work->id}"], ['post', "/service/{$order->id}/parts"],
+            ['put', "/service/{$order->id}/parts/{$line->id}"], ['delete', "/service/{$order->id}/parts/{$line->id}"], ['post', '/services/groups'],
+            ['put', "/services/groups/{$service->group_id}"], ['put', "/services/{$service->id}"], ['put', "/services/{$service->id}/archived"]] as [$verb, $url]) {
+            $this->{$verb}($url, [])->assertRedirect('/login');
+        }
     }
 
     public function test_two_parallel_creates_never_get_one_number(): void

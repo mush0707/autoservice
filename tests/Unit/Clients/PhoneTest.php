@@ -31,6 +31,8 @@ final class PhoneTest extends TestCase
         $this->assertSame('9123', Phone::searchDigits('091 23'));
         $this->assertSame('91234567', Phone::searchDigits('+374 91 234567'));
         $this->assertSame('', Phone::searchDigits('09'));
+        $this->assertSame('91', Phone::searchDigits('091'));
+        $this->assertSame('', Phone::searchDigits('374'));
         $this->assertSame('', Phone::searchDigits('Արամ'));
         $this->assertSame('', Phone::searchDigits('35OS350'));
     }

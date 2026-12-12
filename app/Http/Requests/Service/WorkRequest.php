@@ -19,17 +19,21 @@ final class WorkRequest extends ServiceRequest
             ];
         }
 
+        // an edit sends only what the person changed: a value left out keeps what another person saved meanwhile (AS-006)
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'price' => self::price(),
-            'note' => ['nullable', 'string', 'max:1000'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'price' => ['sometimes', ...self::price()],
+            'note' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ];
     }
 
-    /** @return array{service_id?: ?int, name?: ?string, price?: ?int, note?: ?string} */
+    /** @return array{service_id?: ?int, name?: ?string, price?: ?int, note?: ?string} on an edit only the keys sent */
     public function work(): array
     {
         $v = $this->validated();
+        if (! $this->isMethod('POST')) {
+            return $v; // the service casts the price
+        }
 
         return [
             'service_id' => isset($v['service_id']) ? (int) $v['service_id'] : null,

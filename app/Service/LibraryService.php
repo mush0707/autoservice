@@ -17,14 +17,19 @@ final class LibraryService
     public function saveGroup(?ServiceGroup $group, array $data): ServiceGroup
     {
         $names = ['name_hy' => Text::clean($data['name_hy']), 'name_en' => Text::clean($data['name_en'])];
-        $other = ServiceGroup::query()->whereRaw('lower(name_hy) = ?', [mb_strtolower($names['name_hy'])])->when($group, fn ($q) => $q->whereKeyNot($group->id))->exists();
-        if ($other) {
-            throw Refusal::on('name_hy', 'group_taken', ['name' => $names['name_hy']]);
-        }
-        $group ??= new ServiceGroup(['sort' => (int) ServiceGroup::query()->max('sort') + 1]);
-        $group->fill($names + (isset($data['sort']) ? ['sort' => (int) $data['sort']] : []))->save();
 
-        return $group;
+        return DB::transaction(function () use ($group, $names, $data) {
+            // one writer of the groups at a time: two people adding «Շարժիչ» at once — the second is refused (B-SERVICE-2)
+            DB::select("select pg_advisory_xact_lock(hashtext('service_groups'))");
+            $other = ServiceGroup::query()->whereRaw('lower(name_hy) = ?', [mb_strtolower($names['name_hy'])])->when($group, fn ($q) => $q->whereKeyNot($group->id))->exists();
+            if ($other) {
+                throw Refusal::on('name_hy', 'group_taken', ['name' => $names['name_hy']]);
+            }
+            $group ??= new ServiceGroup(['sort' => (int) ServiceGroup::query()->max('sort') + 1]);
+            $group->fill($names + (isset($data['sort']) ? ['sort' => (int) $data['sort']] : []))->save();
+
+            return $group;
+        });
     }
 
     /** @param array{group_id: int, name_hy: string, name_en: string, price: int} $data */

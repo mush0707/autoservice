@@ -45,11 +45,14 @@ final class CarService
     public function update(Car $car, array $data): Car
     {
         $fields = $this->checked($data, $car->id, '');
+        if (! isset($data['mileage']) || $data['mileage'] === '') {
+            unset($fields['mileage']); // B-CAR-4: an edit without the mileage keeps it, never makes it 0
+        }
 
         return DB::transaction(function () use ($car, $fields) {
             $locked = Car::query()->whereKey($car->id)->lockForUpdate()->firstOrFail();
             $recorded = (int) WorkOrder::query()->where('car_id', $locked->id)->where('status', '<>', WorkOrder::CANCELLED)->max('mileage');
-            if ($fields['mileage'] < $recorded) {
+            if (isset($fields['mileage']) && $fields['mileage'] < $recorded) {
                 throw Refusal::on('mileage', 'mileage_below_orders', ['km' => number_format($recorded, 0, '.', ' ')]);
             }
             $this->write(fn () => $locked->update($fields), $fields, $locked->id, '');
@@ -66,8 +69,9 @@ final class CarService
     public function changeOwner(Car $car, Client $to, User $by): void
     {
         DB::transaction(function () use ($car, $to, $by) {
-            $locked = Car::query()->whereKey($car->id)->lockForUpdate()->firstOrFail();
+            // the client first, then the car — the order a work order's create locks them in (no deadlock between the two)
             $target = Client::query()->whereKey($to->id)->lockForUpdate()->firstOrFail();
+            $locked = Car::query()->whereKey($car->id)->lockForUpdate()->firstOrFail();
             if ($target->id === $locked->client_id) {
                 throw Refusal::on('client_id', 'owner_same', ['name' => $target->name]);
             }

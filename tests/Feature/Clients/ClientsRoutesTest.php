@@ -46,6 +46,7 @@ final class ClientsRoutesTest extends TestCase
 
         $this->assertSame(['Արամ Պետրոսյան'], array_column($names('/clients?q=արամ'), 'name'));
         $this->assertSame(['Արամ Պետրոսյան'], array_column($names('/clients?q=091 23'), 'name'));
+        $this->assertSame(['Արամ Պետրոսյան'], array_column($names('/clients?q=091'), 'name'));
         $this->assertSame(['Արամ Պետրոսյան'], array_column($names('/clients?q=35os350'), 'name'));
         $this->assertSame(['Արամ Պետրոսյան'], array_column($names('/clients?q=re000001'), 'name'));
         $this->assertSame(['Արարատ Տաքսի'], array_column($names('/clients?kind=company'), 'name'));
@@ -107,8 +108,8 @@ final class ClientsRoutesTest extends TestCase
         $this->post('/clients', ['kind' => 'alien'] + $ok)->assertSessionHasErrors('kind');
         $this->assertSame(1, Client::query()->count());
 
-        // a person's ՀՎՀՀ is not kept (B-CLIENT-3)
-        $this->post('/clients', ['tax_number' => '11111111'] + $ok)->assertSessionHasNoErrors();
+        // a person's ՀՎՀՀ is not kept, nor refused — the person's form has no such field (B-CLIENT-3)
+        $this->post('/clients', ['tax_number' => '12'] + $ok)->assertSessionHasNoErrors();
         $this->assertNull(Client::query()->where('name', 'Աննա')->value('tax_number'));
     }
 
@@ -169,8 +170,11 @@ final class ClientsRoutesTest extends TestCase
         $this->put("/cars/{$car->id}", ['mileage' => 4999] + $edit)->assertSessionHasErrors(['mileage' => 'Վազքը չի կարող լինել 5 000 կմ-ից պակաս․ այդքան է գրված մեքենայի տեխսպասարկումներում։']);
         $this->put("/cars/{$car->id}", ['mileage' => 5200] + $edit)->assertSessionHasNoErrors();
         $this->assertSame(['35 OS 351', 5200, 'LGWEF4A50RE000009'], [$car->refresh()->plate, $car->mileage, $car->vin]);
-        // its own VIN is not «another's»
+        // its own VIN is not «another's»; an edit without the mileage keeps it (B-CAR-4)
         $this->put("/cars/{$car->id}", ['mileage' => 5200] + $edit)->assertSessionHasNoErrors();
+        $this->put("/cars/{$car->id}", $edit)->assertSessionHasNoErrors();
+        $this->put("/cars/{$car->id}", ['mileage' => ''] + $edit)->assertSessionHasNoErrors();
+        $this->assertSame(5200, $car->refresh()->mileage);
     }
 
     public function test_the_car_changes_owner_with_its_history(): void
@@ -210,7 +214,7 @@ final class ClientsRoutesTest extends TestCase
         $gone = $this->client('Աննա Հին', '093 00 00 01');
         app(ClientService::class)->setArchived($gone, true);
 
-        $this->get("/cars/{$car->id}?client_q=աննա", ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Cars/Show', 'X-Inertia-Partial-Data' => 'clientOptions', 'X-Inertia-Version' => Inertia::getVersion()])
+        $this->get("/cars/{$car->id}?client_q=աննա", ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Cars/Show', 'X-Inertia-Partial-Data' => 'clientOptions', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])
             ->assertOk()->assertJsonPath('props.clientOptions.0.name', 'Աննա Սարգսյան')->assertJsonCount(1, 'props.clientOptions');
     }
 
@@ -234,6 +238,10 @@ final class ClientsRoutesTest extends TestCase
         $this->get("/cars/{$car->id}")->assertForbidden();
 
         auth()->logout();
+        foreach ([['put', "/clients/{$client->id}"], ['put', "/clients/{$client->id}/archived"], ['post', "/clients/{$client->id}/cars"],
+            ['put', "/cars/{$car->id}"], ['put', "/cars/{$car->id}/owner"], ['get', "/cars/{$car->id}"]] as [$verb, $url]) {
+            $this->{$verb}($url, [])->assertRedirect('/login');
+        }
         $this->get('/clients')->assertRedirect('/login');
         $this->get("/clients/{$client->id}")->assertRedirect('/login');
         $this->post('/clients', [])->assertRedirect('/login');

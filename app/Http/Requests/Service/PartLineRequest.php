@@ -4,7 +4,7 @@ namespace App\Http\Requests\Service;
 
 /**
  * S4: a part asked of the warehouse — on add the part, the quantity (> 0, three decimals at most) and the price (empty: the
- * part's sale price); on edit the quantity (while it waits) and the price.
+ * part's sale price); on edit the quantity (while it waits) and / or the price — only what is sent changes.
  */
 final class PartLineRequest extends ServiceRequest
 {
@@ -17,8 +17,9 @@ final class PartLineRequest extends ServiceRequest
             'quantity' => ['required', ...$quantity],
             'price' => self::price(false),
         ] : [
+            // an edit sends only what the person changed (AS-006): a price left out keeps another person's change
             'quantity' => ['sometimes', 'required', ...$quantity],
-            'price' => self::price(),
+            'price' => ['sometimes', ...self::price()],
         ];
     }
 

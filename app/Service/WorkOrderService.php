@@ -127,16 +127,29 @@ final class WorkOrderService
         });
     }
 
-    /** S3: a work's name, price and note while the order is open (B-WORK-6). @param array{name?: ?string, price: int, note?: ?string} $data */
+    /**
+     * S3: a work's name, price and note while the order is open (B-WORK-6) — only the keys sent change.
+     *
+     * @param  array{name?: ?string, price?: int, note?: ?string}  $data
+     */
     public function updateWork(WorkOrderWork $work, array $data): void
     {
         DB::transaction(function () use ($work, $data) {
             $this->lockedOpen($work->workOrder, 'price');
-            $name = Text::clean((string) ($data['name'] ?? $work->name));
-            if ($name === '') {
-                throw Refusal::on('name', 'work_name_required');
+            $fields = [];
+            if (array_key_exists('name', $data)) {
+                $fields['name'] = Text::clean((string) $data['name']);
+                if ($fields['name'] === '') {
+                    throw Refusal::on('name', 'work_name_required');
+                }
             }
-            $work->update(['name' => $name, 'price' => (int) $data['price'], 'note' => self::text($data['note'] ?? null)]);
+            if (array_key_exists('price', $data)) {
+                $fields['price'] = (int) $data['price'];
+            }
+            if (array_key_exists('note', $data)) {
+                $fields['note'] = self::text($data['note']);
+            }
+            $work->update($fields);
         });
     }
 
@@ -184,14 +197,14 @@ final class WorkOrderService
      * S4: a request's quantity and price while it waits; once the warehouse answered, only its price while the order is open
      * — more of the part is a new request (B-WORK-8).
      *
-     * @param  array{quantity?: ?int, price: int}  $data
+     * @param  array{quantity?: int, price?: int}  $data  only the keys sent change
      */
     public function updatePart(WorkOrderPart $line, array $data): void
     {
         DB::transaction(function () use ($line, $data) {
             $this->lockedOpen($line->workOrder, 'price');
             $locked = WorkOrderPart::query()->whereKey($line->id)->lockForUpdate()->firstOrFail();
-            $fields = ['price' => (int) $data['price']];
+            $fields = isset($data['price']) ? ['price' => (int) $data['price']] : [];
             if (isset($data['quantity']) && $data['quantity'] !== Quantity::toMilli($locked->quantity)) {
                 if ($locked->status !== WorkOrderPart::REQUESTED) {
                     throw Refusal::on('quantity', 'part_answered');

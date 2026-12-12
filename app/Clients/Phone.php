@@ -49,16 +49,17 @@ final class Phone
 
     /**
      * The digits a search compares (C1, S1): what was typed without its separators and a leading 0 or 374 — «091 23» finds
-     * `+3749123…`; empty when the text has fewer than 3 digits or holds a letter (then it is no phone search).
+     * `+3749123…`; empty when fewer than 3 digits are typed, when only a country code is, or when the text holds a letter.
      */
     public static function searchDigits(string $text): string
     {
         if (preg_match('/^\+?[\d\s\-().]+$/', trim($text)) !== 1) {
             return '';
         }
-        $digits = (string) preg_replace('/\D/', '', $text);
-        $digits = (string) preg_replace('/^(00374|374|0)/', '', $digits);
+        $typed = (string) preg_replace('/\D/', '', $text);
+        $digits = (string) preg_replace('/^(00374|374|0)/', '', $typed);
 
-        return strlen($digits) >= 3 ? $digits : '';
+        // three digits typed are a phone search («091» finds +37491…); a bare country code finds nothing by itself
+        return strlen($typed) >= 3 && $digits !== '' ? $digits : '';
     }
 }

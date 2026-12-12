@@ -18,7 +18,8 @@ final class ClientRequest extends ClientsRequest
         return [
             'kind' => ['required', Rule::in(Client::KINDS)],
             'name' => ['required', 'string', 'max:255'],
-            'tax_number' => ['nullable', 'string', 'regex:/^\d{8}$/'],
+            // B-CLIENT-3: a person's ՀՎՀՀ is dropped, never refused (the person's form has no such field)
+            'tax_number' => ['exclude_unless:kind,company', 'nullable', 'string', 'regex:/^\d{8}$/'],
             'email' => ['nullable', 'string', 'email', 'max:255'],
             'note' => ['nullable', 'string', 'max:2000'],
             'phones' => ['required', 'array', 'min:1', 'max:'.self::MAX_PHONES],

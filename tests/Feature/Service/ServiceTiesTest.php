@@ -6,6 +6,7 @@ use App\Console\Commands\CheckWholeQuantities;
 use App\Models\Client;
 use App\Models\Part;
 use App\Models\Service;
+use App\Models\ServiceGroup;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
 use App\Warehouse\Library\PartService;
@@ -57,6 +58,11 @@ final class ServiceTiesTest extends TestCase
         $before = Service::query()->count();
         $this->seed(DatabaseSeeder::class);
         $this->assertSame($before, Service::query()->count());
+        // the owner renamed a group: the next seed neither restores nor duplicates it (B-SERVICE-1)
+        ServiceGroup::query()->orderBy('id')->first()->update(['name_hy' => 'Մոտոր', 'name_en' => 'Motor']);
+        $groups = ServiceGroup::query()->count();
+        $this->seed(DatabaseSeeder::class);
+        $this->assertSame($groups, ServiceGroup::query()->count());
 
         $this->part(['name_hy' => 'Յուղի ֆիլտր', 'sale_price' => 3000]);
         $this->part(['name_hy' => 'Ամորտիզատոր', 'sale_price' => 45000]);

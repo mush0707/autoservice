@@ -139,6 +139,10 @@ Look for, most important first:
 - **A popover's close tied to whether it is drawn** (AS-015): the outside press, Tab and Escape that put a field's chosen
   text back must follow the popover's open state, not whether a list is visible; otherwise a cleared field keeps its old
   choice unseen.
+- **A deletion that trusts a link over a name** (AS-016): a command that deletes «what belongs to» a make (or any owner)
+  by its links alone takes a record that names another owner and was linked by mistake; a record of another named owner
+  is refused or listed, never deleted silently — and the rows the plan read are locked (the parents too, so a new link
+  waits) before the checks run.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

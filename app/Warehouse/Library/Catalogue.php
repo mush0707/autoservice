@@ -128,7 +128,6 @@ final class Catalogue
 
     /** abcmotors' catalogue (D-PX-961, read 2026-12-10): the electric cars the service holds parts for; the years unknown. */
     public const MODELS = [
-        'BYD' => ['Dolphin', 'E2', 'Han', 'Qin', 'Sea Lion', 'Seagull', 'Seal', 'Song L', 'Song Plus', 'Tang', 'Yuan Plus', 'Yuan Up'],
         'Changan' => ['Eado', 'Hunter', 'Lev1'],
         'Deepal' => ['G318', 'L07', 'S05', 'S07', 'S09'],
         'Nevo' => ['A05', 'A06', 'A07', 'Q05', 'Q07'],

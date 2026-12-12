@@ -50,8 +50,8 @@ final class CodeRoutesTest extends TestCase
 
     public function test_each_wrong_code_is_refused_on_its_field(): void
     {
-        $part = $this->part(['oem_code' => 'A-1', 'brand' => 'BYD'], ['A-1']);
-        $holder = $this->part(['name_hy' => 'Կրողը', 'oem_code' => 'B-1', 'brand' => 'BYD'], ['B-1']);
+        $part = $this->part(['oem_code' => 'A-1', 'brand' => 'Deepal'], ['A-1']);
+        $holder = $this->part(['name_hy' => 'Կրողը', 'oem_code' => 'B-1', 'brand' => 'Deepal'], ['B-1']);
         $this->actingAs($this->admin());
 
         $this->put("/warehouse/parts/{$part->id}/code", [])->assertSessionHasErrors(['code' => __('app.warehouse.code_required')]);
@@ -112,7 +112,7 @@ final class CodeRoutesTest extends TestCase
     {
         $this->actingAs($this->admin());
         $kind = $this->kind();
-        $new = ['kind_id' => $kind->id, 'name_hy' => 'Ֆիլտր', 'unit' => 'հատ', 'brand' => 'BYD'];
+        $new = ['kind_id' => $kind->id, 'name_hy' => 'Ֆիլտր', 'unit' => 'հատ', 'brand' => 'Deepal'];
 
         $this->post('/warehouse/parts', $new)->assertSessionHasErrors(['oem_code' => __('app.warehouse.code_required')]);
         $this->post('/warehouse/parts', $new + ['oem_code' => '  '])->assertSessionHasErrors(['oem_code' => __('app.warehouse.code_required')]);

@@ -36,7 +36,7 @@ final class PartLibraryTest extends TestCase
     {
         return $over + [
             'kind_id' => $this->kind()->id, 'name_hy' => 'Առջևի կոճղակներ', 'name_en' => 'Front pads', 'oem_code' => 'SA2E-3501080',
-            'brand' => 'BYD', 'unit' => 'հավաքածու', 'sale_price' => 25000, 'min_stock' => '2',
+            'brand' => 'Changan', 'unit' => 'հավաքածու', 'sale_price' => 25000, 'min_stock' => '2',
             'codes' => [['code' => 'TRW GDB 1234', 'type' => 'aftermarket']], 'model_ids' => [$this->model()->id],
         ];
     }
@@ -47,7 +47,7 @@ final class PartLibraryTest extends TestCase
 
         $this->assertSame(['SA2E3501080', 'TRWGDB1234'], $part->codes()->pluck('code_norm')->all());
         $this->assertSame(['oem', 'aftermarket'], $part->codes()->pluck('type')->all());
-        $this->assertSame(['Seal'], $part->models()->pluck('name')->all());
+        $this->assertSame(['S07'], $part->models()->pluck('name')->all());
         $this->assertSame('2.000', $part->fresh()->min_stock);
     }
 

@@ -39,17 +39,17 @@ describe('pickHolder (B-PARTFORM-6, B-CODE-4)', () => {
   const p = (id: number, brand: string | null, old: string | null = null): FoundPart => ({ id, name_hy: `P${id}`, name_en: null, brand, old_code: old })
 
   it('is the part of the same brand that holds the code now, never the part itself', () => {
-    expect(pickHolder([p(1, 'BYD'), p(2, 'byd ')], 'BYD', 1)?.id).toBe(2)
+    expect(pickHolder([p(1, 'Changan'), p(2, 'changan ')], 'Changan', 1)?.id).toBe(2)
     expect(pickHolder([p(3, 'Deepal'), p(4, null)], null, null)?.id).toBe(4)
   })
 
   it('prefers the part whose main code is the refused one over one whose code only contains it', () => {
-    const a = { ...p(7, 'BYD'), oem_code: 'A-10' }
-    const b = { ...p(8, 'BYD'), oem_code: 'A-1' }
-    expect(pickHolder([a, b], 'BYD', null, 'a1')?.id).toBe(8)
+    const a = { ...p(7, 'Changan'), oem_code: 'A-10' }
+    const b = { ...p(8, 'Changan'), oem_code: 'A-1' }
+    expect(pickHolder([a, b], 'Changan', null, 'a1')?.id).toBe(8)
   })
 
   it('is not a part that held the code once, nor one of another brand', () => {
-    expect(pickHolder([p(5, 'BYD', 'A-1'), p(6, 'Deepal')], 'BYD', null)).toBeNull()
+    expect(pickHolder([p(5, 'Changan', 'A-1'), p(6, 'Deepal')], 'Changan', null)).toBeNull()
   })
 })

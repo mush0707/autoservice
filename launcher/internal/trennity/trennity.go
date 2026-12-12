@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -64,16 +65,37 @@ var ErrNotConfigured = errors.New("trennity is not configured (launcher.json: tr
 
 func (c Client) Enabled() bool { return c.Base != "" && c.Token != "" }
 
+// ErrPlainHTTP: the token is never sent over plain HTTP to another computer.
+var ErrPlainHTTP = errors.New("trennity_url must start with https:// (the token would travel in clear)")
+
+func (c Client) secure() error {
+	u, err := url.Parse(c.Base)
+	if err != nil {
+		return err
+	}
+	if u.Scheme == "https" {
+		return nil
+	}
+	if h := u.Hostname(); u.Scheme == "http" && (h == "127.0.0.1" || h == "localhost" || h == "::1") {
+		return nil
+	}
+	return ErrPlainHTTP
+}
+
+// The callers' contexts set the timeouts (10 s a version, 15 s a heartbeat); this is only the ceiling.
 func (c Client) http() *http.Client {
 	if c.HTTP != nil {
 		return c.HTTP
 	}
-	return &http.Client{Timeout: 10 * time.Second}
+	return &http.Client{Timeout: 30 * time.Second}
 }
 
 func (c Client) request(ctx context.Context, method, path string, body any) (*http.Response, error) {
 	if !c.Enabled() {
 		return nil, ErrNotConfigured
+	}
+	if err := c.secure(); err != nil {
+		return nil, err
 	}
 	var rd io.Reader
 	if body != nil {

@@ -99,6 +99,45 @@ func (s Stack) Seed(ctx context.Context, tag string) error {
 	return s.run(ctx, tag, "exec", "-T", "app", "php", "artisan", "db:seed", "--force")
 }
 
+// HasData says whether the (migrated) database already holds accounts — a seed is then never run again, even when
+// the launcher's state was lost (B-LAUNCH-6). It reads through psql in the db container, with its own credentials.
+func (s Stack) HasData(ctx context.Context, tag string) (bool, error) {
+	if err := s.run(ctx, tag, "up", "-d", "db"); err != nil {
+		return false, err
+	}
+	c := s.cmd(ctx, tag, "exec", "-T", "db", "sh", "-c",
+		`psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from users"`)
+	out, err := c.Output()
+	if err != nil {
+		return false, fmt.Errorf("reading the accounts: %w", err)
+	}
+	return ParseCount(out) > 0, nil
+}
+
+// ParseCount reads psql's -tA number (0 for anything else).
+func ParseCount(out []byte) int {
+	n := 0
+	for _, r := range strings.TrimSpace(string(out)) {
+		if r < '0' || r > '9' {
+			return 0
+		}
+		n = n*10 + int(r-'0')
+	}
+	return n
+}
+
+// DataVolumeExists says whether the database's volume is on this computer (it outlives the launcher's files).
+func (s Stack) DataVolumeExists(ctx context.Context) bool {
+	c := exec.CommandContext(ctx, s.Docker, "volume", "inspect", DataVolume)
+	if s.Prepare != nil {
+		s.Prepare(c)
+	}
+	return c.Run() == nil
+}
+
+// DataVolume is the database volume's name (compose's project «autoservice», volume «pgdata»).
+const DataVolume = "autoservice_pgdata"
+
 // SyncAccess gives the role admin every permission of the running version's config/permissions.php (AccessSync),
 // the part of the seed every version needs — a new page's key — without the rest of the seed (B-LAUNCH-7).
 func (s Stack) SyncAccess(ctx context.Context, tag string) error {

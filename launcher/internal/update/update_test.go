@@ -131,6 +131,12 @@ func TestUnknownPreviousCommit(t *testing.T) {
 	if res.UndoError == nil || slices.Contains(f.calls, "checkout ") {
 		t.Fatalf("res %+v calls %v", res, f.calls)
 	}
+	// an up failure with an unknown previous version brings back the image the launcher ran: «local»
+	f = &fake{target: next, failOn: map[string]error{"healthy": errors.New("x")}}
+	res = Run(context.Background(), f, f, version.Version{})
+	if !slices.Contains(f.calls, "up local") {
+		t.Fatalf("res %+v calls %v", res, f.calls)
+	}
 }
 
 func TestUndoSurvivesCancel(t *testing.T) {

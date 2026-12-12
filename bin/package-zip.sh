@@ -56,17 +56,20 @@ stage=$(mktemp -d)
 secret_file="$root/launcher/internal/secret/files/deploy_key"
 cleanup() {
   rm -f -- "$secret_file"
-  [ -n "$stage" ] && [ -d "$stage" ] && rm -r -- "$stage"
+  if [ -n "$stage" ] && [ -d "$stage" ]; then chmod -R u+w "$stage" 2>/dev/null || true; rm -r -- "$stage"; fi
 }
 trap cleanup EXIT
 out_dir="$stage/autoservice"
 mkdir -p "$out_dir"
 
-# --- the launcher, the key embedded (never on a command line) ---
+# --- the launcher, the key embedded (never on a command line). A build cache of its own, inside the stage: Go keeps
+# the compiled package `secret` — the key's bytes — in its cache, which must not outlive this run ---
 (umask 077 && cp -- "$key_abs" "$secret_file")
-(cd launcher && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 "$go" build -trimpath \
+(cd launcher && GOCACHE="$stage/gocache" GOOS=windows GOARCH=amd64 CGO_ENABLED=0 "$go" build -trimpath \
   -ldflags "-s -w -X main.launcherVersion=$describe" -o "$out_dir/autoservice.exe" ./cmd/autoservice)
 rm -f -- "$secret_file"
+chmod -R u+w "$stage/gocache" 2>/dev/null || true
+rm -r -- "$stage/gocache"
 grep -q -- '-----BEGIN OPENSSH PRIVATE KEY-----' "$out_dir/autoservice.exe" || die "the key did not reach the .exe"
 
 # --- the project at HEAD ---

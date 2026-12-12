@@ -130,12 +130,16 @@ var ErrDeclined = errors.New("the administrator's permission was not given")
 func runElevated(exe string, args []string) error {
 	c := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ElevatedScript(exe, args))
 	hide(c)
+	var stderr strings.Builder
+	c.Stderr = &stderr
 	err := c.Run()
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
 		switch ee.ExitCode() {
 		case 1223:
 			return ErrDeclined
+		case ExitCouldNotStart:
+			return fmt.Errorf("%s could not be started (%s)", filepath.Base(exe), strings.TrimSpace(stderr.String()))
 		case 3010: // ERROR_SUCCESS_REBOOT_REQUIRED
 			return nil
 		}

@@ -32,6 +32,14 @@ func TestParsePS(t *testing.T) {
 	}
 }
 
+func TestParseCount(t *testing.T) {
+	for in, want := range map[string]int{"3\n": 3, " 0 ": 0, "": 0, "ERROR": 0, "12x": 0, "140": 140} {
+		if got := ParseCount([]byte(in)); got != want {
+			t.Errorf("ParseCount(%q) = %d", in, got)
+		}
+	}
+}
+
 func TestArgs(t *testing.T) {
 	s := Stack{Docker: "docker", Dir: "/x/app", EnvFile: "/x/autoservice.env"}
 	got := s.Args("r2-abcdef1", "run", "--rm", "app")

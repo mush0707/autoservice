@@ -277,6 +277,6 @@ it — a new key (and a new zip) revokes the old one.
 
 **On the client's computer** beside the `.exe`: `app/` (a checkout of `main` after the first update — a file put there
 by hand is removed by the next one), `autoservice.env` (the `APP_KEY` and the database password, written on the first
-run, kept), `launcher.json` (`trennity_url`, the install's `token`), `launcher-state.json`, `version.txt`, `launcher.log`.
+run, kept), `launcher.json` (`trennity_url` — https only —, the install's `token`, an optional `repository` for a test install), `launcher-state.json`, `version.txt`, `launcher.log`.
 The seeded account is the one above, its password `password`: the app has no page to change it yet (BACKLOG B-034) —
 change it before the zip reaches a client.

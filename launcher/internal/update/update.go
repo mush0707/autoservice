@@ -55,8 +55,9 @@ type Plan struct {
 
 // Decide is the rollback decision (B-LAUNCH-9). Before the new image is up, the running containers were never touched,
 // so only the files go back; from «up» on, the previous image comes back too. A migration runs each file in its own
-// transaction (PostgreSQL), so a failed one leaves no half of itself; the files that passed before it stay — the
-// previous version runs beside them (Laravel's migrations only add), and the next update runs the rest.
+// transaction (PostgreSQL), so a failed one leaves no half of itself; the files that passed before it — and, when up or
+// health fail, all of the new version's — stay: the database is not rolled back, so a migration must keep the previous
+// version working (expand, then contract in a later version — B-LAUNCH-13); the next update runs the rest.
 func Decide(step Step) Plan {
 	switch step {
 	case StepFetch:
@@ -68,7 +69,7 @@ func Decide(step Step) Plan {
 	case StepMigrate:
 		return Plan{RevertSource: true, Reason: "Բազայի թարմացումը (migration) ձախողվեց։ Աշխատում է նախորդ տարբերակը, տվյալները տեղում են։"}
 	case StepUp, StepHealth:
-		return Plan{RevertSource: true, RestartPrevious: true, Reason: "Նոր տարբերակը չգործարկվեց։ Վերադարձվեց նախորդ տարբերակը։"}
+		return Plan{RevertSource: true, RestartPrevious: true, Reason: "Նոր տարբերակը չգործարկվեց։ Վերադարձվեց նախորդ տարբերակը (բազան մնում է նոր կառուցվածքով)։"}
 	}
 	return Plan{RevertSource: true, RestartPrevious: true, Reason: "Անհայտ սխալ։"}
 }
@@ -111,7 +112,7 @@ func Run(ctx context.Context, src Source, st Stack, current version.Version) Res
 	if err := src.Checkout(ctx, target.Commit); err != nil {
 		return fail(ctx, res, StepCheckout, err, src, st)
 	}
-	tag := target.String()
+	tag := target.Tag()
 	if err := st.Build(ctx, tag); err != nil {
 		return fail(ctx, res, StepBuild, err, src, st)
 	}
@@ -141,7 +142,7 @@ func fail(ctx context.Context, res Result, step Step, err error, src Source, st 
 		}
 	}
 	if res.Plan.RestartPrevious {
-		if e := st.Up(undo, res.From.String()); e != nil {
+		if e := st.Up(undo, res.From.Tag()); e != nil {
 			errs = append(errs, fmt.Errorf("previous image up: %w", e))
 		}
 	}

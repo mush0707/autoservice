@@ -26,11 +26,14 @@ func TestElevatedScript(t *testing.T) {
 	for _, want := range []string{
 		`-FilePath 'C:\Users\O''Neil\Docker Desktop Installer.exe'`,
 		`-ArgumentList 'install','--quiet','--accept-license','--backend=wsl-2'`,
-		`-Verb RunAs -Wait -PassThru`, `exit 1223`, `exit $p.ExitCode`,
+		`-Verb RunAs -Wait -PassThru`, `NativeErrorCode -eq 1223) { exit 1223 }`, `exit 9009`, `exit $p.ExitCode`,
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("script lacks %q:\n%s", want, s)
 		}
+	}
+	if got := PSQuote("a\u2019b'c"); got != "'a\u2019\u2019b''c'" {
+		t.Errorf("PSQuote = %s", got)
 	}
 	if strings.Contains(ElevatedScript("wsl.exe", nil), "ArgumentList") {
 		t.Error("an empty argument list written")
@@ -51,6 +54,8 @@ func TestCheckSignature(t *testing.T) {
 		{"Valid", "CN=Evil Corp, O=Evil Corp"},
 		{"Valid", "CN=Docker Inc, O=Docker Incorporated Fake"},
 		{"Valid", "O=NotDocker Inc"},
+		{"Valid", `CN="Evil, O=Docker Inc", O=Evil`},
+		{"Valid", "O=Docker Inc, O=Evil"},
 		{"Valid", ""},
 	} {
 		if err := CheckSignature(c[0], c[1]); err == nil {

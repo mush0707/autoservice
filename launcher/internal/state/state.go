@@ -40,6 +40,9 @@ type State struct {
 	// Previous is the version before Current: its image is kept for a rollback; the one before it is removed.
 	Previous version.Version `json:"previous"`
 	Seeded   bool            `json:"seeded"`
+	// UpdatingFrom is set while «Թարմացնել» runs: a window closed in the middle leaves it, and the next start puts the
+	// files back to it (B-LAUNCH-9).
+	UpdatingFrom version.Version `json:"updating_from"`
 	// RestartPending: WSL 2 or Docker Desktop were installed and Windows must restart before they work.
 	RestartPending bool   `json:"restart_pending"`
 	LastError      string `json:"last_error,omitempty"`

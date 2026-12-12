@@ -162,6 +162,13 @@ func (l *launcher) prepare(ctx context.Context) (int, bool) {
 		l.save()
 	}
 
+	l.stack = compose.Stack{Docker: docker, Dir: l.path(state.AppDir), EnvFile: l.path(state.EnvFile), Out: l.con.stream(),
+		HealthMax: 3 * time.Minute}
+	if _, err := os.Stat(l.path(state.EnvFile)); errors.Is(err, os.ErrNotExist) && l.stack.DataVolumeExists(ctx) {
+		// a new password would never open the database made with the lost one (B-LAUNCH-4)
+		l.con.say(txtEnvLost)
+		return 1, true
+	}
 	created, err := envfile.Ensure(l.path(state.EnvFile), nil)
 	if err != nil {
 		l.con.say("%v", err)
@@ -176,11 +183,21 @@ func (l *launcher) prepare(ctx context.Context) (int, bool) {
 		port = "8000"
 	}
 	l.appURL = "http://localhost:" + port
-
-	appDir := l.path(state.AppDir)
-	l.stack = compose.Stack{Docker: docker, Dir: appDir, EnvFile: l.path(state.EnvFile), Out: l.con.stream(),
-		HealthURL: "http://127.0.0.1:" + port + "/up", HealthMax: 3 * time.Minute}
-	l.git = source.Git{Dir: appDir, URL: repository}
+	host := env["APP_BIND"]
+	switch host {
+	case "", "0.0.0.0", "::":
+		if host != "" {
+			l.con.say(txtOpenNetwork)
+		}
+		host = "127.0.0.1"
+	default:
+		if host != "127.0.0.1" && host != "localhost" {
+			l.con.say(txtOpenNetwork)
+			l.appURL = "http://" + host + ":" + port
+		}
+	}
+	l.stack.HealthURL = "http://" + net.JoinHostPort(host, port) + "/up"
+	l.git = source.Git{Dir: l.path(state.AppDir), URL: repository}
 	if l.cfg.Repository != "" {
 		l.git.URL = l.cfg.Repository
 	}
@@ -196,6 +213,16 @@ func (l *launcher) prepare(ctx context.Context) (int, bool) {
 
 	if l.st.Current.IsZero() {
 		l.st.Current = l.knownVersion()
+		l.save()
+	}
+	if !l.st.UpdatingFrom.IsZero() {
+		// the window was closed during an update: back to the version it started from (B-LAUNCH-9)
+		l.con.say(txtUpdateInterrupted, l.st.UpdatingFrom)
+		if err := l.git.Checkout(ctx, l.st.UpdatingFrom.Commit); err != nil {
+			l.con.note("files back to %s: %v", l.st.UpdatingFrom, err)
+		}
+		l.st.Current = l.st.UpdatingFrom
+		l.st.UpdatingFrom = version.Version{}
 		l.save()
 	}
 	return 0, false
@@ -248,12 +275,7 @@ func (l *launcher) installDocker(ctx context.Context) error {
 	return winsys.InstallDocker(path)
 }
 
-func (l *launcher) tag() string {
-	if l.st.Current.IsZero() {
-		return "local"
-	}
-	return l.st.Current.String()
-}
+func (l *launcher) tag() string { return l.st.Current.Tag() }
 
 func (l *launcher) save() {
 	if err := state.Save(l.path(state.StateFile), l.st); err != nil {
@@ -302,9 +324,15 @@ func (l *launcher) bringUp(ctx context.Context) error {
 		return err
 	}
 	if !l.st.Seeded {
-		l.con.say(txtSeeding)
-		if err := l.stack.Seed(ctx, tag); err != nil {
+		has, err := l.stack.HasData(ctx, tag)
+		if err != nil {
 			return err
+		}
+		if !has {
+			l.con.say(txtSeeding)
+			if err := l.stack.Seed(ctx, tag); err != nil {
+				return err
+			}
 		}
 		l.st.Seeded = true
 		l.save()
@@ -330,6 +358,7 @@ func (l *launcher) offer(ctx context.Context) {
 		return
 	}
 	if version.Newer(rel.AsVersion(), l.st.Current) {
+		// asked at the start and after an update: a version newer still is said again
 		l.con.say(txtNewVersion, rel.AsVersion())
 		if notes := strings.TrimSpace(rel.Notes); notes != "" {
 			l.con.say(txtNewNotes, notes)
@@ -374,7 +403,8 @@ func (l *launcher) menu(ctx context.Context) {
 			if err := l.stack.Logs(ctx, l.tag(), 200, l.con.out); err != nil {
 				l.con.say(txtLogsFail, err)
 			}
-		case "5", "":
+		case "":
+		case "5":
 			l.con.say(txtBye, l.appURL)
 			l.report(ctx, "exit")
 			return
@@ -417,14 +447,26 @@ func (l *launcher) menuUpdate(ctx context.Context) {
 		return
 	}
 	l.con.say(txtUpdateFetch)
+	if !l.st.Current.IsZero() {
+		l.st.UpdatingFrom = l.st.Current
+		l.save()
+	}
 	res := update.Run(ctx, l.git, &announcing{Stack: l.stack, l: l}, l.st.Current)
+	l.st.UpdatingFrom = version.Version{}
 	switch {
 	case res.UpToDate:
+		l.save()
 		l.con.say(txtUpToDate, l.st.Current)
 		return
 	case res.Err != nil:
 		l.con.say(txtUpdateFail, res.Error())
 		l.fail(errors.New(res.Error()))
+		// the failed version's image is not kept: two images only, the running and the previous (B-LAUNCH-9)
+		if !res.To.IsZero() && res.Failed >= update.StepBuild && !version.Same(res.To, l.st.Current) && !version.Same(res.To, l.st.Previous) {
+			if err := l.stack.RemoveImage(context.WithoutCancel(ctx), res.To.Tag()); err != nil {
+				l.con.note("remove image %s: %v", res.To.Tag(), err)
+			}
+		}
 		l.report(ctx, "update_failed")
 		return
 	}
@@ -441,6 +483,7 @@ func (l *launcher) menuUpdate(ctx context.Context) {
 	}
 	l.con.say(txtUpdated, l.st.Current)
 	l.report(ctx, "update")
+	l.offer(ctx)
 }
 
 // announcing says the update's start once main is fetched (the build is where the minutes go).

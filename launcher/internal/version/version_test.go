@@ -22,6 +22,9 @@ func TestLabelRoundTrip(t *testing.T) {
 			t.Errorf("Parse(%q) accepted", bad)
 		}
 	}
+	if (Version{}).Tag() != "local" || v.Tag() != "r204-9d3976f" {
+		t.Error("Tag")
+	}
 	if (Version{}).String() != "unknown" {
 		t.Error("zero version label")
 	}

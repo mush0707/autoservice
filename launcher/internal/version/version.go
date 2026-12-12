@@ -32,6 +32,14 @@ func (v Version) String() string {
 
 func (v Version) IsZero() bool { return v.Commit == "" }
 
+// Tag is the app image's tag of the version: its label, or «local» while the version is unknown.
+func (v Version) Tag() string {
+	if v.IsZero() {
+		return "local"
+	}
+	return v.String()
+}
+
 var label = regexp.MustCompile(`^r(\d+)-([0-9a-f]{7,40})$`)
 
 // Parse reads the label `r<number>-<commit>`.

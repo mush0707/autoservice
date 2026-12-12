@@ -116,6 +116,15 @@ func TestNotConfigured(t *testing.T) {
 	}
 }
 
+func TestPlainHTTPRefused(t *testing.T) {
+	for _, base := range []string{"http://trennity.example.am", "ftp://x", "trennity.example.am"} {
+		c := Client{Base: base, Token: "t"}
+		if _, err := c.Latest(context.Background()); !errors.Is(err, ErrPlainHTTP) {
+			t.Errorf("%s: %v", base, err)
+		}
+	}
+}
+
 func TestOnce(t *testing.T) {
 	n := 0
 	o := Once{Say: func(error) { n++ }}

@@ -7,7 +7,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
-import { TInput, TSelect } from '@/ui'
+import { TInput, TSelect, vDigits } from '@/ui'
 import { vinCount, type CarDraft } from './logic'
 import { useCs } from './useCs'
 import type { MakeOption } from './types'
@@ -56,7 +56,7 @@ const set = (k: keyof CarDraft, v: string) => (car.value = { ...car.value, [k]: 
       />
     </div>
     <div class="col-12 col-sm-6">
-      <TInput :model-value="car.year" :label="t('cs.clients.year')" inputmode="numeric" :error="err('year')" @update:model-value="set('year', $event)" />
+      <TInput v-digits :model-value="car.year" :label="t('cs.clients.year')" inputmode="numeric" :error="err('year')" @update:model-value="set('year', $event)" />
     </div>
     <div class="col-12 col-sm-6">
       <TInput :model-value="car.plate" :label="t('cs.clients.plate')" placeholder="35 OO 123" class="tb-mono-field" :error="err('plate')" @update:model-value="set('plate', $event)" />
@@ -66,7 +66,7 @@ const set = (k: keyof CarDraft, v: string) => (car.value = { ...car.value, [k]: 
       <Link v-if="err('vin') && vinLink" :href="vinLink.href" class="small fw-medium">{{ vinLink.label }}</Link>
     </div>
     <div class="col-12 col-sm-6">
-      <TInput :model-value="car.mileage" :label="t('cs.clients.mileage')" inputmode="numeric" :error="err('mileage')" @update:model-value="set('mileage', $event)">
+      <TInput v-digits :model-value="car.mileage" :label="t('cs.clients.mileage')" inputmode="numeric" :error="err('mileage')" @update:model-value="set('mileage', $event)">
         <template #append><span class="px-2 text-secondary">{{ t('cs.clients.km') }}</span></template>
       </TInput>
     </div>

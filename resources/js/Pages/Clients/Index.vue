@@ -70,7 +70,8 @@ const archOptions = computed(() => [
 ])
 const q = computed(() => props.filters.q)
 const filtered = computed(() => !!q.value || !!props.filters.kind || !!props.filters.car || props.filters.archived)
-const firstEmpty = computed(() => props.clients.total === 0 && !filtered.value)
+/** First empty only with nobody archived either: «Արխիվ N» stays reachable (B-STATE-2, B-CLIENT-11). */
+const firstEmpty = computed(() => props.clients.total === 0 && !filtered.value && !props.counts.archived)
 
 /* ── the rows ── */
 const rows = computed(() =>

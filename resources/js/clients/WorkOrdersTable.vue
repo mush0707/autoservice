@@ -14,7 +14,9 @@ import { useCs } from './useCs'
 import type { WoRow } from './types'
 
 const props = withDefaults(defineProps<{ rows: WoRow[]; title: string; sub?: string; showCar?: boolean }>(), { sub: undefined, showCar: false })
-const { t, dram } = useCs()
+const { t, dram, can } = useCs()
+/** A row opens its work order only for one who may see it (`service.view`). */
+const canOpen = computed(() => can('service.view'))
 const phone = useMedia(PHONE)
 const tablet = useMedia(TABLET)
 const desktop = computed(() => !phone.value && !tablet.value)
@@ -44,7 +46,7 @@ function rowLink(e: MouseEvent) {
     :label="title"
     :searchable="false"
     server-paged
-    clickable
+    :clickable="canOpen"
     :stacked="phone"
     :empty-title="t('cs.clients.noWos')"
     :empty-text="t('cs.clients.noWosText')"
@@ -55,7 +57,8 @@ function rowLink(e: MouseEvent) {
       <span v-if="sub" class="text-secondary small">{{ sub }}</span>
     </template>
     <template #cell-number="{ row }">
-      <a :href="`/service/${row.id}`" class="font-monospace fw-bold" @click="rowLink">{{ row.number }}</a>
+      <a v-if="canOpen" :href="`/service/${row.id}`" class="font-monospace fw-bold" @click="rowLink">{{ row.number }}</a>
+      <span v-else class="font-monospace fw-bold">{{ row.number }}</span>
       <div class="text-secondary small tb-num">{{ row.day }}</div>
     </template>
     <template #cell-car="{ row }">

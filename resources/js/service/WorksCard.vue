@@ -62,7 +62,9 @@ function addTyped() {
   post()
 }
 function post() {
+  // async: a line's write never cancels another one in flight (Inertia's sync visits interrupt each other — B-BASE-12)
   add.post(`/service/${props.order.id}/works`, {
+    async: true,
     preserveScroll: true,
     preserveState: true,
     onSuccess: (pg) => {
@@ -77,6 +79,7 @@ function post() {
 const lineErr = ref<Record<number, string>>({})
 function setPrice(id: number, price: number) {
   router.put(`/service/${props.order.id}/works/${id}`, { price }, {
+    async: true,
     preserveScroll: true,
     preserveState: true,
     onSuccess: () => {
@@ -90,7 +93,7 @@ const removing = ref<number | null>(null)
 function remove(id: number) {
   if (removing.value) return
   removing.value = id
-  router.delete(`/service/${props.order.id}/works/${id}`, { preserveScroll: true, preserveState: true, onFinish: () => (removing.value = null) })
+  router.delete(`/service/${props.order.id}/works/${id}`, { async: true, preserveScroll: true, preserveState: true, onFinish: () => (removing.value = null) })
 }
 </script>
 

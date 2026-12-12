@@ -12,7 +12,7 @@ import { computed, ref, watch } from 'vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import { IconBuilding, IconCarGarage, IconPlus, IconSearch, IconUser, IconUserPlus } from '@tabler/icons-vue'
 import PageHeader from '@/Layouts/PageHeader.vue'
-import { TButton, TInput, TPlate, TTextarea, useMedia, useToasts, useUnsavedGuard, vPress, PHONE, afterPress } from '@/ui'
+import { TButton, TInput, TPlate, TTextarea, useMedia, useToasts, useUnsavedGuard, vDigits, vPress, PHONE, afterPress } from '@/ui'
 import { splitHit } from '@/warehouse/logic'
 import ClientPanel from '@/clients/ClientPanel.vue'
 import CarModal from '@/clients/CarModal.vue'
@@ -22,7 +22,11 @@ import { useCs } from '@/clients/useCs'
 import type { ClientOption, MakeOption } from '@/clients/types'
 
 const props = defineProps<{ client: ClientOption | null; carId: number | null; makes: MakeOption[]; clientOptions?: ClientOption[] }>()
-const { t, carTitle } = useCs()
+const { t, carTitle, can } = useCs()
+/** Making a client or a car in place is `clients.manage`'s (B-WORK-18); without it a line says why. */
+const canClients = computed(() => can('clients.manage'))
+/** «Չեղարկել» and the crumb lead to the list only for one who may see it. */
+const canList = computed(() => can('service.view'))
 const page = usePage()
 const toasts = useToasts()
 const phone = useMedia(PHONE)
@@ -72,7 +76,9 @@ const carErr = computed(() => (tried.value && form.client_id && !form.car_id ? t
 const kmErr = computed(() => (tried.value && form.car_id && wholeOf(form.mileage) === null ? t('cs.service.kmErr') : errs.value.mileage))
 watch(() => form.mileage, () => form.clearErrors('mileage'))
 
-const dirty = computed(() => !!form.client_id || !!form.mileage.trim() || !!form.complaint.trim())
+/** Dirty against the first values (B-FORM-8): a client picked by `?client=` is not a change of the person's. */
+const first = { client: props.client?.id ?? 0 }
+const dirty = computed(() => form.client_id !== first.client || !!form.mileage.trim() || !!form.complaint.trim())
 const guard = useUnsavedGuard(dirty)
 function save() {
   tried.value = true
@@ -87,12 +93,12 @@ function save() {
       },
     })
 }
-const cancel = () => afterPress(() => router.visit('/service'))
+const cancel = () => afterPress(() => (canList.value ? router.visit('/service') : window.history.back()))
 </script>
 
 <template>
   <Head :title="t('cs.service.newWo')" />
-  <PageHeader :title="t('cs.service.newWo')" :crumbs="[{ label: t('cs.service.title'), to: '/service' }, { label: t('cs.service.newCrumb') }]" />
+  <PageHeader :title="t('cs.service.newWo')" :crumbs="canList ? [{ label: t('cs.service.title'), to: '/service' }, { label: t('cs.service.newCrumb') }] : [{ label: t('cs.service.newWo') }]" />
   <div class="page-body">
     <div class="container-xl">
       <!-- not a <form>: Enter in the client search must never accept the car (B-FIELD-6) -->
@@ -109,7 +115,6 @@ const cancel = () => afterPress(() => router.visit('/service'))
                   :icon="IconSearch"
                   :placeholder="t('cs.service.clientSearch')"
                   autocomplete="off"
-                  autofocus
                   :error="clientErr"
                   @update:model-value="picker.ask"
                 />
@@ -123,14 +128,15 @@ const cancel = () => afterPress(() => router.visit('/service'))
                     <span class="tb-plates justify-content-end flex-shrink-0"><TPlate v-for="k in c.cars" :key="k.id" :plate="k.plate" :hit="q" /></span>
                   </button>
                   <div v-if="picker.answered.value !== null && !picker.options.value.length" class="dropdown-item-text text-secondary">{{ t('cs.clients.noOptions', { q }) }}</div>
-                  <div class="dropdown-divider" />
-                  <button v-press.tint type="button" class="dropdown-item text-primary fw-medium" @click="panelOpen = true">
+                  <div v-if="canClients" class="dropdown-divider" />
+                  <button v-if="canClients" v-press.tint type="button" class="dropdown-item text-primary fw-medium" @click="panelOpen = true">
                     <IconUserPlus :size="18" aria-hidden="true" />{{ t('cs.service.newClientQ', { q }) }}
                   </button>
                 </div>
-                <div v-else class="mt-2">
+                <div v-else-if="canClients" class="mt-2">
                   <TButton size="sm" :icon="IconUserPlus" @click="panelOpen = true">{{ t('cs.clients.newClient') }}</TButton>
                 </div>
+                <div v-if="!canClients" class="form-hint">{{ t('cs.service.noClientsManage') }}</div>
               </template>
               <template v-else>
                 <div class="form-label required">{{ t('cs.service.client') }}</div>
@@ -142,6 +148,7 @@ const cancel = () => afterPress(() => router.visit('/service'))
                   </div>
                   <TButton size="sm" @click="unpick">{{ t('cs.service.change') }}</TButton>
                 </div>
+                <div v-if="errs.client_id" class="invalid-feedback d-block" role="alert">{{ errs.client_id }}</div>
               </template>
             </div>
 
@@ -164,7 +171,7 @@ const cancel = () => afterPress(() => router.visit('/service'))
                     <span class="fw-medium">{{ carTitle(k) }}</span>
                     <span class="d-flex gap-2 align-items-center"><TPlate :plate="k.plate" /><span v-if="k.year" class="text-secondary tb-num small">{{ k.year }}</span></span>
                   </button>
-                  <button v-press type="button" class="tb-tile is-empty flex-row align-items-center justify-content-center gap-2" @click="carOpen = true">
+                  <button v-if="canClients" v-press type="button" class="tb-tile is-empty flex-row align-items-center justify-content-center gap-2" @click="carOpen = true">
                     <IconPlus :size="18" aria-hidden="true" /><span class="fw-medium">{{ t('cs.service.newCar') }}</span>
                   </button>
                 </div>
@@ -174,7 +181,7 @@ const cancel = () => afterPress(() => router.visit('/service'))
 
             <div class="row g-3">
               <div class="col-12 col-sm-6">
-                <TInput v-model="form.mileage" :label="t('cs.service.kmAtArrival')" required inputmode="numeric" placeholder="0" :disabled="!car" :error="kmErr" :hint="car?.mileage !== null && car ? t('cs.service.lastKm', { km: fmtWhole(car.mileage) }) : undefined">
+                <TInput v-model="form.mileage" v-digits :label="t('cs.service.kmAtArrival')" required inputmode="numeric" placeholder="0" :disabled="!car" :error="kmErr" :hint="car?.mileage !== null && car ? t('cs.service.lastKm', { km: fmtWhole(car.mileage) }) : undefined">
                   <template #append><span class="px-2 text-secondary">{{ t('cs.clients.km') }}</span></template>
                 </TInput>
               </div>

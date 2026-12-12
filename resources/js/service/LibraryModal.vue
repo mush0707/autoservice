@@ -57,7 +57,10 @@ const isEditing = (k: Editing['kind'], id?: number) => editing.value?.kind === k
 function save() {
   const e = editing.value
   if (!e || form.processing) return
-  const done = (key: string) => () => {
+  // a new row lights by its own id, the answer's (B-FEEDBACK-1)
+  const done = (key: string) => (pg: { props: Record<string, unknown> }) => {
+    const id = (pg.props.flash as { id?: number } | null)?.id
+    if (key.endsWith('-new') && id) key = `${key[0]}${id}`
     editing.value = null
     toasts.show('success', t('cs.service.saved'))
     flasher.flash([key])

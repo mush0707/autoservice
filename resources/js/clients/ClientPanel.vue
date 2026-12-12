@@ -18,7 +18,7 @@ import type { ClientsFlash, ClientView, MakeOption } from './types'
 
 const props = withDefaults(defineProps<{ makes: MakeOption[]; client?: ClientView | null; name?: string; withCar?: boolean }>(), { client: null, name: '', withCar: false })
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ saved: [{ id: number; carId: number | null; name: string }] }>()
+const emit = defineEmits<{ saved: [{ id: number; carId: number | null; name: string; kind: 'person' | 'company'; phone: string | null }] }>()
 const { t } = useCs()
 const page = usePage()
 const toasts = useToasts()
@@ -88,7 +88,7 @@ function save() {
     toasts.show('success', editing.value ? t('cs.clients.saved') : carId ? t('cs.clients.addedWithCar', { name }) : t('cs.clients.added', { name }))
     form.defaults({ ...form.data() })
     open.value = false
-    emit('saved', { id, carId, name })
+    emit('saved', { id, carId, name, kind: form.kind, phone: form.phones.find((p) => p.trim())?.trim() ?? null })
   }
   const opts = {
     preserveScroll: true,

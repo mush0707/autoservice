@@ -36,12 +36,7 @@ final class PageController
             'car' => in_array($request->query('car'), ['with', 'without'], true) ? $request->query('car') : null,
             'archived' => $request->boolean('archived'),
         ];
-        $query = Client::query()->where('is_archived', $filters['archived'])
-            ->when($filters['kind'], fn (Builder $q, $kind) => $q->where('kind', $kind))
-            ->when($filters['car'] === 'with', fn (Builder $q) => $q->has('cars'))
-            ->when($filters['car'] === 'without', fn (Builder $q) => $q->doesntHave('cars'));
-        Views::search($query, $filters['q']);
-        $page = $query->with(['phones', 'cars:id,client_id,plate'])
+        $page = self::filtered($filters)->with(['phones', 'cars:id,client_id,plate'])
             ->withCount(['workOrders as open_count' => fn (Builder $q) => $q->whereIn('status', WorkOrder::OPEN)])
             ->withMax('workOrders as last_visit', 'created_at')
             ->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
@@ -57,24 +52,35 @@ final class PageController
                 'open_count' => (int) $c->open_count,
             ]),
             'makes' => Views::makes(),
-            'counts' => self::counts(),
+            'counts' => fn () => self::counts($filters),
         ]);
     }
 
+    /** @param array{q: string, kind: ?string, car: ?string, archived: bool} $f @return Builder<Client> */
+    private static function filtered(array $f): Builder
+    {
+        $query = Client::query()->where('is_archived', $f['archived'])
+            ->when($f['kind'], fn (Builder $q, $kind) => $q->where('kind', $kind))
+            ->when($f['car'] === 'with', fn (Builder $q) => $q->has('cars'))
+            ->when($f['car'] === 'without', fn (Builder $q) => $q->doesntHave('cars'));
+        Views::search($query, $f['q']);
+
+        return $query;
+    }
+
     /**
-     * C1's filter counts (AS-022, the design's numbers beside each option and «Արխիվ N»): the active clients by kind and by
-     * car, and the archived ones.
+     * C1's filter counts (AS-022, the design's numbers beside each option and «Արխիվ N»): each filter's options counted under
+     * the search and the other filters (the archive choice too), so a number says what its press would show (B-CLIENT-11).
      *
+     * @param  array{q: string, kind: ?string, car: ?string, archived: bool}  $f
      * @return array{kind: array<string, int>, car: array{with: int, without: int}, archived: int}
      */
-    private static function counts(): array
+    private static function counts(array $f): array
     {
-        $active = fn () => Client::query()->where('is_archived', false);
-
         return [
-            'kind' => $active()->groupBy('kind')->selectRaw('kind, count(*) as n')->pluck('n', 'kind')->map(fn ($n) => (int) $n)->all(),
-            'car' => ['with' => $active()->has('cars')->count(), 'without' => $active()->doesntHave('cars')->count()],
-            'archived' => Client::query()->where('is_archived', true)->count(),
+            'kind' => self::filtered(['kind' => null] + $f)->groupBy('kind')->selectRaw('kind, count(*) as n')->pluck('n', 'kind')->map(fn ($n) => (int) $n)->all(),
+            'car' => ['with' => self::filtered(['car' => 'with'] + $f)->count(), 'without' => self::filtered(['car' => 'without'] + $f)->count()],
+            'archived' => self::filtered(['archived' => true] + $f)->count(),
         ];
     }
 

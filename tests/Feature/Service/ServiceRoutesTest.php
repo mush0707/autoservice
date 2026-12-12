@@ -256,6 +256,8 @@ final class ServiceRoutesTest extends TestCase
             ->where('statuses', WorkOrder::STATUSES)->has('library')->missing('clientOptions')
             // the filters' counts (AS-022): by status; the open ones waiting for the warehouse / with a line answered in part
             ->where('counts.status.in_work', 1)->where('counts.status.cancelled', 1)->where('counts.parts.waiting', 1)->where('counts.parts.missing', 0));
+        $this->get('/service?q=01aa')->assertInertia(fn (Assert $p) => $p->where('counts.status.cancelled', 1)->missing('counts.status.accepted'));
+        $this->get('/service?status=cancelled')->assertInertia(fn (Assert $p) => $p->where('counts.status.in_work', 1)->where('counts.parts.waiting', 0));
     }
 
     public function test_the_new_work_order_page_picks_its_client_and_car(): void

@@ -88,8 +88,8 @@ function ownerNewClient(name: string) {
   panelName.value = name
   panelOpen.value = true
 }
-function onNewClient(s: { id: number; name: string }) {
-  ownerPicked.value = { id: s.id, name: s.name, kind: 'person', phone: null, is_archived: false }
+function onNewClient(s: { id: number; name: string; kind: 'person' | 'company'; phone: string | null }) {
+  ownerPicked.value = { id: s.id, name: s.name, kind: s.kind, phone: s.phone, is_archived: false }
   ownerOpen.value = true
 }
 const owner = computed<ClientRef>(() => ({ id: c.value.id, kind: c.value.kind, name: c.value.name, phone: c.value.phones[0]?.display ?? null, is_archived: c.value.is_archived }))
@@ -247,7 +247,10 @@ const canNewWo = computed(() => can('service.manage') && !c.value.is_archived)
                 <div class="datagrid-item">
                   <div class="datagrid-title">{{ t('cs.clients.openWos') }}</div>
                   <div class="datagrid-content d-flex flex-wrap gap-2">
-                    <Link v-for="w in openOrders" :key="w.id" :href="`/service/${w.id}`" class="font-monospace fw-medium">{{ w.number }}</Link>
+                    <template v-for="w in openOrders" :key="w.id">
+                      <Link v-if="can('service.view')" :href="`/service/${w.id}`" class="font-monospace fw-medium">{{ w.number }}</Link>
+                      <span v-else class="font-monospace fw-medium">{{ w.number }}</span>
+                    </template>
                     <span v-if="!openOrders.length" class="text-secondary">—</span>
                   </div>
                 </div>

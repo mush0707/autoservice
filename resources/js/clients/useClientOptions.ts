@@ -16,13 +16,16 @@ export function useClientOptions() {
   const loading = ref(false)
   let timer: ReturnType<typeof setTimeout> | null = null
   let seq = 0
-  const options = computed<ClientOption[]>(() => (answered.value !== null && q.value.trim() ? ((page.props.clientOptions as ClientOption[] | undefined) ?? []) : []))
+  /** Only the answer to the text in the field now: a row of an older query is never offered (B-SEARCH-10). */
+  const options = computed<ClientOption[]>(() => (q.value.trim() && answered.value === q.value.trim() ? ((page.props.clientOptions as ClientOption[] | undefined) ?? []) : []))
 
   function ask(text: string) {
     q.value = text
     if (timer) clearTimeout(timer)
     const query = text.trim()
+    if (query !== answered.value) answered.value = null
     if (!query) {
+      seq++
       answered.value = null
       loading.value = false
       return

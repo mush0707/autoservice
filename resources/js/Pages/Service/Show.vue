@@ -54,6 +54,7 @@ function step() {
   stepErr.value = ''
   stepping.value = true
   router.put(`/service/${o.value.id}/status`, { status: to }, {
+    async: true,
     preserveScroll: true,
     onSuccess: () => toasts.show('success', to === 'in_work' ? t('cs.service.started', { number: o.value.number }) : t('cs.service.readyDone', { number: o.value.number })),
     onError: (e) => (stepErr.value = e.status ?? Object.values(e)[0] ?? t('cs.service.failed')),

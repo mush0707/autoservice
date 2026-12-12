@@ -46,8 +46,8 @@ function ownerNewClient(name: string) {
   panelName.value = name
   panelOpen.value = true
 }
-function onNewClient(s: { id: number; name: string }) {
-  ownerPicked.value = { id: s.id, name: s.name, kind: 'person', phone: null, is_archived: false }
+function onNewClient(s: { id: number; name: string; kind: 'person' | 'company'; phone: string | null }) {
+  ownerPicked.value = { id: s.id, name: s.name, kind: s.kind, phone: s.phone, is_archived: false }
   ownerOpen.value = true
 }
 const newWo = () => afterPress(() => router.visit(`/service/new?client=${car.value.owner.id}&car=${car.value.id}`))

@@ -61,6 +61,7 @@ const picked = computed<AcItem | null>({
     add.quantity = '1'
     add.price = p.sale_price
     add.post(`/service/${props.order.id}/parts`, {
+      async: true,
       preserveScroll: true,
       preserveState: true,
       onSuccess: (pg) => {
@@ -76,7 +77,9 @@ const lineErr = ref<Record<string, string>>({})
 const qtyDraft = ref<Record<number, string>>({})
 const timers = new Map<number, ReturnType<typeof setTimeout>>()
 function send(p: WoPart, data: Record<string, string | number>, field: 'quantity' | 'price') {
+  // async: a line's write never cancels another one in flight (Inertia's sync visits interrupt each other — B-BASE-12)
   router.put(`/service/${props.order.id}/parts/${p.id}`, data, {
+    async: true,
     preserveScroll: true,
     preserveState: true,
     onSuccess: () => {
@@ -93,21 +96,37 @@ function send(p: WoPart, data: Record<string, string | number>, field: 'quantity
     onError: (e) => (lineErr.value = { ...lineErr.value, [`${p.id}.${field}`]: e[field] ?? Object.values(e)[0] ?? t('cs.service.failed') }),
   })
 }
-/** The stepper's presses send their last value once, after the search's wait (B-BASE-12: never one request per press). */
+/** The stepper's presses send their last value once, after the search's wait (B-BASE-12: never one request per press);
+ *  an empty or zero quantity is said under the stepper and not sent; a value still waiting is sent when the page goes. */
+const pending = new Map<number, () => void>()
 function setQty(p: WoPart, v: string) {
   qtyDraft.value = { ...qtyDraft.value, [p.id]: v }
   const old = timers.get(p.id)
   if (old) clearTimeout(old)
+  timers.delete(p.id)
+  pending.delete(p.id)
   const m = toMilli(v)
-  if (m === null || m <= 0) return
-  timers.set(p.id, setTimeout(() => send(p, { quantity: v }, 'quantity'), SEARCH_DEBOUNCE))
+  if (m === null || m <= 0) {
+    lineErr.value = { ...lineErr.value, [`${p.id}.quantity`]: t('cs.service.qtyErr') }
+    return
+  }
+  const go = () => {
+    pending.delete(p.id)
+    timers.delete(p.id)
+    send(p, { quantity: v }, 'quantity')
+  }
+  pending.set(p.id, go)
+  timers.set(p.id, setTimeout(go, SEARCH_DEBOUNCE))
 }
-onBeforeUnmount(() => timers.forEach(clearTimeout))
+onBeforeUnmount(() => {
+  timers.forEach(clearTimeout)
+  pending.forEach((go) => go())
+})
 const removing = ref<number | null>(null)
 function remove(p: WoPart) {
   if (removing.value) return
   removing.value = p.id
-  router.delete(`/service/${props.order.id}/parts/${p.id}`, { preserveScroll: true, preserveState: true, onFinish: () => (removing.value = null) })
+  router.delete(`/service/${props.order.id}/parts/${p.id}`, { async: true, preserveScroll: true, preserveState: true, onFinish: () => (removing.value = null) })
 }
 
 const lines = computed(() =>

@@ -36,8 +36,8 @@ final class PageController
 
     /**
      * S1: open ones first, then newest; paginated; filters status and the parts' state; one search over the number, the
-     * client, a phone, a plate, a VIN (B-WORK-14). `clientOptions` is S2's picker, read only on a partial reload with
-     * `?client_q=`.
+     * client, a phone, a plate, a VIN (B-WORK-14); the library (S9) and the filters' counts, computed only when a visit asks
+     * for them.
      */
     public function index(Request $request): Response
     {
@@ -65,8 +65,8 @@ final class PageController
                 'at' => Views::at($o->created_at),
             ]),
             'statuses' => WorkOrder::STATUSES,
-            'library' => self::library(true),
-            'counts' => self::counts(),
+            'library' => fn () => self::library(true),
+            'counts' => fn () => $this->counts($filters),
         ]);
     }
 
@@ -134,23 +134,24 @@ final class PageController
                 'sale' => ($sale = Sale::query()->where('work_order_id', $o->id)->first(['id', 'number', 'total'])) ? ['id' => $sale->id, 'number' => $sale->number, 'total' => $sale->total] : null,
             ],
             // S3's picker offers the active works; S9's window, opened from this page too, shows the archived marked (B-SERVICE-3)
-            'library' => self::library(true),
+            'library' => fn () => self::library(true),
         ]);
     }
 
     /**
-     * S1's filter counts (AS-022, the design's numbers beside each option): the work orders by status, and the open ones with a
-     * request the warehouse has not answered / with a line answered in part (B-WORK-14).
+     * S1's filter counts (AS-022, the design's numbers beside each option): each filter's options counted under the search and
+     * the other filter, so a number says what its press would show (B-WORK-17).
      *
+     * @param  array{q: string, status: ?string, parts: ?string}  $f
      * @return array{status: array<string, int>, parts: array{waiting: int, missing: int}}
      */
-    private static function counts(): array
+    private function counts(array $f): array
     {
         return [
-            'status' => WorkOrder::query()->groupBy('status')->selectRaw('status, count(*) as n')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all(),
+            'status' => $this->search(['status' => null] + $f)->groupBy('status')->selectRaw('status, count(*) as n')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all(),
             'parts' => [
-                'waiting' => (new self)->search(['q' => '', 'status' => null, 'parts' => 'waiting'])->count(),
-                'missing' => (new self)->search(['q' => '', 'status' => null, 'parts' => 'missing'])->count(),
+                'waiting' => $this->search(['parts' => 'waiting'] + $f)->count(),
+                'missing' => $this->search(['parts' => 'missing'] + $f)->count(),
             ],
         ];
     }

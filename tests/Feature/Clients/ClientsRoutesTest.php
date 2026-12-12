@@ -45,6 +45,9 @@ final class ClientsRoutesTest extends TestCase
             ->where('clients.data.1.phone', '+374 91 23 45 67')->where('clients.data.1.last_visit', null)
             // the filters' counts (AS-022): the active by kind and by car, the archived apart
             ->where('counts.kind.company', 1)->where('counts.kind.person', 1)->where('counts.car.with', 2)->where('counts.car.without', 0)->where('counts.archived', 1));
+        // the counts follow the search and the other filters (a number says what its press would show)
+        $this->get('/clients?q=արամ')->assertInertia(fn (Assert $p) => $p->where('counts.kind.person', 1)->missing('counts.kind.company')->where('counts.archived', 0));
+        $this->get('/clients?kind=company')->assertInertia(fn (Assert $p) => $p->where('counts.kind.person', 1)->where('counts.car.with', 1));
 
         $this->assertSame(['Արամ Պետրոսյան'], array_column($names('/clients?q=արամ'), 'name'));
         $this->assertSame(['Արամ Պետրոսյան'], array_column($names('/clients?q=091 23'), 'name'));

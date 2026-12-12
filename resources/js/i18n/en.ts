@@ -900,6 +900,8 @@ const en: typeof hy = {
       searching: "Searching…",
     },
     service: {
+      noClientsManage: 'Adding a customer or a car needs the right to manage «Customers».',
+      qtyErr: 'Write the quantity, above 0',
       title: "Maintenance",
       newWo: "New work order",
       library: "Services list",

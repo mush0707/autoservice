@@ -25,11 +25,15 @@ import {
 const css = (name: string) => readFileSync(`${process.cwd()}/resources/css/${name}`, 'utf8')
 const motionCss = css('motion.css')
 const appCss = css('app.css')
+const siteCss = css('site.css')
 
 const sources = {
   ...import.meta.glob<string>(['../*.ts', '../*.vue', '../logic/*.ts', '../../Layouts/*.vue', '../../stores/*.ts', '../../kit/*.vue', '../../Pages/*.vue', '../../Pages/Warehouse/*.vue', '../../warehouse/*.vue', '../../warehouse/*.ts', '../../Pages/Orders/*.vue', '../../orders/*.vue', '../../orders/*.ts', '../../Pages/Clients/*.vue', '../../Pages/Cars/*.vue', '../../Pages/Service/*.vue', '../../clients/*.vue'], { query: '?raw', import: 'default', eager: true }),
+  // the public site (AS-024, B-SITE-*): its components, pages, client layer and look
+  ...import.meta.glob<string>(['../../site/*.ts', '../../site/**/*.vue', '../../site/api/*.ts', '../../site/api/mock/*.ts', '../../site/chat/*.ts', '../../Pages/Site/*.vue'], { query: '?raw', import: 'default', eager: true }),
   'motion.css': motionCss,
   'app.css': appCss,
+  'site.css': siteCss,
 }
 
 // every .vue of the application, for the inline spacing check (B-LAYOUT-9)
@@ -90,6 +94,16 @@ describe('the behaviours law', () => {
     expect(law).toContain(
       `search ${SEARCH_DEBOUNCE}ms · autocomplete ${AUTOCOMPLETE_DEBOUNCE}ms · sheet count ${COUNT_DEBOUNCE}ms · toast resume ≥ ${TOAST_RESUME_MIN}ms · «Պատճենված է» ${COPIED_HOLD}ms`,
     )
+  })
+
+  it('B-SITE-8: the site\'s own tokens are the law\'s, and zero under reduced motion', () => {
+    for (const name of ['site-entrance', 'site-glide', 'site-breath']) {
+      const lawV = law.match(new RegExp(`\\| \`--${name}\` \\| (\\d+)ms \\| 0ms \\|`))?.[1]
+      expect(lawV, name).toBeDefined()
+      expect(siteCss).toMatch(new RegExp(`--${name}: ${lawV}ms`))
+      const reduced = siteCss.slice(siteCss.indexOf('@media (prefers-reduced-motion: reduce)'))
+      expect(reduced).toMatch(new RegExp(`--${name}: 0ms`))
+    }
   })
 
   it('reduced motion zeroes every duration token but the instant one', () => {

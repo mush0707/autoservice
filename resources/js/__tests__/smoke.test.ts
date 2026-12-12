@@ -90,7 +90,7 @@ describe('the shell (the default layout)', () => {
   })
 
   it('shows only the items the person may open', async () => {
-    signIn('/', { ...ADMIN, permissions: ['home.view', 'orders.view'] })
+    signIn('/admin', { ...ADMIN, permissions: ['home.view', 'orders.view'] })
     const AppLayout = (await import('@/Layouts/AppLayout.vue')).default
     const w = await render(AppLayout)
     expect(w.findAll('#sidebar-menu .nav-link-title').map((x) => x.text())).toEqual(['Գլխավոր', 'Պատվերներ'])
@@ -98,7 +98,7 @@ describe('the shell (the default layout)', () => {
   })
 
   it('logs out through the server', async () => {
-    signIn('/')
+    signIn('/admin')
     const AccountMenu = (await import('@/Layouts/AccountMenu.vue')).default
     const w = await render(AccountMenu)
     await w.get('button[aria-haspopup="menu"]').trigger('click')
@@ -169,7 +169,7 @@ describe('the shell (the default layout)', () => {
     })
 
     it(`Home keeps its card text and has no kit button (D-AS-2), ${locale.toUpperCase()}`, async () => {
-      signIn('/')
+      signIn('/admin')
       const Home = (await import('@/Pages/Home.vue')).default
       const w = await render(Home, locale)
       expect(w.text()).toContain(locale === 'hy' ? 'Համակարգի կմախքը պատրաստ է' : 'The shell is ready')

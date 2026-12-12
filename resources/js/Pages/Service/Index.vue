@@ -97,7 +97,7 @@ const menu = computed<MenuAction[]>(() => (canLib.value ? [{ key: 'lib', label: 
 
 <template>
   <Head :title="t('cs.service.title')" />
-  <PageHeader :title="t('cs.service.title')" :crumbs="[{ label: t('nav.home'), to: '/' }, { label: t('cs.service.title') }]">
+  <PageHeader :title="t('cs.service.title')" :crumbs="[{ label: t('nav.home'), to: '/admin' }, { label: t('cs.service.title') }]">
     <template #actions>
       <TButton v-if="!phone && canLib" :icon="IconListDetails" @click="libOpen = true">{{ t('cs.service.library') }}</TButton>
       <TMenu v-if="phone && menu.length" :actions="menu" :label="t('cs.service.more')" @select="libOpen = true" />

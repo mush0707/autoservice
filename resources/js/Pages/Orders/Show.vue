@@ -138,7 +138,7 @@ const fileKind = (k: string) => (k === 'po_contract' ? t('orders.show.poContract
 
 <template>
   <Head :title="o.number" />
-  <PageHeader :title="o.number" mono :sub="`${scenarioText} · ${supplierText}`" :crumbs="[{ label: t('nav.home'), to: '/' }, { label: t('orders.title'), to: '/orders' }, { label: o.number }]">
+  <PageHeader :title="o.number" mono :sub="`${scenarioText} · ${supplierText}`" :crumbs="[{ label: t('nav.home'), to: '/admin' }, { label: t('orders.title'), to: '/orders' }, { label: o.number }]">
     <template #badge><StatusBadge :status="o.status" /></template>
     <template #actions>
       <TIconButton :icon="IconArrowLeft" :label="t('orders.back')" @click="back" />

@@ -40,7 +40,7 @@ watch(chosen, (v) => {
 
 <template>
   <Head :title="title ?? t('wh.title')" />
-  <PageHeader :title="t('wh.title')" :crumbs="[{ label: t('nav.home'), to: '/' }, { label: t('wh.title') }]">
+  <PageHeader :title="t('wh.title')" :crumbs="[{ label: t('nav.home'), to: '/admin' }, { label: t('wh.title') }]">
     <template v-if="$slots.actions" #actions><slot name="actions" /></template>
   </PageHeader>
   <div class="page-body">

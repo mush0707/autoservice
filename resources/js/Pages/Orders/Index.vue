@@ -185,7 +185,7 @@ function onMenu(key: string) {
 
 <template>
   <Head :title="t('orders.title')" />
-  <PageHeader :title="t('orders.title')" :crumbs="[{ label: t('nav.home'), to: '/' }, { label: t('orders.title') }]">
+  <PageHeader :title="t('orders.title')" :crumbs="[{ label: t('nav.home'), to: '/admin' }, { label: t('orders.title') }]">
     <template #actions>
       <TButton v-if="desktop && can('suppliers.manage')" :icon="IconTruck" @click="suppliersOpen = true">{{ t('orders.suppliers') }}</TButton>
       <TMenu v-if="!desktop && menu.length" :actions="menu" :label="t('orders.more')" @select="onMenu" />

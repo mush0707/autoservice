@@ -69,7 +69,7 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
           <IconMenu2 v-else :size="20" />
         </button>
         <div class="navbar-brand">
-          <Link href="/" class="d-flex align-items-center gap-2 text-reset text-decoration-none tb-bar-control">
+          <Link href="/admin" class="d-flex align-items-center gap-2 text-reset text-decoration-none tb-bar-control">
             <span class="tb-logo-slot" aria-hidden="true">{{ t('brand.logo') }}</span>
             <span class="tb-brand-name">{{ t('brand.name') }}</span>
           </Link>

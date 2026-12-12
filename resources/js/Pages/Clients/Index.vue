@@ -123,7 +123,7 @@ const noneTitle = computed(() => (q.value ? t('cs.clients.noneTitle', { q: q.val
 
 <template>
   <Head :title="t('cs.clients.title')" />
-  <PageHeader :title="t('cs.clients.title')" :crumbs="[{ label: t('nav.home'), to: '/' }, { label: t('cs.clients.title') }]">
+  <PageHeader :title="t('cs.clients.title')" :crumbs="[{ label: t('nav.home'), to: '/admin' }, { label: t('cs.clients.title') }]">
     <template #actions>
       <!-- B-STATE-2: the first empty list's own «Նոր հաճախորդ» is the only one -->
       <TButton v-if="can('clients.manage') && !firstEmpty" variant="main" :icon="IconUserPlus" :block="phone" @click="panelOpen = true">{{ t('cs.clients.newClient') }}</TButton>

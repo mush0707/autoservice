@@ -1,9 +1,12 @@
 {
   "id": "AS-026", "title": "The demo data: loaded by the launcher, removed by the admin", "kind": "ticket", "zb": "D-AS-53", "repo": "autoservice", "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "todo"}], "version": "backlog", "status": "todo",
-  "state_note": "written by the planner on D-AS-53; its chat started", "apps": ["app", "launcher"], "screens": ["header"], "complexity": 3,
-  "report": null, "source": null, "needs": ["AS-025"], "decisions": ["D-AS-49", "D-AS-53"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
-  "product": {"done": [], "planned": ["the demo loaded at the first start", "the header's button removing the demo"]},
-  "engineering": {"done": [], "planned": ["demo_rows registry", "DemoDataService::purge", "system.demo.purge", "the launcher's seed-once"]},
-  "updated_at": "2026-12-12 10:25 +04:00"
+  "versions": [{"id": null, "scope": null, "status": "done"}], "version": "backlog", "status": "done",
+  "state_note": "done on as-026: registry, purge, header button, launcher seed-once; review 6/6 fixed; dry run on main 5033b79 clean; owner question AS-026-Q1 open",
+  "apps": ["app", "launcher"], "screens": ["header"], "complexity": 3,
+  "report": "tasks/features/AS-026/report.md", "source": null, "needs": ["AS-025"], "decisions": ["D-AS-49", "D-AS-53"], "backlog": {"opened": [], "closed": []},
+  "deviations": ["the stock is not recorded in demo_rows (a shared row per part and place): the purge computes the demo's share from its documents (decisions.md 1)", "OrderScenarioSeeder's scenario is never demo (decisions.md 3)"],
+  "review": {"at": "2026-12-12", "by": "reviewer subagent (opus)", "findings": 6, "fixed": 6, "deferred": 0, "rejected": 0, "kept": 0, "owner": 0},
+  "product": {"done": ["the launcher's first start loads the demo data once", "the admin removes the demo from the header's button, with a confirm naming the counts", "a real record tied to the demo stops the removal and is named"], "planned": ["AS-026-Q1: a sale made on the demo removed with it (owner's answer)"]},
+  "engineering": {"done": ["demo_rows registry + DemoDataService (record, counts, purge)", "DELETE /demo-data with system.demo.purge, shared demoRows", "DemoSeeder; demo seeders record and guard by the registry", "Layouts/DemoButton.vue + demo.ts", "launcher state demo pending/done, SeedDemo", "B-DEMO-1…8, B-LAUNCH-6 amended", "DemoDataTest 8, demo.test.ts, Go tests"], "planned": []},
+  "updated_at": "2026-12-12 11:12 +04:00"
 }

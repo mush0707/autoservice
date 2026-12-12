@@ -89,3 +89,8 @@ refusal stands on its field in words the person can act on (G-UX-05), HY and EN.
 - **Q3. A printout for the client** (the work order with works, parts and total). (a) Later — *recommended*; (b) now, a
   print / PDF button on S8.
 - **Q4. The warehouse's nav badge** with the open requests' count. (a) Yes — *recommended*; (b) no.
+
+## The answers (D-AS-36, 2026-12-12)
+
+Q2 (a) — «այո»; Q3 — later, **the print button shown on S8 now, disabled, «Շուտով»** (a kit's «coming soon» state);
+Q1 and Q4 — not understood, asked again.

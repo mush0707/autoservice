@@ -1,9 +1,12 @@
 {
   "id": "AS-018", "title": "The sidebar's current item filled blue", "kind": "ticket", "zb": "D-AS-33", "repo": "autoservice", "type": "refactoring",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
-  "state_note": "written by the planner on D-AS-33; waits for AS-016 to land", "apps": ["app"], "screens": ["shell"], "complexity": 1,
-  "report": null, "source": null, "needs": ["AS-016"], "decisions": ["D-AS-33"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
-  "product": {"done": [], "planned": ["the current menu item filled blue"]},
-  "engineering": {"done": [], "planned": ["the active nav style (G-UX-27)", "B-NAV-3 amended"]},
-  "updated_at": "2026-12-12 04:04 +04:00"
+  "versions": [{"id": null, "scope": null, "status": "done"}], "version": "backlog", "status": "done",
+  "state_note": "done on as-018 (1ada32c); law test and build green; dry-run merge onto main 0017108 clean; waits for the planner to land",
+  "apps": ["app"], "screens": ["shell"], "complexity": 1,
+  "report": "tasks/refactoring/AS-018/report.md", "source": null, "needs": ["AS-016"], "decisions": ["D-AS-33"], "backlog": {"opened": [], "closed": []},
+  "deviations": ["ran on Opus 5.5, not sonnet", "!important on the active item's background, to beat the press tint's own !important"],
+  "review": null,
+  "product": {"done": ["the menu's current item filled blue with white text and icon, in the sidebar and the phone menu, light and dark; hover keeps it"], "planned": []},
+  "engineering": {"done": ["the active nav style in app.css (G-UX-27), through #sidebar-menu to beat Tabler's own active rule", "B-NAV-3 amended", "shots 1440 / 390, light and dark; contrast 4.79:1"], "planned": []},
+  "updated_at": "2026-12-12 04:20 +04:00"
 }

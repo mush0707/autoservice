@@ -197,7 +197,7 @@ file's `style` (B-LAYOUT-9). Tabler's spacing utilities stand on the same scale:
 | B-HEADER-4 | The header scrolls away with the page; only a task's own controls may stick. | — | = | room for the data | — |
 | B-NAV-1 | The sidebar on a desktop; on a tablet and a phone (< 992 px, Tabler's) it folds under the top bar's menu button. | Tabler's vertical layout | as said | one navigation, the theme's | no hover-only navigation |
 | B-NAV-2 | A nav item opens its page after its 150 ms pressed state; a modified click opens a new tab. | B-PRESS-4, -10 | = | G-UX-13 | no preview |
-| B-NAV-3 | The current section is drawn by its tint and `aria-current`, derived from the route. | — | = | where am I | never kept in a store |
+| B-NAV-3 | The current section is drawn filled (G-UX-27) and marked `aria-current`, derived from the route: the primary's background, its text and icon in `--tblr-primary-fg`, weight 600, the kit's radius; hover and press on it keep the fill, the other items' hover stays the light row tint. The same in the sidebar and the phone / tablet menu. *(amended AS-018)* | contrast ≥ 4.5:1, light and dark | = | where am I; never a faint tint that reads as disabled (D-AS-33) | never kept in a store; never confused with a hover |
 | B-NAV-4 | The phone menu closes on a choice, Escape, a route change. | — | tablet · phone | nothing floats over the new page | — |
 | B-NAV-5 | Every window and sheet stands above the navigation and its bars. | z-order § B-LAYER | = | G-UX-19 | never under a bar |
 | B-NAV-6 | Resizing between widths is immediate: no animated sidebar or content width. | 0 ms | = | B-MOTION-15 | never |

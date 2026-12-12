@@ -594,9 +594,18 @@
     border-inline-end: 1px solid var(--tblr-border-color);
   }
 }
-.tb-sidebar .nav-item.active > .nav-link {
-  background: var(--tblr-primary-lt);
-  color: var(--tblr-primary);
+/* B-NAV-3, G-UX-27: the current section is filled — the primary's background, its text and icon in the colour that
+   reads on it, the kit's radius; the same in the sidebar and the phone / tablet menu (one markup). Hover and press on it
+   keep the fill (the press tint of `v-press.tint` is `!important`, so the fill answers it the same way); the other
+   items keep the light row tint (B-HOVER-2), so the current one never reads as a hover. */
+.tb-sidebar.navbar #sidebar-menu .navbar-nav .nav-item.active > .nav-link,
+.tb-sidebar.navbar #sidebar-menu .navbar-nav .nav-item.active > .nav-link:hover,
+.tb-sidebar.navbar #sidebar-menu .navbar-nav .nav-item.active > .nav-link:focus,
+.tb-sidebar.navbar #sidebar-menu .navbar-nav .nav-item.active > .nav-link.is-pressed,
+.tb-sidebar.navbar #sidebar-menu .navbar-nav .nav-item.active > .nav-link.is-chosen {
+  --tblr-nav-link-icon-color: currentColor;
+  background-color: var(--tblr-primary) !important;
+  color: var(--tblr-primary-fg);
   font-weight: 600;
   border-radius: var(--tblr-border-radius);
 }

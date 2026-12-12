@@ -42,8 +42,9 @@ class User extends Authenticatable
             ->join('user_role', 'user_role.role_id', '=', 'role_permission.role_id')
             ->where('user_role.user_id', $this->id)
             ->distinct()
-            ->orderBy('permissions.key')
             ->pluck('permissions.key')
+            // sorted by bytes, not by the database's collation (which skips the dot: «services.manage» before «service.view»)
+            ->sort()->values()
             ->all();
     }
 

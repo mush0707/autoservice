@@ -60,17 +60,25 @@ app/Orders/                  the orders' rules (AS-008): OrderService (the order
                              RemainingService (O9, O10), Invoice/ (InvoiceReader — the DPL's shape by PhpSpreadsheet,
                              InvoiceMatcher, InvoiceService — preview, save, customs, received); Refusal
 app/Http/Controllers/Orders/ the orders' pages and actions (back with `flash`); Requests/Orders their forms
+app/Clients/                 the clients' rules (AS-020): ClientService (a client, its phones, the archive), CarService (a car,
+                             its VIN, the owner change), Phone (one stored form, the search's digits), Views (shared props); Refusal
+app/Service/                 the service's rules (AS-020): WorkOrderService (the work order's life and number `T-0001`, works,
+                             parts requests, steps, cancel), LibraryService (the services library), Totals; WorkOrderCancelled
+                             (the hook AS-021 releases the reservations on); Refusal
+app/Http/Controllers/Clients/, Service/  their pages and actions (back with `flash`); Requests/Clients, Requests/Service their forms
 app/Console/Commands/        as:import-parts, as:check-whole, as:forget-make
 config/permissions.php       every permission key a route names
 routes/web.php               every page; the login is the only route without a permission
 config/warehouse.php         the import's folder (WAREHOUSE_IMPORT_DIR)
-database/seeders/            DatabaseSeeder → WarehouseSeeder, PartsLibrarySeeder, OrderScenarioSeeder (idempotent);
-                             OrdersDemoSeeder — the orders' sample data, dev only, by --class
+database/seeders/            DatabaseSeeder → WarehouseSeeder, PartsLibrarySeeder, OrderScenarioSeeder, ServiceLibrarySeeder
+                             (idempotent); OrdersDemoSeeder, ServiceDemoSeeder — the sample data, dev only, by --class
 tests/Unit/Warehouse/        the warehouse's rules; tests/Feature/Warehouse/ its routes; tests/Fixtures/import a small CSV set
 tests/Unit/Orders/           the orders' rules; tests/Feature/Orders/ their routes, pages, refusals and the warehouse's no-place stock
+tests/Feature/Clients/, Service/  the clients' and the service's routes, props and refusals; tests/Clients/Builds their records
 resources/views/app.blade.php  the one HTML page Inertia mounts into
 resources/js/app.ts          createInertiaApp: the pages, the default layout, Pinia, i18n
-resources/js/Pages/          the Inertia pages (Auth/Login, Home, Section, UiKit, Warehouse/*, Orders/{Index,Form,Show,Invoice})
+resources/js/Pages/          the Inertia pages (Auth/Login, Home, UiKit, Warehouse/*, Orders/{Index,Form,Show,Invoice}; Clients/{Index,Show},
+                             Cars/Show, Service/{Index,Show} — interim, their props as they are, until AS-022 (clients/InterimPage))
 resources/js/Layouts/        the shell: AppLayout (Tabler's vertical sidebar), PageHeader, AccountMenu, nav.ts
                              — on one edge line, the page gutter (program/design/behaviours.md § 18, B-LAYOUT)
 resources/js/ui/             the UI kit (thin components over Tabler's markup, listed in ui/index.ts; their logic in ui/logic/);
@@ -208,3 +216,23 @@ part without a code is not ordered; «Մնացած» are the lines of the orders
 order from them (one supplier) fills them with `carried_to_line_id`, and a removed or cancelled new line gives them back.
 **The warehouse** (O12): `stock` may hold one row per part with no place; `GET /warehouse?place=none` is «Չդասավորված»
 (`unplacedCount`, each row's `unplaced` — the row the move window places), and the move (D3) takes it as its source.
+
+## Clients and service (AS-020)
+
+The server of `program/analysis/clients-service/scenarios.md` C1–C6, S1–S4, S7–S9 on `db.md` §§ 1–3 (D-AS-30). The
+screens are AS-022's; until then each page is an interim one that shows its props. «Հանձնել» (the sale), the warehouse's
+answer to a part request and the missing parts' order are AS-021's. The rules: `program/design/behaviours.md` B-CLIENT,
+B-CAR, B-SERVICE, B-WORK.
+
+| Inertia page | Route | Props |
+|---|---|---|
+| `Clients/Index` | `GET /clients?q=&kind=&car=with\|without&archived=1` | `filters`, `clients` (25 a page: main phone, plates, `last_visit`, `open_count`), `makes` → `models` |
+| `Clients/Show` | `GET /clients/{client}` | `client` (phones `phone` / `display`, `open_count`), `cars` (with `last_visit`), `workOrders` (with `total`), `makes` |
+| `Cars/Show` | `GET /cars/{car}` | `car` (with `owner`), `owners` (the history), `workOrders` (mileage, total, the client who brought it), `makes`; when asked (`?client_q=`, a partial reload): `clientOptions` |
+| `Service/Index` | `GET /service?q=&status=&parts=waiting\|missing` | `filters`, `workOrders` (25 a page, open first: client, car, `total`, `waiting`, `missing`), `statuses`, `library` (groups → services, the archived marked), `makes`; when asked (`?client_q=`): `clientOptions` |
+| `Service/Show` | `GET /service/{workOrder}` | `workOrder` (client, car, mileage, complaint, `history`, `works`, `parts` with `issued` / `missing` / `amount`, `totals`, `is_open`), `library` (the active works) |
+
+The actions (`php artisan route:list --path=clients`, `--path=cars`, `--path=service`, `--path=services`) answer back with
+`flash` (`type`, `message`, `id`; a new client also `car_id`); a value another record holds (a phone, a ՀՎՀՀ, a VIN) is
+refused on its field and `flash` carries `{type: 'refused', field, message, link: {kind, id, label}}` (B-CLIENT-5).
+

@@ -92,6 +92,15 @@ final class ForgetMake extends Command
         $damagedLines = DB::table('damaged_items')->whereIn('damaged_items.part_id', $ids)
             ->join('invoice_lines', 'invoice_lines.id', '=', 'damaged_items.invoice_line_id')->pluck('invoice_lines.invoice_id');
         $invoices = DB::table('invoices')->whereIn('id', $invoiceLines->merge($damagedLines)->unique()->all())->orderBy('number')->pluck('number');
+        // a work order's part request names the part (AS-020): kept as the orders' are
+        $workOrders = DB::table('work_order_parts')->join('work_orders', 'work_orders.id', '=', 'work_order_parts.work_order_id')
+            ->whereIn('work_order_parts.part_id', $ids)->distinct()->orderBy('work_orders.number')->pluck('work_orders.number');
+        $orders = $orders->concat($workOrders);
+        // a client's car of one of the make's models (AS-020): its service book would lose its model — the owner decides
+        $cars = $modelIds === [] ? collect() : DB::table('cars')->whereIn('model_id', $modelIds)->orderBy('id')->get(['id', 'plate', 'vin']);
+        if ($cars->isNotEmpty()) {
+            $refusals[] = 'Clients\' cars of its models: '.$cars->map(fn ($c) => "#{$c->id} ".($c->plate ?? $c->vin ?? ''))->implode(', ').'.';
+        }
         if ($orders->isNotEmpty() || $invoices->isNotEmpty()) {
             $refusals[] = 'Parts on orders / invoices (B-PARTS-12): '
                 .collect([$orders->implode(', '), $invoices->map(fn ($n) => "invoice {$n}")->implode(', ')])->filter()->implode('; ').'.';

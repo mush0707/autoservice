@@ -8,11 +8,13 @@ use App\Models\Part;
 use App\Models\Stock;
 use App\Models\VehicleMake;
 use App\Models\VehicleModel;
+use App\Models\WorkOrderPart;
 use App\Warehouse\Code\CodeService;
 use App\Warehouse\Price\PriceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Clients\Builds as ClientBuilds;
 use Tests\Orders\Builds as OrderBuilds;
 use Tests\TestCase;
 use Tests\Warehouse\Builds;
@@ -20,7 +22,7 @@ use Tests\Warehouse\Builds;
 /** D-AS-28, B-PARTS-13: `as:forget-make` — the dry run writes nothing, the refusals delete nothing, the apply leaves no orphan. */
 final class ForgetMakeTest extends TestCase
 {
-    use Builds, OrderBuilds, RefreshDatabase;
+    use Builds, ClientBuilds, OrderBuilds, RefreshDatabase;
 
     /** The tables a forgotten make's rows live in, with their row counts. */
     private function counts(): array
@@ -120,6 +122,26 @@ final class ForgetMakeTest extends TestCase
             ->expectsOutputToContain('Refused — nothing deleted: Parts on orders / invoices (B-PARTS-12): P-')
             ->assertFailed();
 
+        $this->assertSame($before, $this->counts());
+    }
+
+    public function test_a_clients_car_of_its_models_or_a_work_orders_request_for_its_part_refuses(): void
+    {
+        ['gone' => $gone] = $this->world();
+        $car = $this->car($this->client(), ['model_id' => VehicleModel::query()->where('name', 'Seal')->value('id'), 'plate' => '35 OS 350']);
+        $before = $this->counts();
+
+        $this->artisan('as:forget-make', ['make' => 'Gone', '--apply' => true])
+            ->expectsOutputToContain("Clients' cars of its models: #{$car->id} 35 OS 350.")
+            ->assertFailed();
+        $this->assertSame($before, $this->counts());
+
+        $car->update(['model_id' => VehicleModel::query()->where('name', 'Eado')->value('id')]);
+        $order = $this->workOrder($car);
+        WorkOrderPart::query()->create(['work_order_id' => $order->id, 'part_id' => $gone->id, 'quantity' => '1', 'price' => 1]);
+        $this->artisan('as:forget-make', ['make' => 'Gone', '--apply' => true])
+            ->expectsOutputToContain("Parts on orders / invoices (B-PARTS-12): {$order->number}")
+            ->assertFailed();
         $this->assertSame($before, $this->counts());
     }
 

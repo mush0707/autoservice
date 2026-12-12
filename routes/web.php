@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Clients;
 use App\Http\Controllers\Orders;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\Service;
 use App\Http\Controllers\Warehouse;
 use Illuminate\Support\Facades\Route;
 
@@ -18,10 +20,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/', [PageController::class, 'home'])->middleware('permission:home.view')->name('home');
-    foreach (['service', 'clients'] as $section) {
-        Route::get($section, [PageController::class, 'section'])->defaults('section', $section)
-            ->middleware("permission:{$section}.view")->name($section);
-    }
     Route::get('ui', [PageController::class, 'kit'])->middleware('permission:ui.view')->name('ui');
 
     // Պատվերներ (AS-008, program/analysis/orders/scenarios.md O1–O11 and its routes table): the list, an order, an invoice,
@@ -129,5 +127,55 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('stock', [Warehouse\StockController::class, 'store'])->middleware('permission:warehouse.stock.receive')->name('.stock.store');
         Route::put('stock/{stock}', [Warehouse\StockController::class, 'update'])->middleware('permission:warehouse.stock.adjust')->name('.stock.update');
         Route::post('stock/{stock}/move', [Warehouse\StockController::class, 'move'])->middleware('permission:warehouse.stock.move')->name('.stock.move');
+    });
+
+    // Հաճախորդներ (AS-020, program/analysis/clients-service/scenarios.md C1–C6): the list, a client, a car; actions answer back
+    // to the page with `flash`. The pages are AS-022's (interim pages until then).
+    Route::middleware('permission:clients.view')->group(function () {
+        Route::get('clients', [Clients\PageController::class, 'index'])->name('clients');
+        Route::get('clients/{client}', [Clients\PageController::class, 'show'])->whereNumber('client')->name('clients.show');
+        Route::get('cars/{car}', [Clients\PageController::class, 'car'])->whereNumber('car')->name('cars.show');
+    });
+    Route::middleware('permission:clients.manage')->group(function () {
+        Route::controller(Clients\ClientController::class)->whereNumber('client')->group(function () {
+            Route::post('clients', 'store')->name('clients.store');
+            Route::put('clients/{client}', 'update')->name('clients.update');
+            Route::put('clients/{client}/archived', 'archive')->name('clients.archive');
+        });
+        Route::controller(Clients\CarController::class)->group(function () {
+            Route::post('clients/{client}/cars', 'store')->whereNumber('client')->name('cars.store');
+            Route::put('cars/{car}', 'update')->whereNumber('car')->name('cars.update');
+            Route::put('cars/{car}/owner', 'owner')->whereNumber('car')->name('cars.owner');
+        });
+    });
+
+    // Տեխսպասարկում (AS-020, scenarios S1–S4, S7–S9): the list, a work order, the services library. «Հանձնել» and the
+    // warehouse's answer to a part request come with AS-021.
+    Route::prefix('service')->name('service')->group(function () {
+        Route::middleware('permission:service.view')->group(function () {
+            Route::get('/', [Service\PageController::class, 'index']);
+            Route::get('{workOrder}', [Service\PageController::class, 'show'])->whereNumber('workOrder')->name('.show');
+        });
+        Route::middleware('permission:service.manage')->controller(Service\WorkOrderController::class)
+            ->whereNumber(['workOrder', 'work', 'part'])->scopeBindings()->group(function () {
+                Route::post('/', 'store')->name('.store');
+                Route::put('{workOrder}/status', 'status')->name('.status');
+                Route::put('{workOrder}/cancel', 'cancel')->name('.cancel');
+                Route::post('{workOrder}/works', 'storeWork')->name('.works.store');
+                Route::put('{workOrder}/works/{work}', 'updateWork')->name('.works.update');
+                Route::delete('{workOrder}/works/{work}', 'destroyWork')->name('.works.destroy');
+                Route::post('{workOrder}/parts', 'storePart')->name('.parts.store');
+                Route::put('{workOrder}/parts/{part}', 'updatePart')->name('.parts.update');
+                Route::delete('{workOrder}/parts/{part}', 'destroyPart')->name('.parts.destroy');
+            });
+    });
+
+    // S9: the services library's window of the service's page.
+    Route::prefix('services')->name('services')->middleware('permission:services.manage')->controller(Service\LibraryController::class)->group(function () {
+        Route::post('groups', 'storeGroup')->name('.groups.store');
+        Route::put('groups/{group}', 'updateGroup')->whereNumber('group')->name('.groups.update');
+        Route::post('/', 'store')->name('.store');
+        Route::put('{service}', 'update')->whereNumber('service')->name('.update');
+        Route::put('{service}/archived', 'archive')->whereNumber('service')->name('.archive');
     });
 });

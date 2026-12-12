@@ -110,7 +110,7 @@ final class WholeUnitsTest extends TestCase
         // a fraction in an order's line keeps the unit (B-PARTFORM-8)
         $this->order(['OIL-1' => '0.5']);
         $this->put("/warehouse/parts/{$oil->id}", $form(['unit' => 'հատ', 'min_stock' => '2']))
-            ->assertSessionHasErrors(['unit' => 'Միավորը չի դառնում «հատ»․ այս պահեստամասի քանակներից մեկը կոտորակային է (պահեստում, պատվերում կամ ինվոյսում)։']);
+            ->assertSessionHasErrors(['unit' => 'Միավորը չի դառնում «հատ»․ այս պահեստամասի քանակներից մեկը կոտորակային է (պահեստում, պատվերում, տեխսպասարկումում կամ ինվոյսում)։']);
         $this->assertSame('լ', $oil->fresh()->unit);
 
         // whole quantities only: it may become pieces
@@ -248,7 +248,7 @@ final class WholeUnitsTest extends TestCase
 
         $this->get("/warehouse/parts/{$free->id}")->assertInertia(fn (Assert $page) => $page->where('deleteRefused', null));
         $this->get("/warehouse/parts/{$named->id}")->assertInertia(fn (Assert $page) => $page
-            ->where('deleteRefused', "Պահեստամասը չի ջնջվում․ այն կա պատվերում կամ ինվոյսում՝ {$order->number}։ Արխիվացրեք այն։"));
+            ->where('deleteRefused', "Պահեստամասը չի ջնջվում․ այն կա պատվերում, տեխսպասարկումում կամ ինվոյսում՝ {$order->number}։ Արխիվացրեք այն։"));
         $this->delete("/warehouse/parts/{$named->id}")->assertSessionHasErrors('part');
         $this->delete("/warehouse/parts/{$free->id}")->assertSessionHasNoErrors();
     }

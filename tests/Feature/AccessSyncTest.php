@@ -22,7 +22,7 @@ final class AccessSyncTest extends TestCase
         $this->assertSame(['admin'], Role::query()->pluck('key')->all());
         $keys = array_keys(config('permissions'));
         sort($keys);
-        $this->assertSame($keys, Permission::query()->orderBy('key')->pluck('key')->all());
+        $this->assertSame($keys, Permission::query()->pluck('key')->sort()->values()->all());
         $this->assertDatabaseHas('permissions', ['key' => 'warehouse.view', 'name_hy' => 'Պահեստի դիտում']);
         $this->assertSame(count($keys), Role::query()->where('key', 'admin')->first()->permissions()->count());
         $this->assertDatabaseCount('users', 1);

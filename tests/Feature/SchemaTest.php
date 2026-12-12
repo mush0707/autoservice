@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** The tables are db.md: § 1 without personal_access_tokens (the login is by session, D-PX-973), §§ 2–4 without the documents (D-PX-968). */
+/** The tables are db.md: § 1 without personal_access_tokens (the login is by session, D-PX-973), §§ 2–4 without the documents (D-PX-968); the orders' and the clients / service's db.md. */
 final class SchemaTest extends TestCase
 {
     use RefreshDatabase;
@@ -23,10 +23,12 @@ final class SchemaTest extends TestCase
         $tables = DB::table('information_schema.tables')->where('table_schema', 'public')->orderBy('table_name')->pluck('table_name')->all();
 
         $this->assertSame([
+            'car_owner_changes', 'cars', 'client_phones', 'clients',
             'damaged_items', 'invoice_lines', 'invoices', 'migrations', 'order_files', 'order_lines', 'order_scenarios', 'order_status_changes', 'orders',
             'part_code_changes', 'part_codes', 'part_kinds', 'part_price_changes', 'part_sections', 'part_vehicle_model', 'parts', 'permissions', 'place_descriptions',
-            'role_permission', 'roles', 'stock', 'suppliers', 'user_role', 'users', 'vehicle_makes', 'vehicle_models',
+            'role_permission', 'roles', 'service_groups', 'services', 'stock', 'suppliers', 'user_role', 'users', 'vehicle_makes', 'vehicle_models',
             'warehouse_cells', 'warehouse_racks', 'warehouse_rows', 'warehouses',
+            'work_order_parts', 'work_order_status_changes', 'work_order_works', 'work_orders',
         ], $tables);
     }
 
@@ -53,6 +55,22 @@ final class SchemaTest extends TestCase
         $this->assertSame(['id', 'invoice_id', 'row_no', 'order_id', 'order_line_id', 'part_id', 'is_ignored', 'code', 'description', 'quantity',
             'unit_price', 'amount', 'case_no', 'package_no', 'remark', ...$t], $this->columns('invoice_lines'));
         $this->assertSame(['id', 'invoice_line_id', 'part_id', 'quantity', 'user_id', 'created_at'], $this->columns('damaged_items'));
+    }
+
+    /** program/analysis/clients-service/db.md §§ 1–3 (D-AS-30, AS-020), the never-edited tables with `created_at` only. */
+    public function test_the_clients_and_service_columns(): void
+    {
+        $t = ['created_at', 'updated_at'];
+        $this->assertSame(['id', 'kind', 'name', 'tax_number', 'email', 'note', 'is_archived', ...$t], $this->columns('clients'));
+        $this->assertSame(['id', 'client_id', 'phone', 'label', 'sort', ...$t], $this->columns('client_phones'));
+        $this->assertSame(['id', 'client_id', 'vin', 'model_id', 'year', 'plate', 'mileage', 'note', ...$t], $this->columns('cars'));
+        $this->assertSame(['id', 'car_id', 'from_client_id', 'to_client_id', 'user_id', 'created_at'], $this->columns('car_owner_changes'));
+        $this->assertSame(['id', 'name_hy', 'name_en', 'sort', ...$t], $this->columns('service_groups'));
+        $this->assertSame(['id', 'group_id', 'name_hy', 'name_en', 'price', 'is_archived', ...$t], $this->columns('services'));
+        $this->assertSame(['id', 'number', 'client_id', 'car_id', 'mileage', 'complaint', 'status', 'cancel_reason', 'created_by', 'handed_over_at', ...$t], $this->columns('work_orders'));
+        $this->assertSame(['id', 'work_order_id', 'from_status', 'to_status', 'user_id', 'created_at'], $this->columns('work_order_status_changes'));
+        $this->assertSame(['id', 'work_order_id', 'service_id', 'name', 'price', 'note', ...$t], $this->columns('work_order_works'));
+        $this->assertSame(['id', 'work_order_id', 'part_id', 'quantity', 'price', 'status', 'issued_quantity', 'order_line_id', ...$t], $this->columns('work_order_parts'));
     }
 
     public function test_the_warehouse_columns(): void

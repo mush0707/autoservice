@@ -15,7 +15,7 @@ const props = withDefaults(
     /** The field's name for a screen reader when it is drawn without its label (a table cell, a search). */
     ariaLabel?: string
     /** The phone keyboard to show (`numeric`, `decimal`). */
-    inputmode?: 'text' | 'numeric' | 'decimal' | 'email' | 'search'
+    inputmode?: 'text' | 'numeric' | 'decimal' | 'email' | 'search' | 'tel'
     icon?: Component
     id?: string
     /** The field a window focuses on open (B-MODAL-6; not on touch — B-FORM-3). */

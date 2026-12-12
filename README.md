@@ -83,9 +83,12 @@ tests/Feature/Clients/, Service/  the clients' and the service's routes, props a
 tests/Feature/Exit/          «Ելք», «Հանձնել», the missing: routes, refusals; ExitRaceTest — two answers racing in two processes
 resources/views/app.blade.php  the one HTML page Inertia mounts into
 resources/js/app.ts          createInertiaApp: the pages, the default layout, Pinia, i18n
-resources/js/Pages/          the Inertia pages (Auth/Login, Home, UiKit, Warehouse/*, Orders/{Index,Form,Show,Invoice}; Clients/{Index,Show},
-                             Cars/Show, Service/{Index,Show}, Warehouse/Exit — interim, their props as they are, until AS-022 / AS-023
-                             (clients/InterimPage))
+resources/js/Pages/          the Inertia pages (Auth/Login, Home, UiKit, Warehouse/*, Orders/{Index,Form,Show,Invoice}, Clients/{Index,Show},
+                             Cars/Show, Service/{Index,New,Show} — AS-022; Warehouse/Exit interim, its props as they are, until
+                             AS-023 (clients/InterimPage))
+resources/js/clients/        the clients' and the service's pieces (AS-022): ClientPanel, CarFields, CarModal, OwnerModal,
+                             WorkOrdersTable, useClientOptions, logic.ts; resources/js/service/ — WorksCard, PartsCard,
+                             PriceInput, CancelModal, LibraryModal, StatusBadge
 resources/js/Layouts/        the shell: AppLayout (Tabler's vertical sidebar), PageHeader, AccountMenu, nav.ts
                              — on one edge line, the page gutter (program/design/behaviours.md § 18, B-LAYOUT)
 resources/js/ui/             the UI kit (thin components over Tabler's markup, listed in ui/index.ts; their logic in ui/logic/);
@@ -226,18 +229,19 @@ order from them (one supplier) fills them with `carried_to_line_id`, and a remov
 
 ## Clients and service (AS-020)
 
-The server of `program/analysis/clients-service/scenarios.md` C1–C6, S1–S4, S7–S9 on `db.md` §§ 1–3 (D-AS-30). The
-screens are AS-022's; until then each page is an interim one that shows its props. «Հանձնել» (the sale), the warehouse's
+The server of `program/analysis/clients-service/scenarios.md` C1–C6, S1–S4, S7–S9 on `db.md` §§ 1–3 (D-AS-30); the
+screens to the approved design D-AS-41 (AS-022 — S5's and S6's windows are AS-023's). «Հանձնել» (the sale), the warehouse's
 answer to a part request and the missing parts' order are AS-021's. The rules: `program/design/behaviours.md` B-CLIENT,
-B-CAR, B-SERVICE, B-WORK.
+B-CAR, B-SERVICE, B-WORK (the screens: B-CLIENT-11…13, B-CAR-9…11, B-SERVICE-5, B-WORK-17…22).
 
 | Inertia page | Route | Props |
 |---|---|---|
-| `Clients/Index` | `GET /clients?q=&kind=&car=with\|without&archived=1` | `filters`, `clients` (25 a page: main phone, plates, `last_visit`, `open_count`), `makes` → `models` |
-| `Clients/Show` | `GET /clients/{client}` | `client` (phones `phone` / `display`, `open_count`), `cars` (with `last_visit`), `workOrders` (with `total`), `makes` |
-| `Cars/Show` | `GET /cars/{car}` | `car` (with `owner`), `owners` (the history), `workOrders` (mileage, total, the client who brought it), `makes`; when asked (`?client_q=`, a partial reload): `clientOptions` |
-| `Service/Index` | `GET /service?q=&status=&parts=waiting\|missing` | `filters`, `workOrders` (25 a page, open first: client, car, `total`, `waiting`, `missing`), `statuses`, `library` (groups → services, the archived marked), `makes`; when asked (`?client_q=`): `clientOptions` |
-| `Service/Show` | `GET /service/{workOrder}` | `workOrder` (client, car, mileage, complaint, `history`, `works`, `parts` with `issued` / `missing` / `amount`, `totals`, `is_open`), `library` (the active works) |
+| `Clients/Index` | `GET /clients?q=&kind=&car=with\|without&archived=1` | `filters`, `clients` (25 a page: main phone, plates, `last_visit`, `open_count`), `makes` → `models`, `counts` (kind, car, archived — under the search and the other filters) |
+| `Clients/Show` | `GET /clients/{client}?tab=wos\|buys` | `client` (phones `phone` / `display`, `open_count`, `since`), `cars` (with `last_visit`), `workOrders` (with `total`, `works`), `purchases`, `makes`; when asked (`?client_q=`): `clientOptions` |
+| `Cars/Show` | `GET /cars/{car}` | `car` (with `owner`), `owners` (the history), `workOrders` (mileage, total, `works`, the client who brought it), `makes`; when asked (`?client_q=`, a partial reload): `clientOptions` |
+| `Service/Index` | `GET /service?q=&status=&parts=waiting\|missing` | `filters`, `workOrders` (25 a page, open first: client, car, `total`, `waiting`, `missing`), `statuses`, `library` (groups → services with `used`, the archived marked), `counts` (status, parts — under the search and the other filter) |
+| `Service/New` | `GET /service/new?client=&car=` (`service.manage`) | `client` (with its cars; never an archived one), `carId`, `makes`; when asked (`?client_q=`): `clientOptions` |
+| `Service/Show` | `GET /service/{workOrder}` | `workOrder` (client, car, mileage, complaint, `history`, `works`, `parts` with `issued` / `missing` / `amount`, `totals`, `is_open`, `sale`), `library` (every work with `used`, the archived marked — S3's picker offers the active) |
 
 The actions (`php artisan route:list --path=clients`, `--path=cars`, `--path=service`, `--path=services`) answer back with
 `flash` (`type`, `message`, `id`; a new client also `car_id`); a value another record holds (a phone, a ՀՎՀՀ, a VIN) is

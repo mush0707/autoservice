@@ -12,6 +12,7 @@
  * `serverPaged`: the server pages, searches and filters (a page's `useListQuery`); the table shows the rows it is given
  * and the page's own `footer` (AS-003). `stacked`: the rows as a list (a phone's list, B-TABLE-7, B-PARTS-6) drawn by the
  * `item` slot, with the same press, highlight and motion. `rowClass` adds a row's own class (an archived row's tone).
+ * `header`: the card's own head over the table — a title and its count (AS-022's service book).
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -155,6 +156,8 @@ defineExpose({ query, typed, values, sort, page, view, flash: flasher.flash })
 
 <template>
   <div class="card tb-table">
+    <!-- a titled table card (AS-022): its heading and count in the card's own head, never a card in a card (B-CARD-5) -->
+    <div v-if="$slots.header" class="card-header d-flex flex-wrap gap-2 align-items-center"><slot name="header" /></div>
     <div v-if="showToolbar" class="card-body border-bottom py-3">
       <div class="d-flex flex-wrap gap-2 align-items-center">
         <div v-if="searchable" class="input-icon flex-fill" style="min-width: 12rem; max-width: 22rem">

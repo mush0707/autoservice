@@ -119,11 +119,12 @@ describe('the shell (the default layout)', () => {
   })
 
   for (const locale of ['hy', 'en'] as const) {
-    it(`an interim page (AS-020) names itself, says it is not drawn yet, shows its props and leads nowhere (D-AS-2), ${locale.toUpperCase()}`, async () => {
-      signIn('/service')
-      const Page = (await import('@/Pages/Service/Index.vue')).default
-      const w = await render(Page, locale, { filters: { q: 'T-1' }, workOrders: { data: [] }, statuses: [], library: [], makes: [] })
-      const name = locale === 'hy' ? 'Տեխսպասարկում' : 'Service'
+    // the clients' and the service's pages are drawn (AS-022); «Ելք» stays interim until AS-023
+    it(`an interim page (AS-021) names itself, says it is not drawn yet, shows its props and leads nowhere (D-AS-2), ${locale.toUpperCase()}`, async () => {
+      signIn('/warehouse/exit')
+      const Page = (await import('@/Pages/Warehouse/Exit.vue')).default
+      const w = await render(Page, locale, { tab: 'T-1', counts: { q: 'T-1' }, requests: [], sales: [], returns: [], writeOffs: [], damaged: [], reasons: [] })
+      const name = locale === 'hy' ? 'Ելք' : 'Exit'
       expect(w.find('.page-title').text()).toBe(name)
       expect(w.find('.empty-title').text()).toBe(locale === 'hy' ? 'Այս բաժինը դեռ պատրաստ չէ' : 'This section is not ready yet')
       expect(w.find('.empty-subtitle').text()).toBe(

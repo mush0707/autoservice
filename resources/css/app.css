@@ -1273,3 +1273,158 @@
 .tb-field-x {
   inset-inline-end: var(--space-2);
 }
+
+/* ── Հաճախորդներ / Տեխսպասարկում (AS-022, the approved design D-AS-41) ── */
+/* TPlate: a car's number plate — its frame in the body colour, the monospace face, one line (B-NUMBER-2) */
+.tb-plate {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--tblr-font-monospace);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--tblr-body-color);
+  border-radius: var(--tblr-border-radius-sm);
+  white-space: nowrap;
+  background: var(--tblr-bg-surface);
+  color: var(--tblr-body-color);
+}
+.tb-plate-md {
+  font-size: 0.875rem;
+}
+/* the plates of a row wrap as chips, never squeezed (G-UX-30) */
+.tb-plates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+/* S2's car tiles: three across on a desktop, two on a tablet, one on a phone (the design) */
+.tb-tiles-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+@media (max-width: 1099.98px) {
+  .tb-tiles-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599.98px) {
+  .tb-tiles-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* a picker's list inside a page or a window (S2's client, C5's owner, S3's works, S4's parts): Tabler's dropdown drawn in
+   place under its field, its rows on the popover's one inset (B-LAYOUT-4) */
+.tb-inline-menu {
+  position: static;
+  display: block;
+  width: 100%;
+  margin-top: var(--space-1);
+  max-height: none;
+}
+.tb-inline-menu .dropdown-item {
+  white-space: normal;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+/* a group's heading row in a window's table (S9) */
+.tb-group-row > th,
+.tb-group-row > td {
+  background: var(--tblr-bg-surface-secondary);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+}
+/* a field that holds a code (a plate, a VIN, a ՀՎՀՀ): the monospace face (B-FIELD-5) */
+.tb-mono-field .form-control {
+  font-family: var(--tblr-font-monospace);
+}
+/* a switch's whole row is its target (B-NEVER-1, B-HTML-SWITCH-1) */
+.tb-switch-row {
+  min-height: 44px;
+}
+/* a quiet box inside a window: what the action is about (C5's car, S7's parts back to their shelves) */
+.tb-note-box {
+  padding: var(--space-3);
+  border-radius: var(--tblr-border-radius);
+  background: var(--tblr-bg-surface-secondary);
+}
+/* C3 / C6 / S8's data cards: Tabler's datagrid at the design's item width */
+.tb-datagrid {
+  --tblr-datagrid-item-width: 9rem;
+}
+@media (min-width: 1100px) {
+  .tb-datagrid-wide {
+    --tblr-datagrid-item-width: 11rem;
+  }
+}
+/* C3 «Գնումներ»: the S- / R- numbers in one column */
+.tb-buy-no {
+  min-width: 4.5rem;
+}
+/* S9's window: the search keeps its room beside the two buttons; an edited row's names and price keep a readable width
+   (B-TABLE-12 — the window grows for them, never cuts them) */
+.tb-lib-search {
+  flex-basis: 16rem;
+}
+.tb-lib-names {
+  min-width: 16rem;
+}
+.tb-price-in {
+  width: 9rem;
+}
+/* a form drawn as a page (S2, as O2's): the design's measure */
+.tb-form-page {
+  max-width: 65rem;
+}
+/* a sticky foot's hint takes the room the buttons leave */
+.tb-foot-hint {
+  flex: 1 1 14rem;
+}
+/* S4's record row: asked · issued · missing side by side */
+.tb-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+/* S4's search row: what is free and the price on the right, never squeezing the name */
+.tb-ac-side {
+  max-width: 11rem;
+}
+/* on a phone it wraps under its own width, never pushing the list past the screen (G-UX-30) */
+@media (max-width: 599.98px) {
+  .tb-ac-side {
+    max-width: 7rem;
+    flex-shrink: 1 !important;
+    min-width: 0;
+  }
+  .tb-ac-side .tb-num {
+    white-space: normal;
+  }
+}
+/* a price field at the row's start (S4's record rows) */
+.tb-price-left .tb-price-in {
+  margin-inline-start: 0 !important;
+}
+/* S8's totals: the works, the parts and the sum in two columns, the sum over its line */
+.tb-left-out {
+  flex-basis: 16rem;
+}
+.tb-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-6);
+  min-width: 16rem;
+}
+.tb-totals-sum {
+  border-top: 1px solid var(--tblr-border-color);
+  padding-top: var(--space-2);
+}
+@media (max-width: 599.98px) {
+  .tb-totals {
+    width: 100%;
+  }
+}

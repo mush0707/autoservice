@@ -23,11 +23,12 @@ export const TransitionGroupStub = defineComponent({
 /** Mounts a kit component with i18n (HY by default) and Pinia. Props are loose: generic components (DataTable)
  *  cannot be inferred from a test's object literal. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function mountKit(component: Component, options: { props?: Record<string, unknown>; locale?: 'hy' | 'en' } = {}): VueWrapper<any> {
+export function mountKit(component: Component, options: { props?: Record<string, unknown>; locale?: 'hy' | 'en'; slots?: Record<string, any> } = {}): VueWrapper<any> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return mount(component as any, {
     attachTo: document.body,
     props: options.props,
+    slots: options.slots,
     global: { plugins: [makeI18n(options.locale), createPinia()], stubs: { TransitionGroup: TransitionGroupStub, 'transition-group': TransitionGroupStub } },
   })
 }

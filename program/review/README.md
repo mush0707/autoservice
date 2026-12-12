@@ -172,6 +172,13 @@ Look for, most important first:
   a test that holds a lock on a second connection and cleans up the database before letting it go (a failure hangs the
   suite); PHPUnit metadata in doc-comments (`@requires`) — PHPUnit 12 reads attributes only; a nullable history column
   `nullOnDelete` without an index (every parent delete scans the history).
+- **Learnt in AS-022's review:** several writes from one page sent as ordinary (sync) Inertia visits — each cancels the one
+  in flight (`interruptible`), so a price on blur and a remove, or a stepper's debounced PUT and a step, lose one silently;
+  line edits go `async: true`. A picker that shows the rows of an older query while the new one is on its way (offer only
+  the answer to the text in the field). Filter counts over the whole table beside a searched list (count under the search
+  and the other filters). A button or a link to a route the person's keys do not open (a row to `/service/{id}` for a
+  `clients.view`-only person, «+ Նոր հաճախորդ» for a `service.manage`-only one). A form «dirty» on arrival because a value
+  came prefilled from the URL.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

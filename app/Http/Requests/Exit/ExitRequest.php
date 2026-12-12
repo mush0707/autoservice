@@ -33,6 +33,7 @@ abstract class ExitRequest extends FormRequest
             'required' => $v('required'), 'present' => $v('required'), 'string' => $v('string'), 'integer' => $v('integer'),
             'decimal' => $v('decimal'), 'exists' => $v('exists'), 'boolean' => $v('boolean'), 'in' => $v('in'), 'array' => $v('array'),
             'distinct' => $v('distinct'), 'required_without' => $v('required'),
+            'prohibits' => __('app.exit.one_source'),
             'max' => $size($v('max_number'), $v('max')),
             'min' => $size($v('min'), $v('min')),
             'gt' => $size($v('gt'), $v('gt')),

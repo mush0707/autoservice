@@ -272,6 +272,8 @@ return [
         'reason_unknown' => 'Choose the reason from the list.',
         'note_required' => 'Write a note for the reason «Other».',
         'above_damaged' => 'Only :left :unit of this damaged item are left to write off.',
+        'price_required' => '«:part» has no sale price: write the price.',
+        'one_source' => 'Choose either the place or the damaged item, not both.',
         'reason' => ['damaged' => 'Damaged', 'lost' => 'Lost', 'internal_use' => 'Internal use', 'other' => 'Other'],
         'fields' => [
             'picks' => 'Places', 'picks.*.stock_id' => 'Place', 'picks.*.quantity' => 'Quantity', 'client_id' => 'Client', 'lines' => 'Lines',

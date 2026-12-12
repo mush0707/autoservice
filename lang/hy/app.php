@@ -272,6 +272,8 @@ return [
         'reason_unknown' => 'Ընտրեք պատճառը ցանկից։',
         'note_required' => '«Այլ» պատճառի համար գրեք նշում։',
         'above_damaged' => 'Այս վնասվածից դուրս գրելու է մնացել միայն :left :unit։',
+        'price_required' => '«:part»-ը վաճառքի գին չունի․ գրեք գինը։',
+        'one_source' => 'Ընտրեք կամ տեղը, կամ վնասված ապրանքը, ոչ երկուսը։',
         'reason' => ['damaged' => 'Վնասված', 'lost' => 'Կորած', 'internal_use' => 'Ներքին օգտագործում', 'other' => 'Այլ'],
         'fields' => [
             'picks' => 'Տեղեր', 'picks.*.stock_id' => 'Տեղ', 'picks.*.quantity' => 'Քանակ', 'client_id' => 'Հաճախորդ', 'lines' => 'Տողեր',

@@ -6,6 +6,7 @@ use App\Models\Sale;
 use App\Models\SaleLine;
 use App\Models\SaleReturn;
 use App\Models\SaleReturnLine;
+use App\Models\Stock;
 use App\Models\User;
 use App\Models\WriteOff;
 use App\Service\WorkOrderService;
@@ -48,7 +49,7 @@ final class ReturnService
                 Quantity::refuseFraction($l['quantity'], $line->part->unit, "lines.{$i}.quantity"); // D-AS-16
                 $left = Quantity::toMilli($line->quantity) - ($back[$line->id] ?? 0);
                 if ($l['quantity'] > $left) {
-                    throw Refusal::on("lines.{$i}.quantity", 'above_returnable', ['left' => Quantity::human(max(0, $left)), 'unit' => $line->part->unit]);
+                    throw Refusal::on("lines.{$i}.quantity", 'above_returnable', ['left' => Quantity::human(max(0, $left)), 'unit' => __('app.units.'.$line->part->unit)]);
                 }
                 $back[$line->id] = ($back[$line->id] ?? 0) + $l['quantity'];
                 $checked[] = [$line, $l['quantity'], $l['broken']];
@@ -57,8 +58,16 @@ final class ReturnService
                 'number' => self::nextNumber(), 'sale_id' => $sale->id, 'client_id' => $sale->client_id,
                 'note' => $note === '' ? null : $note, 'user_id' => $by->id, 'created_at' => now(),
             ]);
+            // the parts' «no place» rows locked in the order of their ids before the puts, as every other writer does (B-RETURN-3)
+            $good = array_values(array_unique(array_map(fn ($c) => $c[0]->part_id, array_filter($checked, fn ($c) => ! $c[2]))));
+            Stock::query()->whereIn('part_id', $good)->whereNull('cell_id')->whereNull('place_description_id')->orderBy('id')->lockForUpdate()->get();
+            $given = self::returned($sold->keys()->all());
             foreach ($checked as [$line, $milli, $broken]) {
                 $quantity = Quantity::format($milli);
+                // B-RETURN-2: what came back of a line is rounded as a whole, so its refunds never exceed its amount
+                $before = $given[$line->id] ?? 0;
+                $given[$line->id] = $before + $milli;
+                $amount = WorkOrderService::partAmount(Quantity::format($before + $milli), $line->price) - WorkOrderService::partAmount(Quantity::format($before), $line->price);
                 $writeOff = null;
                 if ($broken) {
                     // B-RETURN-5: a broken part never enters the stock; its write-off names the return
@@ -71,7 +80,7 @@ final class ReturnService
                 }
                 SaleReturnLine::query()->create([
                     'sale_return_id' => $return->id, 'sale_line_id' => $line->id, 'part_id' => $line->part_id, 'quantity' => $quantity,
-                    'amount' => WorkOrderService::partAmount($quantity, $line->price), 'write_off_id' => $writeOff?->id,
+                    'amount' => $amount, 'write_off_id' => $writeOff?->id,
                 ]);
             }
 

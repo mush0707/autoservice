@@ -11,7 +11,8 @@ final class WriteOffRequest extends ExitRequest
     public function rules(): array
     {
         return [
-            'stock_id' => ['required_without:damaged_item_id', 'nullable', 'integer'],
+            // one source: a place or a damaged item, never both (B-WRITEOFF-3)
+            'stock_id' => ['required_without:damaged_item_id', 'prohibits:damaged_item_id', 'nullable', 'integer'],
             'damaged_item_id' => ['nullable', 'integer', 'exists:damaged_items,id'],
             'quantity' => self::quantity(),
             'reason' => ['required', 'string', Rule::in(WriteOff::REASONS)],

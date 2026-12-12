@@ -3,6 +3,7 @@
 namespace Tests\Feature\Exit;
 
 use App\Clients\ClientService;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Order;
 use App\Models\OrderLine;
 use App\Models\Sale;
@@ -411,6 +412,53 @@ final class ExitRoutesTest extends TestCase
         $this->post($url, ['supplier_id' => $supplier->id, 'order_id' => $target->id, 'lines' => [['line_id' => $line->id, 'quantity' => 3]]])->assertSessionHasErrors('lines.0.line_id');
     }
 
+    public function test_a_line_split_over_places_and_its_returns_are_rounded_once_as_a_whole(): void
+    {
+        // 333 ֏ a litre: 0.5 + 0.5 from two places is 333 on the order and in the sale, never 167 + 167
+        $order = $this->workOrder(null, 1000, WorkOrder::READY);
+        $oil = $this->part(['name_hy' => 'Յուղ', 'unit' => 'լ', 'sale_price' => 333]);
+        $a = $this->lay($oil, $this->aCell('A', '01', '01'), '0.5');
+        $b = $this->lay($oil, $this->aCell('A', '01', '02'), '1');
+        $this->answer($this->request($order, $oil, '1'), [$a->id => '0.5', $b->id => '0.5']);
+        $this->put("/service/{$order->id}/handover")->assertSessionHasNoErrors();
+        $sale = Sale::query()->sole();
+        $this->assertSame([333, [167, 166]], [$sale->total, SaleLine::query()->orderBy('id')->pluck('amount')->all()]);
+        $this->get("/service/{$order->id}")->assertInertia(fn (Assert $p) => $p->where('workOrder.totals.parts', 333));
+
+        // 1.5 լ sold for 500: three returns of 0.5 give back 500, never 501
+        $client = $this->client('Աննա', '093 00 00 00');
+        $this->post('/warehouse/exit/sales', ['client_id' => $client->id, 'lines' => [['stock_id' => $b->id, 'quantity' => '0.5']]])->assertSessionHasNoErrors();
+        $c = $this->lay($oil, $this->aCell('A', '01', '03'), '2');
+        $this->post('/warehouse/exit/sales', ['client_id' => $client->id, 'lines' => [['stock_id' => $c->id, 'quantity' => '1.5']]])->assertSessionHasNoErrors();
+        $direct = Sale::query()->orderByDesc('id')->first();
+        $line = $direct->lines()->sole();
+        $this->assertSame(500, $line->amount);
+        foreach ([1, 2, 3] as $_) {
+            $this->post('/warehouse/exit/returns', ['sale_id' => $direct->id, 'lines' => [['sale_line_id' => $line->id, 'quantity' => '0.5']]])->assertSessionHasNoErrors();
+        }
+        $this->assertSame(500, (int) DB::table('sale_return_lines')->where('sale_line_id', $line->id)->sum('amount'));
+    }
+
+    public function test_a_part_priced_0_needs_a_price_and_a_write_off_has_one_source(): void
+    {
+        $client = $this->client('Աննա', '093 00 00 00');
+        $bare = $this->part(['name_hy' => 'Անգին', 'sale_price' => 0]);
+        $a = $this->lay($bare, $this->aCell(), '2');
+
+        $this->post('/warehouse/exit/sales', ['client_id' => $client->id, 'lines' => [['stock_id' => $a->id, 'quantity' => 1]]])
+            ->assertSessionHasErrors(['lines.0.price' => '«Անգին»-ը վաճառքի գին չունի․ գրեք գինը։']);
+        $this->post('/warehouse/exit/sales', ['client_id' => $client->id, 'lines' => [['stock_id' => $a->id, 'quantity' => 1, 'price' => 0]]])->assertSessionHasNoErrors();
+
+        $item = $this->damaged($bare, '1');
+        $this->post('/warehouse/exit/write-offs', ['stock_id' => $a->id, 'damaged_item_id' => $item->id, 'quantity' => 1, 'reason' => 'damaged'])
+            ->assertSessionHasErrors(['stock_id' => 'Ընտրեք կամ տեղը, կամ վնասված ապրանքը, ոչ երկուսը։']);
+        $this->assertSame(0, WriteOff::query()->count());
+
+        // O10's attach to an order that does not exist: refused on its field, not a 404
+        $this->post('/orders/remaining/attach', ['supplier_id' => Supplier::query()->create(['name' => 'Այլ մատակարար', 'is_active' => true])->id, 'order_id' => 999999, 'lines' => [['line_id' => 1, 'quantity' => 1]]])
+            ->assertSessionHasErrors(['order_id' => 'Այդպիսի պատվեր չկա․ ընտրեք ցանկից։']);
+    }
+
     public function test_access_each_route_names_its_key(): void
     {
         $order = $this->workOrder(null, 1000, WorkOrder::READY);
@@ -462,6 +510,6 @@ final class ExitRoutesTest extends TestCase
     /** @return array<string, string> the headers of an Inertia partial reload of the «Ելք» page */
     private static function partial(string $prop): array
     {
-        return ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Warehouse/Exit', 'X-Inertia-Partial-Data' => $prop, 'X-Inertia-Version' => ''];
+        return ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Warehouse/Exit', 'X-Inertia-Partial-Data' => $prop, 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())];
     }
 }

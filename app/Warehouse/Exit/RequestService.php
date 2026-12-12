@@ -47,7 +47,7 @@ final class RequestService
                 $sum += $pick['quantity'];
             }
             if ($sum > $asked) {
-                throw Refusal::on('picks', 'above_asked', ['asked' => Quantity::human($asked), 'unit' => $unit]);
+                throw Refusal::on('picks', 'above_asked', ['asked' => Quantity::human($asked), 'unit' => __('app.units.'.$unit)]);
             }
 
             $rows = $this->stock->lockedFree(array_column($picks, 'stock_id'));
@@ -58,7 +58,7 @@ final class RequestService
                 }
                 if ($pick['quantity'] > $row['free']) {
                     throw Refusal::on("picks.{$i}.quantity", 'above_free', [
-                        'free' => Quantity::human(max(0, $row['free'])), 'unit' => $unit, 'place' => $row['stock']->placeLabel(),
+                        'free' => Quantity::human(max(0, $row['free'])), 'unit' => __('app.units.'.$unit), 'place' => $row['stock']->placeLabel(),
                     ]);
                 }
                 $rows[$pick['stock_id']]['free'] -= $pick['quantity'];

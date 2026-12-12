@@ -166,6 +166,12 @@ Look for, most important first:
   a 500, not a refusal; a demo seeder of many service calls outside one transaction (a refusal halfway leaves a partial
   demo its «already there» guard keeps); a uniqueness checked by `exists()` with no lock or index behind it; an order a
   test pins that the database's collation decides (it skips punctuation: sort in PHP).
+- **Learnt in AS-021's review:** money rounded per piece where the rule rounds per whole — a line split over two places, or
+  returned in parts, rounded half up each time drifts from the line's amount by a dram (round the cumulative quantity and
+  take the difference); a unit passed raw (`$part->unit`) into a message (`__('app.units.'.$unit)`, else «2 հատ» in EN);
+  a test that holds a lock on a second connection and cleans up the database before letting it go (a failure hangs the
+  suite); PHPUnit metadata in doc-comments (`@requires`) — PHPUnit 12 reads attributes only; a nullable history column
+  `nullOnDelete` without an index (every parent delete scans the history).
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

@@ -51,11 +51,16 @@ final class StockQueries
      */
     public function contents(string $column, int $id): array
     {
-        return Stock::query()->where($column, $id)->with(['part.codes:id,part_id,code', 'part:id,name_hy,name_en,unit,oem_code,brand'])->get()
-            ->sortBy(fn (Stock $s) => $s->part->name_hy)->values()
+        $rows = Stock::query()->where($column, $id)->with(['part.codes:id,part_id,code', 'part:id,name_hy,name_en,unit,oem_code,brand'])->get();
+        $held = $this->reserved($rows->pluck('id')->all());
+
+        return $rows->sortBy(fn (Stock $s) => $s->part->name_hy)->values()
             ->map(fn (Stock $s) => [
                 'id' => $s->id,
                 'quantity' => Quantity::human(Quantity::toMilli($s->quantity)),
+                // B-STOCK-27: what a work order holds here, and what may move
+                'reserved' => Quantity::human($held[$s->id] ?? 0),
+                'free' => Quantity::human(Quantity::toMilli($s->quantity) - ($held[$s->id] ?? 0)),
                 'part' => [
                     'id' => $s->part->id, 'name_hy' => $s->part->name_hy, 'name_en' => $s->part->name_en, 'unit' => $s->part->unit,
                     'brand' => $s->part->brand, 'codes' => $s->part->codes->pluck('code')->all(),
@@ -67,12 +72,18 @@ final class StockQueries
      * O12 «Չդասավորված»: each part's «no place» row — what an invoice brought in and nobody placed yet.
      *
      * @param  list<int>  $partIds
-     * @return array<int, array{stock_id: int, quantity: string}>
+     * @return array<int, array{stock_id: int, quantity: string, free: string}>
      */
     public function unplaced(array $partIds): array
     {
-        return Stock::query()->whereIn('part_id', $partIds)->whereNull('cell_id')->whereNull('place_description_id')->get(['id', 'part_id', 'quantity'])
-            ->mapWithKeys(fn (Stock $s) => [$s->part_id => ['stock_id' => $s->id, 'quantity' => Quantity::human(Quantity::toMilli($s->quantity))]])->all();
+        $rows = Stock::query()->whereIn('part_id', $partIds)->whereNull('cell_id')->whereNull('place_description_id')->get(['id', 'part_id', 'quantity']);
+        $held = $this->reserved($rows->pluck('id')->all());
+
+        // B-STOCK-27: «Տեղադրել» offers what is free of it
+        return $rows->mapWithKeys(fn (Stock $s) => [$s->part_id => [
+            'stock_id' => $s->id, 'quantity' => Quantity::human(Quantity::toMilli($s->quantity)),
+            'free' => Quantity::human(Quantity::toMilli($s->quantity) - ($held[$s->id] ?? 0)),
+        ]])->all();
     }
 
     /**

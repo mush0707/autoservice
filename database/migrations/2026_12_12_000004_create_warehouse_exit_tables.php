@@ -54,6 +54,7 @@ return new class extends Migration
             $table->unsignedBigInteger('amount');
             $table->index('sale_id');
             $table->index('part_id');
+            $table->index('stock_id'); // an emptied place sets it null (B-STOCK-10)
         });
         DB::statement('ALTER TABLE sale_lines ADD CONSTRAINT sale_lines_quantity_check CHECK (quantity > 0)');
 
@@ -69,6 +70,7 @@ return new class extends Migration
             $table->timestampTz('created_at');
             $table->index('part_id');
             $table->index('damaged_item_id');
+            $table->index('stock_id');
             $table->index(['created_at', 'id']);
         });
         DB::statement('ALTER TABLE write_offs ADD CONSTRAINT write_offs_quantity_check CHECK (quantity > 0)');

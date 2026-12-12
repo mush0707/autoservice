@@ -53,7 +53,7 @@ final class ExitController
                 ->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString()->through(fn (Sale $s) => Views::sale($s)) : null,
             'returns' => $tab === 'sales' ? SaleReturn::query()->with(['client:id,name', 'sale:id,number', 'user:id,name', 'lines'])
                 ->orderByDesc('id')->paginate(self::PER_PAGE, ['*'], 'returns_page')->withQueryString()->through(fn (SaleReturn $r) => Views::saleReturn($r)) : null,
-            'writeOffs' => $tab === 'write-offs' ? WriteOff::query()->with(['part', 'stock', 'user:id,name'])
+            'writeOffs' => $tab === 'write-offs' ? WriteOff::query()->with(['part', 'stock.cell:id,full_code', 'stock.description:id,text', 'user:id,name'])
                 ->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString()->through(fn (WriteOff $w) => Views::writeOff($w)) : null,
             'damaged' => $tab === 'write-offs' ? Views::damagedOpen() : null,
             'reasons' => WriteOff::REASONS,

@@ -55,7 +55,7 @@ final class UnplacedStockTest extends TestCase
             ->where('unplacedCount', 1)->has('parts.data', 2)
             ->where('parts.data.0.name_hy', 'Չդասավորված')
             ->where('parts.data.0.total', '4')
-            ->where('parts.data.0.unplaced', ['stock_id' => $row->id, 'quantity' => '3'])
+            ->where('parts.data.0.unplaced', ['stock_id' => $row->id, 'quantity' => '3', 'free' => '3'])
             ->where('parts.data.1.unplaced', null));
         $this->get('/warehouse?place=none')->assertInertia(fn (Assert $page) => $page
             ->where('filters.unplaced', true)->has('parts.data', 1)->where('parts.data.0.id', $received->id));

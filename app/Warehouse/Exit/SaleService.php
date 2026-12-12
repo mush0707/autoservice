@@ -42,10 +42,14 @@ final class SaleService
             'user_id' => $by->id, 'created_at' => now(),
         ]);
         $total = 0;
+        $done = []; // per work-order line: what its earlier reservations took, in thousandths
         foreach ($reservations as $r) {
             $line = $lines[$r->work_order_part_id];
             $milli = Quantity::toMilli($r->quantity);
-            $amount = WorkOrderService::partAmount($r->quantity, $line->price);
+            // B-EXIT-8: a line's amount is rounded once (B-WORK-11) and split over its places, so the sale equals the order
+            $before = $done[$line->id] ?? 0;
+            $done[$line->id] = $before + $milli;
+            $amount = WorkOrderService::partAmount(Quantity::format($before + $milli), $line->price) - WorkOrderService::partAmount(Quantity::format($before), $line->price);
             SaleLine::query()->create([
                 'sale_id' => $sale->id, 'part_id' => $line->part_id, 'stock_id' => $r->stock_id, 'quantity' => Quantity::format($milli),
                 'price' => $line->price, 'amount' => $amount,
@@ -85,6 +89,10 @@ final class SaleService
                 }
                 Quantity::refuseFraction($l['quantity'], $row['stock']->part->unit, "lines.{$i}.quantity"); // D-AS-16
                 $this->stock->refuseAboveFree($row['stock'], $row['free'], $l['quantity'], "lines.{$i}.quantity"); // B-STOCK-27
+                // a part priced 0 is never given away by an empty field (as the entry asks a price for it, B-STOCK-21)
+                if ($l['price'] === null && (int) $row['stock']->part->sale_price === 0) {
+                    throw Refusal::on("lines.{$i}.price", 'price_required', ['part' => $row['stock']->part->name_hy]); // B-SALE-2
+                }
             }
             $sale = Sale::query()->create([
                 'number' => self::nextNumber(), 'work_order_id' => null, 'client_id' => $client->id, 'total' => 0,

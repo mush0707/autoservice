@@ -78,7 +78,7 @@ final class Views
      */
     public static function saleWithLines(Sale $sale): array
     {
-        $sale->loadMissing(['client', 'workOrder', 'user', 'lines.part', 'lines.stock', 'returns.lines', 'returns.user', 'returns.client', 'returns.sale']);
+        $sale->loadMissing(['client', 'workOrder', 'user', 'lines.part', 'lines.stock.cell:id,full_code', 'lines.stock.description:id,text', 'returns.lines', 'returns.user', 'returns.client', 'returns.sale']);
         $back = ReturnService::returned($sale->lines->pluck('id')->all());
 
         return [
@@ -115,7 +115,7 @@ final class Views
             ->with(['part', 'invoiceLine.invoice:id,number'])->orderBy('id')->get();
         $left = WriteOffService::damagedLeft($items->pluck('id')->all());
 
-        return $items->filter(fn (DamagedItem $d) => ($left[$d->id] ?? 0) > 0)->values()->map(fn (DamagedItem $d) => [
+        return $items->map(fn (DamagedItem $d) => [
             'id' => $d->id, 'part' => self::part($d->part), 'invoice' => $d->invoiceLine?->invoice?->number,
             'quantity' => Quantity::human(Quantity::toMilli($d->quantity)), 'left' => Quantity::human($left[$d->id]),
         ])->all();

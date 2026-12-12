@@ -43,7 +43,7 @@ final class WriteOffService
                 Quantity::refuseFraction($milli, $item->part->unit, 'quantity'); // D-AS-16
                 $left = self::damagedLeft([$item->id])[$item->id];
                 if ($milli > $left) {
-                    throw Refusal::on('quantity', 'above_damaged', ['left' => Quantity::human($left), 'unit' => $item->part->unit]);
+                    throw Refusal::on('quantity', 'above_damaged', ['left' => Quantity::human($left), 'unit' => __('app.units.'.$item->part->unit)]);
                 }
 
                 return WriteOff::query()->create([...$row, 'part_id' => $item->part_id, 'stock_id' => null, 'damaged_item_id' => $item->id]);

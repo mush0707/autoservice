@@ -62,7 +62,7 @@ final class StockService
             // B-STOCK-27: what a work order holds here stays here — the count is never set below it
             $held = $this->queries()->reserved([$locked->id])[$locked->id] ?? 0;
             if ($milli < $held) {
-                throw Refusal::on('quantity', 'below_reserved', ['held' => Quantity::human($held), 'unit' => $locked->part->unit]);
+                throw Refusal::on('quantity', 'below_reserved', ['held' => Quantity::human($held), 'unit' => __('app.units.'.$locked->part->unit)]);
             }
             if ($milli === 0) {
                 $locked->delete();
@@ -146,8 +146,8 @@ final class StockService
         $held = $have - $free;
 
         throw $held > 0
-            ? Refusal::on($field, 'not_enough_free', ['free' => Quantity::human(max(0, $free)), 'held' => Quantity::human($held), 'unit' => $locked->part->unit])
-            : Refusal::on($field, 'not_enough', ['have' => Quantity::human($have), 'unit' => $locked->part->unit]);
+            ? Refusal::on($field, 'not_enough_free', ['free' => Quantity::human(max(0, $free)), 'held' => Quantity::human($held), 'unit' => __('app.units.'.$locked->part->unit)])
+            : Refusal::on($field, 'not_enough', ['have' => Quantity::human($have), 'unit' => __('app.units.'.$locked->part->unit)]);
     }
 
     /**

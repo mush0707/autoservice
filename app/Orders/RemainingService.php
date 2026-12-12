@@ -78,7 +78,7 @@ final class RemainingService
 
         return DB::transaction(function () use ($supplierId, $orderId, $picked) {
             // the order first, then the lines — the cancel's order (the order, then the lines it carried), so they never deadlock
-            $order = $this->orders->locked(Order::query()->findOrFail($orderId));
+            $order = $this->orders->locked(Order::query()->find($orderId) ?? throw Refusal::on('order_id', 'attach_missing'));
             if ($order->supplier_id !== $supplierId) {
                 throw Refusal::on('order_id', 'attach_other_supplier', ['number' => $order->number]);
             }

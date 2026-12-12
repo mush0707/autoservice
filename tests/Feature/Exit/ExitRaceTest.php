@@ -10,6 +10,7 @@ use App\Warehouse\Quantity;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tests\Clients\Builds;
 use Tests\TestCase;
 use Tests\Warehouse\Builds as WarehouseBuilds;
@@ -18,10 +19,9 @@ use Tests\Warehouse\Builds as WarehouseBuilds;
  * B-EXIT-4: two answers racing for one place's free quantity — two real processes, each in its own transaction, released at
  * the same moment: one reserves, the other is refused on its field; never more held than lies there. The records are
  * committed (a second process cannot see a test's open transaction), so the test empties every table after itself.
- *
- * @requires extension pcntl
- * @requires extension posix
  */
+#[RequiresPhpExtension('pcntl')]
+#[RequiresPhpExtension('posix')]
 final class ExitRaceTest extends TestCase
 {
     use Builds, ExitBuilds, WarehouseBuilds;
@@ -37,11 +37,18 @@ final class ExitRaceTest extends TestCase
 
     protected function tearDown(): void
     {
+        // the blocker let go first (a failure before its commit would leave the TRUNCATE waiting on it forever)
+        if (config('database.connections.blocker') !== null) {
+            $blocker = DB::connection('blocker');
+            if ($blocker->transactionLevel() > 0) {
+                $blocker->rollBack();
+            }
+            $blocker->disconnect();
+        }
         // back to the migrated, empty database every other test expects
         DB::reconnect();
         $tables = DB::table('information_schema.tables')->where('table_schema', 'public')->where('table_name', '<>', 'migrations')->pluck('table_name');
         DB::statement('TRUNCATE '.$tables->map(fn ($t) => '"'.$t.'"')->implode(', ').' RESTART IDENTITY CASCADE');
-        DB::connection('blocker')->disconnect();
         parent::tearDown();
     }
 
@@ -66,6 +73,9 @@ final class ExitRaceTest extends TestCase
         $pids = [];
         foreach ([$first, $second] as $line) {
             $pid = pcntl_fork();
+            if ($pid === -1) {
+                $this->fail('pcntl_fork failed');
+            }
             if ($pid === 0) {
                 $this->child($line, $stock->id, $by, "{$dir}/{$line->id}");
             }

@@ -1,9 +1,74 @@
 {
-  "id": "AS-019", "title": "A window with a table grows to show it without a scroll", "kind": "ticket", "zb": "D-AS-34", "repo": "autoservice", "type": "refactoring",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
-  "state_note": "written by the planner on D-AS-34; waits for AS-018 to land", "apps": ["app"], "screens": ["warehouse", "orders"], "complexity": 2,
-  "report": null, "source": null, "needs": ["AS-018"], "decisions": ["D-AS-34"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
-  "product": {"done": [], "planned": ["windows with a table show it whole on a wide screen"]},
-  "engineering": {"done": [], "planned": ["TModal xl size (G-UX-28)", "the tables' columns fit", "B-MODAL-2 amended"]},
-  "updated_at": "2026-12-12 04:05 +04:00"
+  "id": "AS-019",
+  "title": "A window with a table grows to show it without a scroll",
+  "kind": "ticket",
+  "zb": "D-AS-34",
+  "repo": "autoservice",
+  "type": "refactoring",
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
+  "version": "backlog",
+  "status": "done",
+  "state_note": "done on as-019 (1bbf4cf, 610a9b8); review 6/6 fixed; dry-run merge onto main 37e8437 clean; waits for the planner to land",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "warehouse",
+    "orders"
+  ],
+  "complexity": 2,
+  "report": "tasks/refactoring/AS-019/report.md",
+  "source": null,
+  "needs": [
+    "AS-018"
+  ],
+  "decisions": [
+    "D-AS-34"
+  ],
+  "backlog": {
+    "opened": [
+      "B-020",
+      "B-021",
+      "B-022",
+      "B-023"
+    ],
+    "closed": []
+  },
+  "deviations": [
+    "ran on Opus 5.5, not sonnet",
+    "no import shot at 390: the phone offers no invoice import",
+    "B-MODAL-2's sm/md/lg written as Tabler draws them (540/720); the phone's −32 vs Tabler's −16 left to B-020"
+  ],
+  "review": {
+    "at": "2026-12-12",
+    "by": "general-purpose subagent (opus)",
+    "findings": 6,
+    "fixed": 6,
+    "deferred": 0,
+    "rejected": 0,
+    "kept": 0,
+    "owner": 0
+  },
+  "product": {
+    "done": [
+      "the general «Մնացած», the invoice preview and the suppliers' list show their tables whole on a wide screen (1440 and 1000), names on two lines, the phone unchanged"
+    ],
+    "planned": []
+  },
+  "engineering": {
+    "done": [
+      "TModal size xl (modalSize.ts; tb-modal-fit, tb-cell-text in app.css; G-UX-28)",
+      "three windows xl, columns by content; five keep their size (measured)",
+      "B-MODAL-2 amended, B-TABLE-12 added, § 17; modal-size.test.ts",
+      "shots and data/widths.txt at 1440/1000/768/390"
+    ],
+    "planned": []
+  },
+  "updated_at": "2026-12-12 04:50 +04:00"
 }

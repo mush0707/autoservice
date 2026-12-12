@@ -26,6 +26,10 @@ Read, in this order and only what you need:
 
 Look for, most important first:
 
+- **Nothing broken (G-UX-30, D-AS-39):** on every screen the change touches, at 1440, 768 and 390, light and dark — a
+  word touching or overlapping another (a tab's count against the next tab), a word or number cut, a control wrapping
+  inside itself (a stepper, a button, a badge, a tab), a sideways scroll in a window while the screen has room. Measured
+  in the browser, not judged from the code.
 - **Access:** a route without `auth` + `active` + exactly one `permission:<key>`; a key not in `config/permissions.php`;
   a controller that reads or changes a record the permission does not cover; data of the signed-in person trusted from
   the request instead of `$request->user()`; a shared prop (`HandleInertiaRequests`) or a page prop that sends more than

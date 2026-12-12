@@ -1,4 +1,4 @@
-# The public site (landing) — the scenarios (phase 5) — for the owner's answers
+# The public site (landing) — the scenarios (phase 5) — answered (D-AS-50)
 
 On D-AS-44, -45, -38, -40, -46, trennity's D-PX-980…999, the design https://claude.ai/artifact/KM9GrxNszuLdTK8go5Xo96
 (TR-707, corrections 1–10) and [db.md](db.md). Two sides: **the site** (anyone, no login, HY + RU) and **the
@@ -116,3 +116,8 @@ answers put later is marked **later**.
   price).
 - **Q6. «Կբերենք X–Y օրում» for a part not in stock.** (a) One setting for all parts (e.g. 7–14 days) —
   *recommended*; (b) days per supplier.
+
+## The answers (D-AS-50, 2026-12-12)
+
+Every question (a): Russian names filled by staff, the Armenian until then; the specs as columns + a free table; day and
+morning / afternoon; the installation without a price; pick-up only; one «X–Y days» setting.

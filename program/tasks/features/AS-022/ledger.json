@@ -5,20 +5,60 @@
   "zb": "D-AS-41",
   "repo": "autoservice",
   "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "done"}],
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on branch as-022 (891de3a, 879edf1, the report's commit); the dry-run merge onto main 9f67e32 clean; one owner question before landing (AS-022-new-route: keep GET /service/new — recommended)",
-  "apps": ["app"],
-  "screens": ["clients", "service"],
+  "state_note": "landed on main b3f849f (D-AS-43: /service/new kept); built",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "clients",
+    "service"
+  ],
   "complexity": 4,
   "report": "tasks/features/AS-022/report.md",
   "source": null,
-  "needs": ["AS-021"],
-  "decisions": ["D-AS-20", "D-AS-23", "D-AS-24", "D-AS-25", "D-AS-30", "D-AS-32", "D-AS-36", "D-AS-37", "D-AS-39", "D-AS-41"],
-  "backlog": {"opened": ["B-030"], "closed": []},
-  "deviations": ["GET /service/new (service.manage) — a page route outside Pre-approved, only shaping props; asked as AS-022-new-route"],
-  "review": {"at": "2026-12-12", "by": "reviewer subagent (opus)", "findings": 17, "fixed": 14, "deferred": 1, "rejected": 0, "kept": 1, "owner": 1},
+  "needs": [
+    "AS-021"
+  ],
+  "decisions": [
+    "D-AS-20",
+    "D-AS-23",
+    "D-AS-24",
+    "D-AS-25",
+    "D-AS-30",
+    "D-AS-32",
+    "D-AS-36",
+    "D-AS-37",
+    "D-AS-39",
+    "D-AS-41"
+  ],
+  "backlog": {
+    "opened": [
+      "B-030"
+    ],
+    "closed": []
+  },
+  "deviations": [
+    "GET /service/new (service.manage) — a page route outside Pre-approved, only shaping props; asked as AS-022-new-route"
+  ],
+  "review": {
+    "at": "2026-12-12",
+    "by": "reviewer subagent (opus)",
+    "findings": 17,
+    "fixed": 14,
+    "deferred": 1,
+    "rejected": 0,
+    "kept": 1,
+    "owner": 1
+  },
   "product": {
     "done": [
       "the clients' list with search, filters and counts, active / archived",
@@ -29,7 +69,9 @@
       "a new work order as a page, the client and the car made in place",
       "the work order's page: steps, works, parts requests, totals; cancel; the services library window"
     ],
-    "planned": ["«Հանձնել», «Պատվիրել պակասը», the sale's window (AS-023)"]
+    "planned": [
+      "«Հանձնել», «Պատվիրել պակասը», the sale's window (AS-023)"
+    ]
   },
   "engineering": {
     "done": [
@@ -41,5 +83,5 @@
     ],
     "planned": []
   },
-  "updated_at": "2026-12-12 07:50 +04:00"
+  "updated_at": "2026-12-12 07:40 +04:00"
 }

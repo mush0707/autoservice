@@ -1,0 +1,9 @@
+{
+  "id": "AS-024", "title": "The public site on mocks: pages and the assistant's chat", "kind": "ticket", "zb": "D-AS-48", "repo": "autoservice", "type": "features",
+  "versions": [{"id": null, "scope": null, "status": "todo"}], "version": "backlog", "status": "todo",
+  "state_note": "written by the planner on D-AS-48; its chat started", "apps": ["app"], "screens": ["site"], "complexity": 5,
+  "report": null, "source": null, "needs": [], "decisions": ["D-AS-38", "D-AS-40", "D-AS-44", "D-AS-45", "D-AS-46", "D-AS-48"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["the public site's pages", "the entrance", "the assistant's chat"]},
+  "engineering": {"done": [], "planned": ["the axios api layer on mocks", "HY + RU", "B-SITE rules", "breakage measured"]},
+  "updated_at": "2026-12-12 10:00 +04:00"
+}

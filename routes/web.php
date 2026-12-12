@@ -6,12 +6,33 @@ use App\Http\Controllers\DemoDataController;
 use App\Http\Controllers\Orders;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\Service;
+use App\Http\Controllers\Site;
 use App\Http\Controllers\Warehouse;
 use Illuminate\Support\Facades\Route;
 
 // Every page is an Inertia page (D-PX-973): no JSON API — only the three lookups the warehouse page fetches while a person
-// types (AS-002). The login is the only route without a permission; every other one is behind the session and names exactly
-// one key of config/permissions.php.
+// types (AS-002). The login and the public site are the only routes without a permission; every other one is behind the
+// session and names exactly one key of config/permissions.php.
+
+// The public site (AS-024, D-AS-44, -48; program/analysis/landing/scenarios.md P1–P11): anyone, no login, Armenian at `/`,
+// Russian under `/ru` (B-SITE-1). Its data comes from the site's client layer (resources/js/site/api/, mocked now — B-SITE-2).
+foreach (['' => 'site.', 'ru' => 'site.ru.'] as $prefix => $name) {
+    Route::prefix($prefix)->name($name)->controller(Site\PageController::class)->group(function () {
+        Route::get('/', 'home')->name('home');
+        Route::get('cars', 'cars')->name('cars');
+        // P3 (scenarios.md: `/cars/{car}`) stands at `/car/{car}` while the management's client car page holds `/cars/{car}`
+        // (AS-022); moving that one under /admin is the owner's word (AS-024's STOP)
+        Route::get('car/{car}', 'car')->whereNumber('car')->name('car');
+        Route::get('parts', 'parts')->name('parts');
+        Route::get('parts/{part}', 'part')->whereNumber('part')->name('part');
+        Route::get('accessories', 'accessories')->name('accessories');
+        Route::get('services', 'services')->name('services');
+        Route::get('services/{service}', 'service')->whereNumber('service')->name('service');
+        Route::get('about', 'about')->name('about');
+        Route::get('contacts', 'contacts')->name('contacts');
+        Route::get('request', 'request')->name('request');
+    });
+}
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'show'])->name('login');
     Route::post('login', [LoginController::class, 'store'])->name('login.store');
@@ -20,7 +41,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'active'])->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
-    Route::get('/', [PageController::class, 'home'])->middleware('permission:home.view')->name('home');
+    // The management's home moved from `/` to `/admin` when the public site took `/` (AS-024); the login lands here.
+    Route::get('admin', [PageController::class, 'home'])->middleware('permission:home.view')->name('home');
     Route::get('ui', [PageController::class, 'kit'])->middleware('permission:ui.view')->name('ui');
     // The demo data's removal (AS-026, D-AS-53): the header's button, only to its key's holder (B-DEMO-6).
     Route::delete('demo-data', [DemoDataController::class, 'destroy'])->middleware('permission:system.demo.purge')->name('demo-data.destroy');

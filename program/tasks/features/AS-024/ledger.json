@@ -1,9 +1,14 @@
 {
   "id": "AS-024", "title": "The public site on mocks: pages and the assistant's chat", "kind": "ticket", "zb": "D-AS-48", "repo": "autoservice", "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "todo"}], "version": "backlog", "status": "todo",
-  "state_note": "written by the planner on D-AS-48; its chat started", "apps": ["app"], "screens": ["site"], "complexity": 5,
-  "report": null, "source": null, "needs": [], "decisions": ["D-AS-38", "D-AS-40", "D-AS-44", "D-AS-45", "D-AS-46", "D-AS-48"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
-  "product": {"done": [], "planned": ["the public site's pages", "the entrance", "the assistant's chat"]},
-  "engineering": {"done": [], "planned": ["the axios api layer on mocks", "HY + RU", "B-SITE rules", "breakage measured"]},
-  "updated_at": "2026-12-12 10:00 +04:00"
+  "versions": [{"id": null, "scope": null, "status": "done"}], "version": "backlog", "status": "done",
+  "state_note": "done on as-024 (a2febe8, 8e2bf1e, main merged in 67b10d5); dry-run merge onto main a402f29 clean; one owner question (AS-024-car-address); not landed",
+  "apps": ["app"], "screens": ["site", "home"], "complexity": 5,
+  "report": "tasks/features/AS-024/report.md", "source": null, "needs": [],
+  "decisions": ["D-AS-38", "D-AS-40", "D-AS-44", "D-AS-45", "D-AS-46", "D-AS-47", "D-AS-48", "D-AS-50", "D-AS-52"],
+  "backlog": {"opened": ["B-039", "B-040", "B-041"], "closed": []},
+  "deviations": ["P3 at /car/{id} — the management's client car page holds /cars/{id} (owner question AS-024-car-address)", "files outside Pre-approved for the /admin move and the second bundle (bootstrap/app.php, HandleInertiaRequests, LoginController, vite.config.ts, site.blade.php, the management's links to /, i18n index/en, tests)", "main merged into the branch with a plain merge commit (67b10d5)", "the breakage measurement ran before the review's fixes (no layout change); its scripts lost with the session's scratch folder"],
+  "review": {"at": "2026-12-12", "by": "reviewer subagent (claude-opus-5-5)", "findings": 12, "fixed": 10, "deferred": 2, "rejected": 0, "kept": 0, "owner": 0},
+  "product": {"done": ["the public site at / (HY) and /ru (RU): home with the entrance and the car search, cars, a car, parts and accessories, a part with its order, services, about, contacts, a request, 404", "the assistant's chat: the purpose question, a car, a part through the fields card to an order, bookings, WhatsApp after three misses, the cap", "a phone opens the site as the chat", "the management's home at /admin"], "planned": ["the server for the site (M1–M4, the tables, the real model) after the owner's answers"]},
+  "engineering": {"done": ["resources/js/site/ (api on axios + mock adapter, fixtures, requests' rules, chat script, components), Pages/Site/*, site.ts, site.css, site.blade.php, public/site/", "Site\\PageController, 22 public routes, the site's 404, /admin", "B-SITE-1…36 and the site's tokens, law.test.ts", "156 views measured, 0 left; 92 shots", "php 331/332 (B-033 flaky), vitest 287, build clean"], "planned": []},
+  "updated_at": "2026-12-12 11:00 +04:00"
 }

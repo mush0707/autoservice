@@ -16,7 +16,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// SetupConsole switches the console to UTF-8, so the Armenian lines print as letters.
+// SetupConsole switches the console to UTF-8, so every line prints as written (the texts are ASCII since D-AS-54).
 func SetupConsole() {
 	_ = windows.SetConsoleOutputCP(65001)
 	_ = windows.SetConsoleCP(65001)

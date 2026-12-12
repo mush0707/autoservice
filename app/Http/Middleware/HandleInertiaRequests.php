@@ -14,8 +14,19 @@ class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
 
+    /** The public site has its own page and bundle (resources/views/site.blade.php, resources/js/site.ts — B-SITE-3). */
+    public function rootView(Request $request): string
+    {
+        return self::isSite($request) ? 'site' : 'app';
+    }
+
     public function share(Request $request): array
     {
+        if (self::isSite($request)) {
+            // a visitor's page carries nothing of the management: no account, no counts (B-SITE-3)
+            return ['errors' => parent::share($request)['errors']];
+        }
+
         return [
             ...parent::share($request),
             'auth' => ['user' => fn () => $request->user() ? self::person($request->user()) : null],
@@ -28,6 +39,12 @@ class HandleInertiaRequests extends Middleware
             // remove it, and null once nothing is left (the button is then gone).
             'demoRows' => fn () => $request->user()?->hasPermission('system.demo.purge') ? (DemoDataService::counts() ?: null) : null,
         ];
+    }
+
+    /** A page of the public site (the routes named `site.…`, the 404 of any address nobody answers). */
+    public static function isSite(Request $request): bool
+    {
+        return str_starts_with((string) $request->route()?->getName(), 'site.');
     }
 
     /** @return array{id: int, name: string, email: string, roles: list<array{key: string, name_hy: string}>, permissions: list<string>} */

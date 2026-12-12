@@ -111,7 +111,7 @@ func TestUndoFailureIsSaid(t *testing.T) {
 	// the previous image fails to come back too
 	st := &upFails{fake: f}
 	res := Run(context.Background(), f, st, prev)
-	if res.UndoError == nil || !strings.Contains(res.Error(), "Վերադարձը նույնպես չհաջողվեց") {
+	if res.UndoError == nil || !strings.Contains(res.Error(), "Going back failed too") {
 		t.Fatalf("res %+v", res)
 	}
 }

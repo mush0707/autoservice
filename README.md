@@ -99,9 +99,16 @@ resources/js/ui/             the UI kit (thin components over Tabler's markup, l
                              it carries the behaviours law: v-press, the overlay stack, TFilterBar + useListQuery, the guard
 resources/js/orders/          the orders' windows and logic (AS-009): ImportModal, Activate / Cancel, Remaining(All)Modal,
                              SuppliersModal, StatusBadge, RemainingButton; logic.ts (status → actions, steps, money, sums)
-resources/js/i18n/           HY and EN
+resources/js/i18n/           HY and EN; the public site's HY (site-hy.ts, also hy.site) and RU (site-ru.ts, ru.ts)
+resources/js/site.ts         the public site's own bundle (AS-024): its Inertia app, i18n, the persistent SiteLayout
+resources/js/site/           the public site (AS-024): api/ (the axios client layer; api/mock/ — the mock server, fixtures,
+                             requests' rules, the chat's script), chat/ (the assistant's chat), components/ (SiteLayout,
+                             Emblem + MMark, SearchCard, CarCard, PartCard, RequestForm, PartOrder, SiteModal, LoadView);
+                             the pages in resources/js/Pages/Site/; its view resources/views/site.blade.php
 resources/css/app.css        our rules over Tabler (PX-20, -22, -23, -24, G-UX-01, -09, -16, -19, -26); the spacing scale
                              --space-1…8 and --page-gutter (§ 0, B-LAYOUT-9: no other padding, margin or gap)
+resources/css/site.css       the public site's look (the dealer's colours, its own tokens --site-*, B-SITE-7, -8); its
+                             pictures in public/site/
 resources/css/motion.css     the motion tokens and every transition class (program/design/behaviours.md § 0)
 program/                     the program's hub: tasks, backlog, review, versions, design/behaviours.md (program/README.md)
 ```

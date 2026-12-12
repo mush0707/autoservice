@@ -6,7 +6,7 @@ import hy from '@/i18n/hy'
 import en from '@/i18n/en'
 
 export function makeI18n(locale: 'hy' | 'en' = 'hy') {
-  return createI18n({ legacy: false, locale, fallbackLocale: 'hy', messages: { hy, en } })
+  return createI18n({ legacy: false, locale, fallbackLocale: 'hy', messages: { hy, en } as unknown as Record<string, never> })
 }
 
 /** Vue Test Utils stubs <TransitionGroup> with an element of its own; this one renders its `tag` (a tbody, a div)

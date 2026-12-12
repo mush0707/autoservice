@@ -27,7 +27,7 @@ final class LoginTest extends TestCase
 
     public function test_a_guest_is_sent_to_the_login_from_every_page(): void
     {
-        foreach (['/', '/warehouse', '/orders', '/service', '/clients', '/ui'] as $url) {
+        foreach (['/admin', '/warehouse', '/orders', '/service', '/clients', '/ui'] as $url) {
             $this->get($url)->assertRedirect('/login');
         }
     }
@@ -41,7 +41,7 @@ final class LoginTest extends TestCase
 
         $this->assertAuthenticated();
         $this->assertNotNull(User::query()->where('email', DatabaseSeeder::ADMIN_EMAIL)->value('last_login_at'));
-        $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->get('/admin')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Home')
             ->where('auth.user.email', DatabaseSeeder::ADMIN_EMAIL)
             ->where('auth.user.name', 'Սոս Հարությունյան')
@@ -53,12 +53,12 @@ final class LoginTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->login()->assertRedirect('/');
+        $this->login()->assertRedirect('/admin');
     }
 
     public function test_a_signed_in_person_opening_the_login_goes_home(): void
     {
-        $this->actingAs(User::factory()->admin()->create())->get('/login')->assertRedirect('/');
+        $this->actingAs(User::factory()->admin()->create())->get('/login')->assertRedirect('/admin');
     }
 
     public function test_a_wrong_pair_says_so_on_the_email_field(): void
@@ -95,9 +95,9 @@ final class LoginTest extends TestCase
     {
         $user = User::factory()->admin()->create(['email' => 'off@mail.am']);
 
-        $this->actingAs($user)->get('/')->assertOk();
+        $this->actingAs($user)->get('/admin')->assertOk();
         $user->update(['is_active' => false]);
-        $this->get('/')->assertRedirect('/login')->assertSessionHasErrors(['email' => 'Այս հաշիվն անջատված է։ Դիմեք ադմինիստրատորին։']);
+        $this->get('/admin')->assertRedirect('/login')->assertSessionHasErrors(['email' => 'Այս հաշիվն անջատված է։ Դիմեք ադմինիստրատորին։']);
         $this->assertGuest();
 
         $this->login('off@mail.am', 'password')->assertSessionHasErrors(['email' => 'Այս հաշիվն անջատված է։ Դիմեք ադմինիստրատորին։']);
@@ -124,7 +124,7 @@ final class LoginTest extends TestCase
         $this->assertGuest();
         // The login page shows the note once (the approved design, AS-003).
         $this->get('/login')->assertInertia(fn ($page) => $page->component('Auth/Login')->where('flash.type', 'info'));
-        $this->get('/')->assertRedirect('/login');
+        $this->get('/admin')->assertRedirect('/login');
     }
 
     public function test_logout_is_post_only_and_needs_a_session(): void

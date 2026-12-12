@@ -121,11 +121,11 @@ final class DemoDataTest extends TestCase
 
     public function test_the_header_counts_the_demo_only_for_the_one_who_may_remove_it(): void
     {
-        $this->actingAs($this->admin_())->get('/')->assertInertia(fn (Assert $p) => $p->where('demoRows', null));
+        $this->actingAs($this->admin_())->get('/admin')->assertInertia(fn (Assert $p) => $p->where('demoRows', null));
         $this->demo();
-        $this->get('/')->assertInertia(fn (Assert $p) => $p
+        $this->get('/admin')->assertInertia(fn (Assert $p) => $p
             ->where('demoRows', ['suppliers' => 3, 'orders' => 8, 'invoices' => 3, 'clients' => 4, 'cars' => 5, 'work_orders' => 4]));
-        $this->actingAs($this->personWith(['home.view']))->get('/')->assertInertia(fn (Assert $p) => $p->where('demoRows', null));
+        $this->actingAs($this->personWith(['home.view']))->get('/admin')->assertInertia(fn (Assert $p) => $p->where('demoRows', null));
     }
 
     public function test_the_purge_removes_the_demo_and_its_later_parts_and_keeps_the_rest(): void
@@ -151,7 +151,7 @@ final class DemoDataTest extends TestCase
 
         // pressed on a demo order's own page: the answer opens the home page, never the record just removed (B-DEMO-7)
         $this->actingAs($this->admin_())->from('/orders/'.Order::query()->value('id'))->delete('/demo-data')
-            ->assertRedirect('/')->assertSessionHasNoErrors()
+            ->assertRedirect('/admin')->assertSessionHasNoErrors()
             ->assertSessionHas('flash.type', 'success')
             ->assertSessionHas('flash.counts', ['suppliers' => 3, 'orders' => 8, 'invoices' => 3, 'clients' => 4, 'cars' => 5, 'work_orders' => 4])
             ->assertSessionHas('flash.message', 'Փորձնական տվյալները հեռացված են՝ 3 մատակարար, 8 պատվեր, 3 ինվոյս, 4 հաճախորդ, 5 մեքենա, 4 տեխսպասարկում։');
@@ -171,10 +171,10 @@ final class DemoDataTest extends TestCase
             Storage::disk('local')->assertMissing($path);
         }
         $this->assertSame(0, Artisan::call('as:check-whole'));
-        $this->get('/')->assertInertia(fn (Assert $p) => $p->where('demoRows', null));
+        $this->get('/admin')->assertInertia(fn (Assert $p) => $p->where('demoRows', null));
 
         // a second press: nothing left, nothing removed, said so
-        $this->from('/')->delete('/demo-data')->assertRedirect('/')->assertSessionHasNoErrors()
+        $this->from('/admin')->delete('/demo-data')->assertRedirect('/admin')->assertSessionHasNoErrors()
             ->assertSessionHas('flash', ['type' => 'info', 'message' => 'Փորձնական տվյալներ այլևս չկան։']);
     }
 
@@ -185,7 +185,7 @@ final class DemoDataTest extends TestCase
         DB::table('sales')->insert(['number' => 'S-0007', 'client_id' => $anna->id, 'total' => 1000, 'user_id' => $this->admin_()->id, 'created_at' => now()]);
         $rows = DB::table('demo_rows')->count();
 
-        $this->actingAs($this->admin_())->from('/')->delete('/demo-data')->assertRedirect('/')
+        $this->actingAs($this->admin_())->from('/admin')->delete('/demo-data')->assertRedirect('/admin')
             ->assertSessionHasErrors(['demo' => 'Իրական վաճառք S-0007-ը կապված է փորձնական հաճախորդ «Աննա Սարգսյան»-ի հետ։ Ոչինչ չի ջնջվել։ Փոխեք կամ թողեք այդ կապը և փորձեք նորից։']);
         $this->assertSame($rows, DB::table('demo_rows')->count());
         $this->assertSame(8, Order::query()->count());
@@ -248,7 +248,7 @@ final class DemoDataTest extends TestCase
         $heater = Part::query()->whereHas('codes', fn ($q) => $q->where('code', 'C673F280104-3803'))->sole();
         app(StockService::class)->set(Stock::query()->where('part_id', $heater->id)->sole(), 0);
 
-        $this->actingAs($this->admin_())->from('/')->delete('/demo-data')
+        $this->actingAs($this->admin_())->from('/admin')->delete('/demo-data')
             ->assertSessionHasErrors(['demo' => 'Փորձնական տվյալները պահեստ են դրել «Էլեկտրական տաքացուցիչ» (C673F280104-3803) 1 հատ, իսկ ազատ մնացել է 0 հատ՝ մնացածը վաճառվել, դուրս է գրվել կամ պահված է իրական տեխսպասարկման համար։ Ոչինչ չի ջնջվել։ Պահեստ վերադարձրեք պակասող քանակը (կամ ազատեք պահումը) և փորձեք նորից։']);
         $this->assertGreaterThan(0, DB::table('demo_rows')->count());
     }

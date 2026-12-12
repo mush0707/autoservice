@@ -150,7 +150,7 @@ const back = () => afterPress(() => router.visit('/orders'))
     :title="inv.number"
     mono
     :sub="t('orders.inv.sub', { supplier: inv.supplier.name, currency: inv.currency })"
-    :crumbs="[{ label: t('nav.home'), to: '/' }, { label: t('orders.title'), to: '/orders' }, { label: t('orders.inv.title', { number: inv.number }) }]"
+    :crumbs="[{ label: t('nav.home'), to: '/admin' }, { label: t('orders.title'), to: '/orders' }, { label: t('orders.inv.title', { number: inv.number }) }]"
   >
     <template #badge><StatusBadge :status="inv.status" /></template>
     <template v-if="!receiving" #actions>

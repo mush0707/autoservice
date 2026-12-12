@@ -22,7 +22,7 @@ with specs, 20 parts in and out of stock with prices, the services from the libr
 shapes follow db.md and the six (a) answers (Russian falls back to Armenian, car specs as columns + a table, day +
 morning / afternoon, the installation without a price, pick-up only, one «7–14 օր» setting).
 
-- **P1** Home with the entrance (correction 9's timeline, the navy «M» mark (D-AS-52; not «CM»), once per visit, reduced motion → the
+- **P1** Home with the entrance (correction 9's timeline, the «M» mark — its red slanted first stroke and the navy rest, no C, no other letter (D-AS-52; not «CM»), once per visit, reduced motion → the
   end state), the car search bubble (selects only), the blocks, the assistant's scroll glide and its one line per
   block; **P1m** the phone opening as a chat with «Դիտել կայքը» (D-AS-38); **P2–P11** as scenarios.md.
 - **The chat A1–A8** scripted: the purpose question, a car path, a part path (the fields card → found / pre-order →

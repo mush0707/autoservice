@@ -150,7 +150,7 @@ const title = computed(() => (!s.value ? t('ex.sale') : mode.value === 'view' ? 
             <div class="flex-fill min-w-0 tb-ex-place">
               <div class="fw-medium lh-sm">{{ name(l.part) }}</div>
               <div class="font-monospace small">{{ l.part.oem_code ?? t('ex.noCode') }}</div>
-              <div class="tb-num text-secondary small mt-1">
+              <div class="tb-num text-wrap text-secondary small mt-1">
                 {{ (toMilli(l.returned) ?? 0) > 0 ? t('ex.rt.metaBack', { q: qty(l.quantity, l.part.unit), back: qty(l.returned, l.part.unit), price: dram(l.price) }) : t('ex.rt.meta', { q: qty(l.quantity, l.part.unit), price: dram(l.price) }) }}
               </div>
             </div>

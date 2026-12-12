@@ -84,11 +84,12 @@ tests/Feature/Exit/          «Ելք», «Հանձնել», the missing: routes
 resources/views/app.blade.php  the one HTML page Inertia mounts into
 resources/js/app.ts          createInertiaApp: the pages, the default layout, Pinia, i18n
 resources/js/Pages/          the Inertia pages (Auth/Login, Home, UiKit, Warehouse/*, Orders/{Index,Form,Show,Invoice}, Clients/{Index,Show},
-                             Cars/Show, Service/{Index,New,Show} — AS-022; Warehouse/Exit interim, its props as they are, until
-                             AS-023 (clients/InterimPage))
+                             Cars/Show, Service/{Index,New,Show} — AS-022; Warehouse/Exit — «Ելք», AS-023)
 resources/js/clients/        the clients' and the service's pieces (AS-022): ClientPanel, CarFields, CarModal, OwnerModal,
                              WorkOrdersTable, useClientOptions, logic.ts; resources/js/service/ — WorksCard, PartsCard,
-                             PriceInput, CancelModal, LibraryModal, StatusBadge
+                             PriceInput, CancelModal, LibraryModal, StatusBadge, HandOverModal (S5), MissingModal (S6, AS-023)
+resources/js/exit/           «Ելք»'s windows and logic (AS-023): AnswerModal (W2), SaleModal (W3), SaleViewModal (the sale and
+                             W4), WriteOffModal (W5); logic.ts, reload.ts (an optional prop read on a partial reload), types.ts
 resources/js/Layouts/        the shell: AppLayout (Tabler's vertical sidebar), PageHeader, AccountMenu, nav.ts
                              — on one edge line, the page gutter (program/design/behaviours.md § 18, B-LAYOUT)
 resources/js/ui/             the UI kit (thin components over Tabler's markup, listed in ui/index.ts; their logic in ui/logic/);

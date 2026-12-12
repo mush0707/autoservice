@@ -212,7 +212,7 @@ onMounted(() => {
             <div class="fw-medium lh-sm mt-1">{{ name(row.part) }}</div>
             <div class="font-monospace small">{{ row.part.oem_code ?? t('ex.noCode') }}</div>
             <div class="d-flex gap-2 align-items-center mt-2">
-              <span class="tb-num small flex-fill"><span class="fw-bold">{{ t('ex.colAsked') }} {{ qty(row.quantity, row.part.unit) }}</span><span class="text-secondary"> · </span><span :class="row.freeCls">{{ t('ex.colFree') }} {{ qty(row.free, row.part.unit) }}</span></span>
+              <span class="tb-num text-wrap small flex-fill"><span class="fw-bold">{{ t('ex.colAsked') }} {{ qty(row.quantity, row.part.unit) }}</span><span class="text-secondary"> · </span><span :class="row.freeCls">{{ t('ex.colFree') }} {{ qty(row.free, row.part.unit) }}</span></span>
               <TButton @click="answer(row)">{{ t('ex.answer') }}</TButton>
             </div>
           </template>
@@ -262,7 +262,7 @@ onMounted(() => {
             <span class="ms-auto tb-num fw-medium text-nowrap" :class="{ 'text-orange': row.kind === 'return' }">{{ row.kind === 'return' ? '−' : '' }}{{ dram(row.total) }}</span>
           </div>
           <div class="small">{{ row.client.name }}</div>
-          <div class="tb-num text-secondary small">{{ row.at }} · {{ sourceOf(row) }}</div>
+          <div class="tb-num text-wrap text-secondary small">{{ row.at }} · {{ sourceOf(row) }}</div>
         </template>
         <template v-if="feed && feed.last_page > 1" #footer>
           <TPagination v-model:page="feedPage" :pages="feed.last_page" :total="feed.total" :from="feed.from ?? 0" :to="feed.to ?? 0" />

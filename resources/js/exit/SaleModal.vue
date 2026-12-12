@@ -5,7 +5,7 @@
  * opens C2 and brings it back with the client picked — B-MODAL-10); a picked client shows with «Փոխել». «Ավելացնել
  * պահեստամաս» is the warehouse's part search (a part with nothing free greyed — B-AUTO-12); each line: its place (a select of
  * the places with their free quantity, the fullest first), the stepper, the price (the sale price prefilled, digits only —
- * B-FIELD-8), the amount, a bordered remove. «Վաճառել» checks in the page (no client, a place's free quantity, no price) and
+ * B-FIELD-8), the amount, a bordered remove (a table on a desktop, record rows below). «Վաճառել» checks in the page (no client, a place's free quantity, no price) and
  * then replaces the body with the confirm (B-MODAL-11): the number comes from the server, the lines, the total, «Պահեստամասերը
  * հենց հիմա դուրս են գալիս»; «Հետ» goes back, the main «Վաճառել · 46 000 ֏» sends once (B-BASE-12). xl on a desktop (its
  * table — B-MODAL-2), record rows on a phone; a form: no outside close, the guard once something is in it.
@@ -13,7 +13,7 @@
 import { computed, ref, watch } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { IconBuilding, IconReceipt, IconTrash, IconUser } from '@tabler/icons-vue'
-import { TAutocomplete, TButton, TIconButton, TModal, TSelect, useMedia, useToasts, vDigits, PHONE, type AcItem, type AcSource } from '@/ui'
+import { TAutocomplete, TButton, TIconButton, TModal, TSelect, useMedia, useToasts, vDigits, PHONE, TABLET, type AcItem, type AcSource } from '@/ui'
 import QtyStepper from '@/warehouse/QtyStepper.vue'
 import { fmtQty, toMilli, countsWhole } from '@/warehouse/logic'
 import { useCs } from '@/clients/useCs'
@@ -29,6 +29,9 @@ const { t, name, qty, dram, can } = useCs()
 const page = usePage()
 const toasts = useToasts()
 const phone = useMedia(PHONE)
+const tablet = useMedia(TABLET)
+/* the lines' table needs a desktop's room; a tablet and a phone draw record rows (B-TABLE-7) */
+const desktop = computed(() => !phone.value && !tablet.value)
 
 interface Line { key: number; part: ExPart & { sale_price: number | null }; places: PartPlaces['places']; stock: string; quantity: string; price: string }
 type Client = Pick<ClientRef, 'id' | 'name' | 'kind' | 'phone'>
@@ -187,7 +190,7 @@ const title = computed(() => (step.value === 'form' ? t('ex.sl.title') : t('ex.s
       <div v-else class="text-secondary small">{{ t('ex.noLookup') }}</div>
 
       <template v-if="lines.length">
-        <div v-if="!phone" class="table-responsive tb-ex-box">
+        <div v-if="desktop" class="table-responsive tb-ex-box">
           <table class="table table-vcenter card-table mb-0">
             <thead>
               <tr>

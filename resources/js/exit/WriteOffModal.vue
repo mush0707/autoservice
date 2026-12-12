@@ -3,7 +3,8 @@
  * W5 — a write-off (B-EXIT-21, B-WRITEOFF-1…4, the approved design D-AS-41): the part (searched in the warehouse, or fixed when
  * the window comes from an order's damaged item — «Վնասված է հասել՝ ինվոյս …», its place fixed «Վնասված ժամանածներ»); the
  * place (its free quantity, the fullest first); the quantity (at most the place's free one, or what is left of the damaged
- * item — said under the stepper); the reason — Վնասված · Կորած · Ներքին օգտագործում · Այլ — a segmented choice; the note,
+ * item — said under the stepper); the reason — Վնասված · Կորած · Ներքին օգտագործում · Այլ — a segmented choice (a select on a
+ * phone, where the four do not fit); the note,
  * required for «Այլ» (said on it). It stands in danger (the stock goes down at once): «Դուրս գրել · 2 հատ» outlined in
  * danger (B-CONFIRM-4), the window itself the confirm. md, a form: no outside close, the guard once something is in it.
  */
@@ -138,7 +139,8 @@ function send() {
         <div v-else class="text-secondary small">{{ t('ex.wf.noPlaces') }}</div>
         <QtyStepper v-model="quantity" class="mb-0" :unit="u" :label="t('ex.wf.qty')" :error="qtyErr" />
       </div>
-      <div>
+      <TSelect v-if="phone" :model-value="reason" :options="reasonOptions" :label="t('ex.wf.reason')" required class="mb-0" @update:model-value="(v: string) => (reason = v as WriteOffReason)" />
+      <div v-else>
         <div class="form-label required">{{ t('ex.wf.reason') }}</div>
         <TSegmented :model-value="reason" :options="reasonOptions" :label="t('ex.wf.reason')" @update:model-value="(v: string) => (reason = v as WriteOffReason)" />
       </div>

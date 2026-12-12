@@ -107,7 +107,7 @@ function send() {
           <div v-for="l in lines" :key="l.id" class="list-group-item d-flex flex-wrap gap-3 align-items-center" :class="{ 'tb-ex-muted': !picks[l.id]?.on }">
             <div class="flex-fill min-w-0 tb-ex-place">
               <TCheckbox v-model="picks[l.id]!.on" :label="name(l.part)" class="mb-0" />
-              <div class="tb-num small tb-ex-under-check"><span class="text-secondary">{{ t('ex.colAsked') }} {{ qty(l.quantity, l.part.unit) }} · {{ t('ex.colGiven') }} {{ qty(l.issued, l.part.unit) }} · </span><span class="fw-bold text-orange">{{ t('ex.colMissing') }} {{ qty(l.missing, l.part.unit) }}</span></div>
+              <div class="tb-num text-wrap small tb-ex-under-check"><span class="text-secondary">{{ t('ex.colAsked') }} {{ qty(l.quantity, l.part.unit) }} · {{ t('ex.colGiven') }} {{ qty(l.issued, l.part.unit) }} · </span><span class="fw-bold text-orange">{{ t('ex.colMissing') }} {{ qty(l.missing, l.part.unit) }}</span></div>
             </div>
             <QtyStepper v-model="picks[l.id]!.quantity" class="mb-0 tb-ex-stepper" :unit="l.part.unit" hide-label :disabled="!picks[l.id]?.on" :label="`${t('ex.colToOrder')} · ${name(l.part)}`" :error="lineErr(l.id, l.part.unit)" />
           </div>
@@ -142,7 +142,7 @@ function send() {
             >
               <span class="font-monospace fw-bold">{{ o.number }}</span>
               <StatusBadge :status="o.status as OrderStatus" />
-              <span class="flex-fill min-w-0 text-start">{{ o.supplier?.name ?? t('ex.ms.noSupplier') }}</span>
+              <span class="tb-ex-grow text-start">{{ o.supplier?.name ?? t('ex.ms.noSupplier') }}</span>
               <TBadge class="tb-num">{{ t('ex.ms.linesN', { n: o.lines }) }}</TBadge>
               <IconCircleCheck v-if="chosen === o.id" :size="20" class="text-primary" aria-hidden="true" />
             </button>

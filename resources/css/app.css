@@ -1376,6 +1376,10 @@
 .tb-price-in {
   width: 9rem;
 }
+/* S8's parts table (AS-023): with a waiting stepper, a long state and an order's link it fits 1440 (D-AS-39) */
+.tb-wo-parts .tb-price-in {
+  width: 7rem;
+}
 /* a form drawn as a page (S2, as O2's): the design's measure */
 .tb-form-page {
   max-width: 65rem;
@@ -1507,11 +1511,16 @@
 .tb-ex-choice:disabled {
   color: var(--tblr-secondary);
 }
+/* a row's text that takes what is left beside its badges and keeps the end's mark on the line */
+.tb-ex-grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
 /* S5's bill */
 .tb-ex-bill {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-1) var(--space-6);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-4);
 }
 @media (max-width: 599.98px) {
   .tb-ex-two {

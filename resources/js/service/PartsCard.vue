@@ -197,7 +197,7 @@ const whCan = computed(() => can('warehouse.view'))
 
     <TEmptyState v-if="!order.parts.length" :title="t('cs.service.noParts')" :text="editable && whCan ? t('cs.service.noPartsText') : undefined" />
     <div v-else-if="desktop" class="table-responsive">
-      <table class="table table-vcenter card-table m-0">
+      <table class="table table-vcenter card-table m-0 tb-wo-parts">
         <thead>
           <tr>
             <th>{{ t('cs.service.part') }}</th>
@@ -220,9 +220,11 @@ const whCan = computed(() => can('warehouse.view'))
             <td class="text-end tb-num">{{ l.issuedText }}</td>
             <td class="text-end tb-num" :class="l.missingCls">{{ l.missingText }}</td>
             <td>
-              <TBadge :tone="LINE_TONE[l.st]">{{ l.stText }}</TBadge>
-              <Link v-if="l.order && can('orders.view')" :href="`/orders/${l.order.id}`" class="font-monospace fw-medium small ms-1">{{ l.order.number }}</Link>
-              <span v-else-if="l.order" class="font-monospace small ms-1">{{ l.order.number }}</span>
+              <div class="d-flex flex-wrap gap-1 align-items-center">
+                <TBadge :tone="LINE_TONE[l.st]">{{ l.stText }}</TBadge>
+                <Link v-if="l.order && can('orders.view')" :href="`/orders/${l.order.id}`" class="font-monospace fw-medium small">{{ l.order.number }}</Link>
+                <span v-else-if="l.order" class="font-monospace small">{{ l.order.number }}</span>
+              </div>
             </td>
             <td class="text-end">
               <PriceInput v-if="editable" :value="l.price" small :label="t('cs.service.price')" :error="lineErr[`${l.id}.price`]" @commit="send(l, { price: $event }, 'price')" />

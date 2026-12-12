@@ -11,8 +11,8 @@
  * (`v-digits`, B-FIELD-8); its refusal bubbles out as `digits-refused`. Nothing moves but the kit's border and
  * background change (`--motion-fast`, B-FIELD-7); the layout change of the move is instant (B-NEVER-11).
  */
-import { computed, nextTick, ref, useId } from 'vue'
-import { moveChoice } from './logic/segmented'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { moveChoice, placeholderFor } from './logic/segmented'
 import { vDigits } from './digits'
 import { vPress } from './press'
 import TInfo from './TInfo.vue'
@@ -39,6 +39,41 @@ const track = ref<HTMLElement | null>(null)
 
 const chosen = computed(() => props.options.find((o) => o.value === model.value) ?? null)
 const inputName = computed(() => (chosen.value ? `${props.inputLabel}, ${chosen.value.label}` : props.inputLabel))
+/** B-SEGFIELD-1, -3: the placeholder is the name with the option where it fits, else the name alone (the option stays
+ *  beside it as the suffix) — never a cut placeholder at 390 px. */
+const room = ref<number | null>(null)
+let canvas: CanvasRenderingContext2D | null | undefined
+function textWidth(text: string, el: HTMLElement): number | null {
+  if (canvas === undefined) {
+    try {
+      canvas = document.createElement('canvas').getContext('2d')
+    } catch {
+      canvas = null
+    }
+  }
+  if (!canvas) return null
+  canvas.font = getComputedStyle(el).font
+  return canvas.measureText(text).width
+}
+const fullWidth = ref<number | null>(null)
+function measure() {
+  const el = track.value?.querySelector<HTMLInputElement>('.tb-segf-input')
+  if (!el) return
+  const cs = getComputedStyle(el)
+  room.value = el.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0')
+  fullWidth.value = textWidth(inputName.value, el)
+}
+const placeholder = computed(() => placeholderFor(props.inputLabel, chosen.value?.label ?? null, fullWidth.value, room.value))
+let ro: ResizeObserver | null = null
+onMounted(() => {
+  measure()
+  if (typeof ResizeObserver !== 'undefined' && track.value) {
+    ro = new ResizeObserver(measure)
+    ro.observe(track.value)
+  }
+})
+onBeforeUnmount(() => ro?.disconnect())
+watch(inputName, () => void nextTick(measure))
 const describedBy = computed(() => (props.error ? `${uid}-err` : props.hint ? `${uid}-hint` : undefined))
 
 function focusIn(sel: string) {
@@ -62,7 +97,7 @@ function onKey(e: KeyboardEvent) {
 <template>
   <div class="tb-segf-host">
     <div ref="track" class="nav nav-segmented tb-segf" role="radiogroup" :aria-label="label" :aria-describedby="describedBy">
-      <div v-for="o in options" :key="o.value" class="tb-segf-opt" :class="{ 'is-active': o.value === model, 'is-invalid': o.value === model && !!error, 'is-off': o.disabled }">
+      <div v-for="o in options" :key="o.value" class="tb-segf-opt" :class="{ 'is-active': o.value === model, 'is-invalid': o.value === model && !!error }">
         <button
           v-press.tint
           type="button"
@@ -86,7 +121,7 @@ function onKey(e: KeyboardEvent) {
           type="text"
           class="form-control tb-segf-input"
           :inputmode="inputmode"
-          :placeholder="inputName"
+          :placeholder="placeholder"
           :aria-label="inputName"
           :aria-invalid="!!error || undefined"
           :aria-describedby="describedBy"

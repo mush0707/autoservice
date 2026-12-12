@@ -197,7 +197,7 @@
   outline: none;
 }
 .tb-segf .tb-info {
-  margin-inline-end: var(--space-1);
+  margin-inline: var(--space-2) var(--space-1); /* its touch area apart from the option's press (G-UX-08) */
 }
 
 /* ── TInfo (B-ICON-6 — AS-014): a bordered (i) and its short description under it ── */

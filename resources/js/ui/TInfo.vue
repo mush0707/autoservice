@@ -4,7 +4,8 @@
  * meaning is not obvious; a press or Enter / Space opens a short description under it (`--motion-fast`, 4 px — the
  * kit's `tb-pop`), a second press, Escape, an outside press or the focus leaving close it (`useOutside`, B-BASE-9) and
  * the focus comes back to the button. It opens under the button, moved only as far as the screen's edge less the
- * gutter asks (`infoShift`), never cut on a phone. Its name
+ * gutter of the box it scrolls in (a side panel's body, else the screen) asks (`infoShift`), never cut on a phone. A
+ * screen reader hears the description when it opens: a live region always present takes the text (the toggletip). Its name
  * (`label`) says what it explains; the text is the description, read as the button's `aria-describedby` while open.
  */
 import { nextTick, ref, useId } from 'vue'
@@ -29,7 +30,20 @@ async function toggle() {
   await nextTick()
   const b = root.value?.getBoundingClientRect()
   const w = pop.value?.offsetWidth ?? 0
-  if (b && w) shift.value = infoShift(b.left, w, document.documentElement.clientWidth, pageGutter())
+  if (!b || !w) return
+  const box = scrollBox(root.value)
+  shift.value = infoShift(b.left - box.left, w, box.width, pageGutter())
+}
+/** The nearest ancestor that scrolls (its content box), else the screen — the box the popover must stay inside. */
+function scrollBox(el: HTMLElement | null): { left: number; width: number } {
+  for (let p = el?.parentElement; p && p !== document.body; p = p.parentElement) {
+    const o = getComputedStyle(p)
+    if (/(auto|scroll)/.test(o.overflowX + o.overflowY)) {
+      const r = p.getBoundingClientRect()
+      return { left: r.left + p.clientLeft, width: p.clientWidth }
+    }
+  }
+  return { left: 0, width: document.documentElement.clientWidth }
 }
 </script>
 
@@ -43,13 +57,13 @@ async function toggle() {
       :title="label"
       :aria-expanded="open"
       :aria-controls="open ? `${uid}-info` : undefined"
-      :aria-describedby="open ? `${uid}-info` : undefined"
       @click.stop="toggle"
     >
       <IconInfoCircle :size="16" stroke-width="1.75" aria-hidden="true" />
     </button>
     <Transition name="tb-pop">
-      <span v-if="open" :id="`${uid}-info`" ref="pop" class="tb-info-pop" :style="{ insetInlineStart: `${shift}px` }" role="note">{{ text }}</span>
+      <span v-if="open" :id="`${uid}-info`" ref="pop" class="tb-info-pop" :style="{ insetInlineStart: `${shift}px` }" role="note" aria-hidden="true">{{ text }}</span>
     </Transition>
+    <span class="visually-hidden" role="status" aria-live="polite">{{ open ? text : '' }}</span>
   </span>
 </template>

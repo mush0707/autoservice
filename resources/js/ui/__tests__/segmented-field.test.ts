@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import TSegmentedField from '../TSegmentedField.vue'
 import TInfo from '../TInfo.vue'
 import { infoShift } from '../logic/info'
+import { placeholderFor } from '../logic/segmented'
 import { mountKit } from '@/test/helpers'
 
 const opts = [
@@ -94,6 +95,25 @@ describe('TSegmentedField (B-SEGFIELD-1…6)', () => {
     ok.unmount()
   })
 
+  it('B-FIELD-8: without `digits` (a unit with decimals) a comma lands; switched on with the unit, it is refused', async () => {
+    const w = mountField({ modelValue: 'լ' })
+    const ev = new InputEvent('beforeinput', { data: ',', cancelable: true, bubbles: true })
+    w.get('input').element.dispatchEvent(ev)
+    expect(ev.defaultPrevented).toBe(false)
+    await w.setProps({ modelValue: 'հատ', digits: true })
+    const ev2 = new InputEvent('beforeinput', { data: ',', cancelable: true, bubbles: true })
+    w.get('input').element.dispatchEvent(ev2)
+    expect(ev2.defaultPrevented).toBe(true)
+    w.unmount()
+  })
+
+  it('placeholderFor: the name with the option where it fits, else the name alone', () => {
+    expect(placeholderFor('Նվազագույն քանակ', 'հատ', 180, 260)).toBe('Նվազագույն քանակ, հատ')
+    expect(placeholderFor('Նվազագույն քանակ', 'հավաքածու', 265, 195)).toBe('Նվազագույն քանակ')
+    expect(placeholderFor('Նվազագույն քանակ', 'հատ', null, null)).toBe('Նվազագույն քանակ, հատ')
+    expect(placeholderFor('Նվազագույն քանակ', null, 10, 100)).toBe('Նվազագույն քանակ')
+  })
+
   it('B-FIELD-8: with `digits` the input refuses a point and says it by a bubbling event', async () => {
     const w = mountField({ digits: true })
     let refused = 0
@@ -115,20 +135,36 @@ describe('TInfo (B-ICON-6)', () => {
     expect(btn.attributes('aria-expanded')).toBe('false')
     expect(w.find('.tb-info-pop').exists()).toBe(false)
 
+    const live = w.get('[role="status"]')
+    expect(live.text()).toBe('')
     await btn.trigger('click')
     const pop = w.get('.tb-info-pop')
     expect(pop.text()).toBe('Մի քանի մասից…')
     expect(btn.attributes('aria-expanded')).toBe('true')
-    expect(btn.attributes('aria-describedby')).toBe(pop.attributes('id'))
+    expect(btn.attributes('aria-controls')).toBe(pop.attributes('id'))
+    expect(live.text()).toBe('Մի քանի մասից…') // the toggletip: said as it opens
     await btn.trigger('click')
     expect(w.find('.tb-info-pop').exists()).toBe(false)
 
+    // Escape with the focus inside it: closes, and the focus comes back to the (i)
     await btn.trigger('click')
-    btn.element.focus()
+    const inside = document.createElement('button')
+    w.get('.tb-info').element.appendChild(inside)
+    inside.focus()
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await nextTick()
     expect(w.find('.tb-info-pop').exists()).toBe(false)
     expect(document.activeElement).toBe(btn.element)
+    inside.remove()
+
+    // the focus leaving it closes it
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    await btn.trigger('click')
+    btn.element.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: outside }))
+    await nextTick()
+    expect(w.find('.tb-info-pop').exists()).toBe(false)
+    outside.remove()
 
     await btn.trigger('click')
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))

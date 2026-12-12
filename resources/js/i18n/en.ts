@@ -477,6 +477,7 @@ const en: typeof hy = {
       removeCode: 'Remove the code',
       addCode: 'Add a code',
       unit: 'Unit',
+      unitMin: 'Unit and minimum quantity',
       unitLocked: 'The unit does not change while the part lies somewhere.',
       min: 'Minimum quantity',
       kitInfoLabel: 'What is a set?',

@@ -197,7 +197,8 @@ const minErr = computed(() => (fitsUnit(String(form.min_stock).replace(',', '.')
       </div>
 
       <div>
-        <div class="form-label required">{{ t('wh.form.unit') }}</div>
+        <!-- B-SEGFIELD-1: the label names both, so a typed number is never without its name -->
+        <div class="form-label required">{{ t('wh.form.unitMin') }}</div>
         <!-- G-UX-25, B-SEGFIELD-1…6: the minimum is typed inside the chosen unit (B-PARTFORM-1, D-AS-26) -->
         <TSegmentedField
           v-model="form.unit"
@@ -207,11 +208,12 @@ const minErr = computed(() => (fitsUnit(String(form.min_stock).replace(',', '.')
           :input-label="t('wh.form.min')"
           :digits="minWhole"
           :inputmode="minWhole ? 'numeric' : 'decimal'"
-          :error="err('unit') || minErr"
-          :hint="minRefused && !minErr ? wholeErr(form.unit) : placed ? t('wh.form.unitLocked') : undefined"
+          :error="[err('unit'), minErr].filter(Boolean).join(' ') || undefined"
+          :hint="minRefused && !minErr ? wholeErr(form.unit) : undefined"
           @digits-refused="minRefused = true"
           @focusout="minRefused = false"
         />
+        <div v-if="placed" class="form-hint mt-1">{{ t('wh.form.unitLocked') }}</div>
         <div class="visually-hidden" role="status" aria-live="polite">{{ minRefused && !minErr ? wholeErr(form.unit) : '' }}</div>
       </div>
 

@@ -13,7 +13,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Link, usePage } from '@inertiajs/vue3'
 import { IconMenu2, IconX } from '@tabler/icons-vue'
-import { NAV, isActive } from './nav'
+import { NAV, isActive, navBadge } from './nav'
 import AccountMenu from './AccountMenu.vue'
 import { vPress } from '@/ui/press'
 import { pressNavigate } from '@/ui/navigate'
@@ -42,7 +42,13 @@ watch(
   { flush: 'sync' },
 )
 const can = (key: string) => page.props.auth.user?.permissions.includes(key) ?? false
-const items = computed(() => NAV.filter((n) => can(n.permission)))
+const items = computed(() =>
+  NAV.flatMap((n) => {
+    const alt = 'alt' in n ? n.alt : null
+    const to = can(n.permission) ? n.to : alt && can(alt.permission) ? alt.to : null
+    return to ? [{ ...n, to, count: navBadge(page.props, 'badge' in n ? n.badge : undefined) }] : []
+  }),
+)
 const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
 </script>
 
@@ -77,6 +83,7 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
               <a v-press.tint class="nav-link" :href="n.to" :aria-current="active(n.to, 'exact' in n && n.exact) ? 'page' : undefined" @click="pressNavigate($event, n.to)">
                 <span class="nav-link-icon"><component :is="n.icon" :size="20" stroke-width="1.75" /></span>
                 <span class="nav-link-title">{{ t(n.key) }}</span>
+                <span v-if="n.count" class="badge bg-orange text-orange-fg tb-num ms-auto tb-nav-badge" :title="t('ex.nav.badge', { n: n.count })" :aria-label="t('ex.nav.badge', { n: n.count })">{{ n.count }}</span>
               </a>
             </li>
           </ul>

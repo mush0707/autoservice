@@ -137,15 +137,16 @@ export function phoneIndexOf(f: Pick<ClientDraft, 'phones'>, sentIndex: number):
   return sentIndex
 }
 
-export interface PurchaseItem { key: string; kind: 'sale' | 'return'; number: string; at: string | null; source: string | null; sale: string | null; total: number }
+/** `saleId`: the sale whose window the row opens (a return's own sale — B-CLIENT-13, AS-023). */
+export interface PurchaseItem { key: string; kind: 'sale' | 'return'; number: string; at: string | null; source: string | null; sale: string | null; saleId: number; total: number }
 
 /** C3 «Գնումներ» (B-CLIENT-10): the sales and the returns as one list, newest first (by time, then the number). */
 export function purchaseItems(p: Purchases | null | undefined): PurchaseItem[] {
   if (!p) return []
   const key = (at: string | null) => (at ? `${at.slice(6, 10)}${at.slice(3, 5)}${at.slice(0, 2)}${at.slice(11)}` : '')
   const items: PurchaseItem[] = [
-    ...p.sales.map((s) => ({ key: `s${s.id}`, kind: 'sale' as const, number: s.number, at: s.at, source: s.work_order?.number ?? null, sale: null, total: s.total })),
-    ...p.returns.map((r) => ({ key: `r${r.id}`, kind: 'return' as const, number: r.number, at: r.at, source: null, sale: r.sale.number, total: r.total })),
+    ...p.sales.map((s) => ({ key: `s${s.id}`, kind: 'sale' as const, number: s.number, at: s.at, source: s.work_order?.number ?? null, sale: null, saleId: s.id, total: s.total })),
+    ...p.returns.map((r) => ({ key: `r${r.id}`, kind: 'return' as const, number: r.number, at: r.at, source: null, sale: r.sale.number, saleId: r.sale.id, total: r.total })),
   ]
   return items.sort((a, b) => key(b.at).localeCompare(key(a.at)) || b.number.localeCompare(a.number))
 }

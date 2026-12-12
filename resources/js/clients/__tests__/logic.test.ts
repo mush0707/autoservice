@@ -127,6 +127,8 @@ describe('the client\'s purchases and the car\'s owners (AS-022)', () => {
       ['R-0001', 'return', null, 'S-0038'],
       ['S-0038', 'sale', null, null],
     ])
+    // AS-023: a row opens its sale's window — a return its own sale's
+    expect(items.map((x) => x.saleId)).toEqual([2, 1, 1])
     expect(purchaseItems(null)).toEqual([])
   })
 

@@ -38,6 +38,7 @@ import { STATUSES, STATUS_TONE } from '@/orders/logic'
 import StatusBadge from '@/orders/StatusBadge.vue'
 import RemainingButton from '@/orders/RemainingButton.vue'
 import RemainingModal from '@/orders/RemainingModal.vue'
+import type { AttachOrder } from '@/exit/types'
 import RemainingAllModal from '@/orders/RemainingAllModal.vue'
 import ImportModal from '@/orders/ImportModal.vue'
 import SuppliersModal from '@/orders/SuppliersModal.vue'
@@ -53,7 +54,7 @@ const props = defineProps<{
   remainingCount: number
   counts: { status: Partial<Record<OrderStatus, number>>; supplier: Record<number, number>; scenario: Record<number, number> }
   /** `/orders/remaining`'s answer (O10): every line not filled, the supplier asked. */
-  remaining?: { supplier: number | null; lines: RemainingLine[] }
+  remaining?: { supplier: number | null; lines: RemainingLine[]; orders?: AttachOrder[] }
 }>()
 const { t, en, can, statusText } = useOrders()
 const phone = useMedia(PHONE)
@@ -308,6 +309,6 @@ function onMenu(key: string) {
 
   <ImportModal v-model:open="importOpen" />
   <SuppliersModal v-model:open="suppliersOpen" :suppliers="suppliers" />
-  <RemainingAllModal v-model:open="remAllOpen" :lines="remLines" :supplier="remaining?.supplier ?? null" :error="remError" @retry="loadRemaining" />
+  <RemainingAllModal v-model:open="remAllOpen" :lines="remLines" :supplier="remaining?.supplier ?? null" :orders="remaining?.orders ?? null" :error="remError" @retry="loadRemaining" />
   <RemainingModal v-model:open="remOrderOpen" :number="remOrder?.number ?? ''" :lines="remOfOrder" :error="remError" @retry="loadRemaining" />
 </template>

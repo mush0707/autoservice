@@ -2,7 +2,8 @@
 /** The toasts of `useToasts()`, mounted once by the app (B-TOAST-*): bottom right (above the bottom on a phone), one
  *  per kind, at most three; in from 16 px below, out 8 px down, the others move to their place (B-TOAST-8);
  *  a replaced toast keeps its slot and only its content fades in (B-TOAST-9); hover / focus pauses it; it never
- *  takes the focus (B-TOAST-6); its close is bordered with a 44 px target on touch (B-TOAST-5). */
+ *  takes the focus (B-TOAST-6); its close is bordered with a 44 px target on touch (B-TOAST-5); its one action, when it
+ *  has one, is a bordered button that runs it and closes the toast (B-TOAST-10). */
 import { useI18n } from 'vue-i18n'
 import { IconAlertTriangle, IconCircleCheck, IconInfoCircle, IconX } from '@tabler/icons-vue'
 import { useToasts, type ToastKind } from '@/stores/toasts'
@@ -42,7 +43,10 @@ const tone: Record<ToastKind, string> = { success: 'text-success', info: 'text-a
                 <IconX :size="14" />
               </button>
             </div>
-            <div v-if="x.text" class="toast-body">{{ x.text }}</div>
+            <div v-if="x.text || x.action" class="toast-body d-flex align-items-center gap-2 flex-wrap">
+              <span v-if="x.text" class="flex-fill">{{ x.text }}</span>
+              <button v-if="x.action" v-press type="button" class="btn btn-sm ms-auto" @click="toasts.act(x.id)">{{ x.action.label }}</button>
+            </div>
           </div>
         </Transition>
       </div>

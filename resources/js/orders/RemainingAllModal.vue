@@ -3,7 +3,8 @@
  * O10 — the general «Մնացած» (B-REMAIN-4…7): every order's lines its invoice did not fill, one supplier at a time (D-AS-13
  * Q2 (a)) — the supplier's select names each with its count; a picked line proposes its remaining quantity (the stepper,
  * B-STOCK-7), the foot says «Նշված է 2 տող · 3 միավոր», «Ստեղծել նոր պատվեր» makes a draft of that supplier and opens it
- * (B-FORM-7); the picked lines leave the list (the server marks them filled). A refusal stays on its line (G-UX-05).
+ * (B-FORM-7); the picked lines leave the list (the server marks them filled). «Կցել P-…» (bordered) puts them into a draft or
+ * waiting order of that supplier picked under the list instead (B-REMAIN-9, AS-023). A refusal stays on its line (G-UX-05).
  * A wide centred window (B-MODAL-1, -2 lg); a form, so it does not close on an outside press and asks the guard once a
  * line is picked (B-GUARD-2).
  */
@@ -18,8 +19,9 @@ import { initialPicks, pickedSummary, remainingSuppliers, type RemainPick } from
 import StatusBadge from './StatusBadge.vue'
 import { useOrders } from './useOrders'
 import type { RemainingLine } from './types'
+import type { AttachOrder } from '@/exit/types'
 
-const props = defineProps<{ lines: RemainingLine[] | null; supplier?: number | null; error?: boolean }>()
+const props = defineProps<{ lines: RemainingLine[] | null; supplier?: number | null; error?: boolean; orders?: AttachOrder[] | null }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ retry: [] }>()
 /** B-STATE-4: the loading line only after `--delay-loading`. */
@@ -60,6 +62,33 @@ const lineErr = (l: RemainingLine) => {
   return e[`lines.${i}.quantity`] ?? e[`lines.${i}.line_id`]
 }
 const topErr = computed(() => (form.errors as Record<string, string>).lines ?? (form.errors as Record<string, string>).supplier_id)
+/* B-REMAIN-9 (AS-023): «Կցել պատվերին» — the picked lines into a draft or waiting order of the chosen supplier; its page next */
+const attachable = computed(() => (props.orders ?? []).filter((o) => String(o.supplier?.id ?? '') === chosen.value))
+const attachTo = ref('')
+watch(attachable, (list) => {
+  if (!list.some((o) => String(o.id) === attachTo.value)) attachTo.value = list[0] ? String(list[0].id) : ''
+}, { immediate: true })
+const attachOptions = computed(() => attachable.value.map((o) => ({ value: String(o.id), label: `${o.number} · ${t(`orders.status.${o.status}`)} · ${t('ex.ms.linesN', { n: o.lines })}` })))
+const attachNo = computed(() => attachable.value.find((o) => String(o.id) === attachTo.value)?.number ?? '')
+const attach = useForm<{ supplier_id: number | null; order_id: number | null; lines: { line_id: number; quantity: string }[] }>({ supplier_id: null, order_id: null, lines: [] })
+const busy = computed(() => form.processing || attach.processing)
+function attachLines() {
+  if (!sum.value.payload.length || sum.value.invalid || !attachTo.value) return
+  attach.supplier_id = Number(chosen.value)
+  attach.order_id = Number(attachTo.value)
+  attach.lines = sum.value.payload
+  const number = attachNo.value
+  attach.post('/orders/remaining/attach', {
+    onSuccess: () => {
+      toasts.show('success', t('ex.rem.done', { number }))
+      open.value = false
+    },
+  })
+}
+const attachErr = computed(() => {
+  const e = attach.errors as Record<string, string>
+  return e.order_id ?? e.supplier_id ?? e.lines ?? Object.values(e)[0]
+})
 function create() {
   if (!sum.value.payload.length || sum.value.invalid) return
   form.supplier_id = Number(chosen.value)
@@ -135,12 +164,17 @@ function create() {
           </div>
         </div>
         <div v-if="topErr" class="text-danger small" role="alert">{{ topErr }}</div>
+        <div v-if="list.length && picking" class="d-flex flex-wrap gap-3 align-items-end">
+          <TSelect v-if="attachable.length" v-model="attachTo" :options="attachOptions" :label="t('ex.rem.pickOrder')" :error="attachErr" class="mb-0 tb-ex-place" />
+          <div v-else class="text-secondary small">{{ t('ex.rem.none') }}</div>
+        </div>
       </template>
     </div>
     <template #footer="{ close }">
       <div v-if="list.length && picking" class="text-secondary tb-num me-auto">{{ t('orders.rem.foot', { n: sum.lines, u: fmtQty(fromMilli(sum.units)) }) }}</div>
-      <TButton :disabled="form.processing" @click="close">{{ t('orders.close') }}</TButton>
-      <TButton v-if="list.length && can('orders.manage')" variant="main" :loading="form.processing" :disabled="!sum.payload.length || sum.invalid > 0" @click="create">{{ t('orders.rem.create') }}</TButton>
+      <TButton :disabled="busy" @click="close">{{ t('orders.close') }}</TButton>
+      <TButton v-if="list.length && can('orders.manage') && attachable.length" :loading="attach.processing" :disabled="busy || !sum.payload.length || sum.invalid > 0 || !attachTo" @click="attachLines">{{ t('ex.rem.attachTo', { number: attachNo }) }}</TButton>
+      <TButton v-if="list.length && can('orders.manage')" variant="main" :loading="form.processing" :disabled="busy || !sum.payload.length || sum.invalid > 0" @click="create">{{ t('orders.rem.create') }}</TButton>
     </template>
   </TModal>
 </template>

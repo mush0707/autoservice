@@ -14,7 +14,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { IconArchive, IconArchiveOff, IconArrowLeft, IconBox, IconMapPin, IconMapPinOff, IconPackageImport, IconPencil, IconTrash } from '@tabler/icons-vue'
-import { TBadge, TButton, TConfirmDialog, TEmptyState, TIconButton, TMenu, TModal, useFlash, useMedia, useToasts, PHONE, TABLET, type MenuAction } from '@/ui'
+import { TBadge, TButton, TConfirmDialog, TDataTable, TEmptyState, TIconButton, TMenu, TModal, useFlash, useMedia, useToasts, PHONE, TABLET, type Column, type MenuAction } from '@/ui'
 import PartForm from '@/warehouse/PartForm.vue'
 import EntryModal, { type EntryPart } from '@/warehouse/EntryModal.vue'
 import PriceModal from '@/warehouse/PriceModal.vue'
@@ -27,6 +27,8 @@ import { useWh } from '@/warehouse/useWh'
 import { LIST_KEY } from '@/warehouse/useVisitState'
 import { pressNavigate } from '@/ui/navigate'
 import type { CodeHistory, Make, PartFull, PriceHistory, Section, StockPlace, TreeRow } from '@/warehouse/types'
+import type { PartMovement } from '@/exit/types'
+import { saleHref, writeOffNo } from '@/exit/logic'
 
 const props = defineProps<{
   part: PartFull
@@ -40,6 +42,8 @@ const props = defineProps<{
   tree?: TreeRow[]
   priceHistory?: PriceHistory | null
   codeHistory?: CodeHistory | null
+  /** W6 / B-028 (AS-023): its sales, returns and write-offs, newest first. */
+  movements?: PartMovement[]
 }>()
 const { t, en, name, unit, qty, money, can } = useWh()
 const toasts = useToasts()
@@ -73,6 +77,27 @@ const models = computed(() => {
 // O12 (B-STOCK-24): a row with neither a cell nor a description is what an invoice brought, not placed yet
 const placeName = (p: StockPlace) => p.cell?.full_code ?? p.description?.text ?? t('wh.move.noPlace')
 const rackOf = (code: string) => code.split('-').slice(0, 2).join('-')
+
+/* ── W6 / B-028: the movements — a sale or a return opens its sale's window on «Ելք», a write-off the «Դուրսգրում» tab ── */
+const MV_TONE = { sale: 'green', return: 'orange', write_off: 'red' } as const
+const mvRows = computed(() =>
+  (props.movements ?? []).map((m) => ({
+    ...m,
+    label: m.kind === 'return' && m.broken ? t('ex.mv.returnBroken') : t(`ex.mv.${m.kind}`),
+    no: m.number ?? (m.id ? writeOffNo(m.id) : '—'),
+    href: !can('warehouse.exit') ? null : m.sale_id ? saleHref(m.sale_id) : m.kind === 'write_off' ? '/warehouse/exit?tab=write-offs' : null,
+    sign: m.kind === 'return' && !m.broken ? '+' : '−',
+    what: m.kind === 'write_off' && m.reason ? t(`ex.reasons.${m.reason}`) : (m.client ?? ''),
+  })),
+)
+type MvRow = (typeof mvRows.value)[number]
+const mvCols = computed<Column<MvRow>[]>(() => [
+  { key: 'kind', label: t('ex.colState'), width: '20%' },
+  { key: 'no', label: t('ex.colNo'), width: '16%' },
+  { key: 'what', label: `${t('ex.colClient')} · ${t('ex.colReason')}`, width: '26%' },
+  { key: 'qty', label: t('ex.colQty'), align: 'end', numeric: true, width: '12%' },
+  { key: 'when', label: `${t('ex.colWho')} · ${t('ex.colWhen')}`, width: '26%' },
+])
 
 /* ── the stock windows ── */
 const putOpen = ref(false)
@@ -332,6 +357,32 @@ const placesList = computed(() => props.places.map(placeName).join(', '))
             </div>
           </div>
         </div>
+      </div>
+      <div v-if="!mvRows.length" class="card mt-3">
+        <div class="card-header"><h3 class="card-title">{{ t('ex.mv.title') }}</h3></div>
+        <div class="card-body text-secondary">{{ t('ex.mv.empty') }}</div>
+      </div>
+      <div v-else class="mt-3">
+        <TDataTable :columns="mvCols" :rows="mvRows" row-key="key" :label="t('ex.mv.title')" :searchable="false" server-paged :stacked="phone">
+          <template #header>
+            <h3 class="card-title">{{ t('ex.mv.title') }}</h3>
+            <span v-if="mvRows.length >= 30" class="ms-auto text-secondary small">{{ t('ex.mv.last', { n: mvRows.length }) }}</span>
+          </template>
+          <template #cell-kind="{ row }"><TBadge :tone="MV_TONE[row.kind]">{{ row.label }}</TBadge></template>
+          <template #cell-no="{ row }"><Link v-if="row.href" :href="row.href" class="font-monospace fw-bold">{{ row.no }}</Link><span v-else class="font-monospace fw-bold">{{ row.no }}</span></template>
+          <template #cell-what="{ row }"><span class="text-break">{{ row.what || '—' }}</span></template>
+          <template #cell-qty="{ row }"><span class="fw-bold text-nowrap">{{ row.sign }}{{ qty(row.quantity, part.unit) }}</span></template>
+          <template #cell-when="{ row }"><div>{{ row.who || '—' }}</div><div class="tb-num text-secondary small">{{ row.at }}</div></template>
+          <template #item="{ row }">
+            <div class="d-flex gap-2 align-items-center">
+              <TBadge :tone="MV_TONE[row.kind]">{{ row.label }}</TBadge>
+              <Link v-if="row.href" :href="row.href" class="font-monospace fw-bold">{{ row.no }}</Link><span v-else class="font-monospace fw-bold">{{ row.no }}</span>
+              <span class="ms-auto tb-num fw-bold text-nowrap">{{ row.sign }}{{ qty(row.quantity, part.unit) }}</span>
+            </div>
+            <div class="small">{{ row.what || '—' }}</div>
+            <div class="tb-num text-secondary small">{{ row.who }} · {{ row.at }}</div>
+          </template>
+        </TDataTable>
       </div>
     </div>
   </div>

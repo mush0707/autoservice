@@ -48,7 +48,8 @@ final class PageController
 
         return Inertia::render('Orders/Index', [
             ...$this->listProps($request),
-            'remaining' => ['supplier' => $supplier, 'lines' => $this->remaining->list(null, $supplier)],
+            // O10's «Կցել պատվերին» (AS-023, B-REMAIN-9): the drafts and waiting orders the picked lines may join
+            'remaining' => ['supplier' => $supplier, 'lines' => $this->remaining->list(null, $supplier), 'orders' => \App\Orders\Views::attachable()],
         ]);
     }
 

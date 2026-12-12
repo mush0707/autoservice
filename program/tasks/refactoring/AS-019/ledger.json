@@ -1,0 +1,9 @@
+{
+  "id": "AS-019", "title": "A window with a table grows to show it without a scroll", "kind": "ticket", "zb": "D-AS-34", "repo": "autoservice", "type": "refactoring",
+  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
+  "state_note": "written by the planner on D-AS-34; waits for AS-018 to land", "apps": ["app"], "screens": ["warehouse", "orders"], "complexity": 2,
+  "report": null, "source": null, "needs": ["AS-018"], "decisions": ["D-AS-34"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["windows with a table show it whole on a wide screen"]},
+  "engineering": {"done": [], "planned": ["TModal xl size (G-UX-28)", "the tables' columns fit", "B-MODAL-2 amended"]},
+  "updated_at": "2026-12-12 04:05 +04:00"
+}

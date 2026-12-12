@@ -5,25 +5,54 @@
   "zb": "D-AS-31",
   "repo": "autoservice",
   "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "done"}],
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-017 (23edb16 + report); the dry-run merge onto main cbbad74 clean; waits for the planner to land",
-  "apps": ["app"],
-  "screens": ["warehouse"],
+  "state_note": "landed on main 7a99573; built",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "warehouse"
+  ],
   "complexity": 2,
   "report": "tasks/features/AS-017/report.md",
   "source": null,
-  "needs": ["AS-016"],
-  "decisions": ["D-AS-31"],
-  "backlog": {"opened": ["B-024", "B-025"], "closed": []},
+  "needs": [
+    "AS-016"
+  ],
+  "decisions": [
+    "D-AS-31"
+  ],
+  "backlog": {
+    "opened": [
+      "B-024",
+      "B-025"
+    ],
+    "closed": []
+  },
   "deviations": [
     "ran on Opus 5.5, not sonnet",
     "TFileDrop got a name prop (B-FILE-7), allowed by the ticket",
     "PartsImporter's entry: a file list, the BOM, the «;» separator; its row rules unchanged",
     "the window uses the kit's TSteps"
   ],
-  "review": {"at": "2026-12-12", "by": "general-purpose subagent (opus)", "findings": 11, "fixed": 9, "deferred": 2, "rejected": 0, "kept": 1, "owner": 0},
+  "review": {
+    "at": "2026-12-12",
+    "by": "general-purpose subagent (opus)",
+    "findings": 11,
+    "fixed": 9,
+    "deferred": 2,
+    "rejected": 0,
+    "kept": 1,
+    "owner": 0
+  },
   "product": {
     "done": [
       "the import window takes your own .csv per kind (parts, materials, accessories), at least one",
@@ -44,5 +73,5 @@
     ],
     "planned": []
   },
-  "updated_at": "2026-12-12 05:15 +04:00"
+  "updated_at": "2026-12-12 05:14 +04:00"
 }

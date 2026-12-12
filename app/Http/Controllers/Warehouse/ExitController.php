@@ -52,15 +52,16 @@ final class ExitController
         return Inertia::render('Warehouse/Exit', [
             'tab' => $tab,
             'counts' => ['requests' => RequestService::openCount()],
-            'requests' => $tab === 'requests' ? $this->requests() : null,
+            // closures: a partial reload (the client picker, a part's places, a sale) computes only what it asks for
+            'requests' => fn () => $tab === 'requests' ? $this->requests() : null,
             // W1 «Վաճառք» (AS-023, the design): the sales and the returns in one list, newest first (B-EXIT-1)
-            'feed' => $tab === 'sales' ? $this->feed() : null,
-            'writeOffs' => $tab === 'write-offs' ? WriteOff::query()->with(['part', 'stock.cell:id,full_code', 'stock.description:id,text', 'user:id,name'])
+            'feed' => fn () => $tab === 'sales' ? $this->feed() : null,
+            'writeOffs' => fn () => $tab === 'write-offs' ? WriteOff::query()->with(['part', 'stock.cell:id,full_code', 'stock.description:id,text', 'user:id,name'])
                 ->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString()->through(fn (WriteOff $w) => Views::writeOff($w)) : null,
-            'damaged' => $tab === 'write-offs' ? Views::damagedOpen(self::DAMAGED_SHOWN) : null,
-            'damagedCount' => $tab === 'write-offs' ? Views::damagedOpenCount() : null,
+            'damaged' => fn () => $tab === 'write-offs' ? Views::damagedOpen(self::DAMAGED_SHOWN) : null,
+            'damagedCount' => fn () => $tab === 'write-offs' ? Views::damagedOpenCount() : null,
             // the warehouse frame's «Քիչ մնացորդ» count — only to one who sees that tab (B-EXIT-15)
-            'lowStockCount' => $request->user()?->hasPermission('warehouse.view') ? $stock->lowStockCount() : null,
+            'lowStockCount' => fn () => $request->user()?->hasPermission('warehouse.view') ? $stock->lowStockCount() : null,
             'reasons' => WriteOff::REASONS,
             // W4 / the sale's window: on a partial reload, and on arrival when a link names it (`?sale=` — S8, C3, the part's page, B-EXIT-16)
             'sale' => $request->has('sale')

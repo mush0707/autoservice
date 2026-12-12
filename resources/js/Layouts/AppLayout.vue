@@ -83,7 +83,10 @@ const active = (to: string, exact?: boolean) => isActive(page.url, to, exact)
               <a v-press.tint class="nav-link" :href="n.to" :aria-current="active(n.to, 'exact' in n && n.exact) ? 'page' : undefined" @click="pressNavigate($event, n.to)">
                 <span class="nav-link-icon"><component :is="n.icon" :size="20" stroke-width="1.75" /></span>
                 <span class="nav-link-title">{{ t(n.key) }}</span>
-                <span v-if="n.count" class="badge bg-orange text-orange-fg tb-num ms-auto tb-nav-badge" :title="t('ex.nav.badge', { n: n.count })" :aria-label="t('ex.nav.badge', { n: n.count })">{{ n.count }}</span>
+                <template v-if="n.count">
+                  <span class="badge bg-orange text-orange-fg tb-num ms-auto tb-nav-badge" :title="t('ex.nav.badge', { n: n.count })" aria-hidden="true">{{ n.count }}</span>
+                  <span class="visually-hidden">{{ t('ex.nav.badge', { n: n.count }) }}</span>
+                </template>
               </a>
             </li>
           </ul>

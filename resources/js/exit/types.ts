@@ -82,6 +82,8 @@ export interface AttachOrder { id: number; number: string; status: string; suppl
 /** B-028: a part's sale, return or write-off on its page. */
 export interface PartMovement {
   kind: 'sale' | 'return' | 'write_off'
+  /** whether the stock moved: a broken return came back and went out at once; an order's damaged item never lay in stock */
+  from_stock: boolean
   key: string
   number: string | null
   id?: number

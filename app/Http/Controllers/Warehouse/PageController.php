@@ -140,7 +140,8 @@ final class PageController
             'priceHistory' => $this->priceHistory($request, $part),
             'codeHistory' => $this->codeHistory($request, $part),
             // W6 / B-028 (AS-023): its sales, returns and write-offs in its movements
-            'movements' => fn () => \App\Warehouse\Exit\Views::partMovements($part->id),
+            'movements' => fn () => \App\Warehouse\Exit\Views::partMovements($part->id,
+                withClient: (bool) ($request->user()?->hasPermission('clients.view') || $request->user()?->hasPermission('warehouse.exit'))),
         ]);
     }
 

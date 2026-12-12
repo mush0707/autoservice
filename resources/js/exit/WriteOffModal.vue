@@ -21,7 +21,7 @@ import type { DamagedRow, ExPart, PartPlaces, WriteOffReason } from './types'
 const props = defineProps<{ damaged: DamagedRow | null; reasons: WriteOffReason[] }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ done: [id: number] }>()
-const { t, name, qty, can } = useCs()
+const { t, name, qty, can, unit } = useCs()
 const toasts = useToasts()
 const phone = useMedia(PHONE)
 
@@ -80,7 +80,7 @@ const qtyErr = computed(() => {
   const m = toMilli(quantity.value) ?? 0
   if (props.damaged && m > (toMilli(props.damaged.left) ?? 0)) return t('ex.wf.overDamaged', { left: qty(props.damaged.left, u.value) })
   if (!props.damaged && place.value && m > (toMilli(place.value.free) ?? 0)) return t('ex.wf.over', { place: placeName(place.value), free: qty(place.value.free, u.value), max: fmtQty(place.value.free) })
-  if (tried.value && (m <= 0 || (countsWhole(u.value) && m % 1000 !== 0))) return t('ex.ms.qtyErr', { unit: u.value })
+  if (tried.value && (m <= 0 || (countsWhole(u.value) && m % 1000 !== 0))) return t('ex.ms.qtyErr', { unit: unit(u.value) })
   return undefined
 })
 const noteErr = computed(() => errors.value.note ?? (tried.value && reason.value === 'other' && !note.value.trim() ? t('ex.wf.noteReq') : undefined))

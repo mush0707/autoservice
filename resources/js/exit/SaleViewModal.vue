@@ -42,9 +42,10 @@ const s = computed(() => props.sale)
 const canReturn = computed(() => !!s.value && can('warehouse.exit') && s.value.lines.some((l) => (toMilli(l.returnable) ?? 0) > 0))
 const src = computed(() => (s.value?.work_order ? [s.value.work_order.number, s.value.plate].filter(Boolean).join(' · ') : t('ex.direct')))
 
+/* «Հետ» keeps what was typed: «Վերադարձնել» again finds it (B-NEVER-7); only a new opening of the window starts empty */
 function startReturn() {
   if (!s.value) return
-  picks.value = Object.fromEntries(s.value.lines.map((l) => [l.id, { quantity: '0', broken: false }]))
+  if (!s.value.lines.every((l) => picks.value[l.id])) picks.value = Object.fromEntries(s.value.lines.map((l) => [l.id, { quantity: '0', broken: false }]))
   mode.value = 'return'
 }
 const rs = computed(() => (s.value ? returnState(s.value.lines, picks.value) : null))

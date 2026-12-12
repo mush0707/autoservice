@@ -136,7 +136,7 @@ final class PageController
             // S3's picker offers the active works; S9's window, opened from this page too, shows the archived marked (B-SERVICE-3)
             'library' => fn () => self::library(true),
             // S6's step 2 (AS-023, B-EXIT-17): the drafts and waiting orders the missing may be attached to — on a partial reload
-            'openOrders' => Inertia::optional(fn () => \App\Orders\Views::attachable()),
+            'openOrders' => Inertia::optional(fn () => request()->user()?->hasPermission('orders.manage') ? \App\Orders\Views::attachable() : null),
         ]);
     }
 

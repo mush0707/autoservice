@@ -116,7 +116,8 @@ describe('the shell (the default layout)', () => {
     let w = await render(AppLayout)
     const badge = w.find('#sidebar-menu a[href="/warehouse"] .badge')
     expect(badge.text()).toBe('3')
-    expect(badge.attributes('aria-label')).toBe('Չպատասխանված հարցումներ՝ 3')
+    expect(badge.attributes('aria-hidden')).toBe('true')
+    expect(w.find('#sidebar-menu a[href="/warehouse"] .visually-hidden').text()).toBe('Չպատասխանված հարցումներ՝ 3')
     w.unmount()
     page.props.exitRequests = 0
     w = await render(AppLayout)

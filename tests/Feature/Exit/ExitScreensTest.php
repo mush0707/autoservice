@@ -73,6 +73,10 @@ final class ExitScreensTest extends TestCase
         $this->get("/service/{$order->id}", self::partial('Service/Show', 'openOrders'))->assertJsonCount(0, 'props.openOrders');
 
         $this->get('/orders/remaining')->assertInertia(fn (Assert $p) => $p->has('remaining.orders', 0));
+
+        // only the orders' key reads them (B-EXIT-17)
+        $this->actingAs($this->personWith(['service.view']));
+        $this->get("/service/{$order->id}", self::partial('Service/Show', 'openOrders'))->assertJsonPath('props.openOrders', null);
     }
 
     public function test_a_part_s_page_lists_its_sales_returns_and_write_offs_newest_first(): void
@@ -91,7 +95,12 @@ final class ExitScreensTest extends TestCase
             ->has('movements', 3)
             ->where('movements.0.kind', 'write_off')->where('movements.0.reason', 'lost')->where('movements.0.quantity', '1')
             ->where('movements.1.kind', 'return')->where('movements.1.broken', false)->where('movements.1.sale_id', $sale->id)
-            ->where('movements.2.kind', 'sale')->where('movements.2.number', $sale->number)->where('movements.2.quantity', '2')->where('movements.2.client', 'Աննա'));
+            ->where('movements.2.kind', 'sale')->where('movements.2.number', $sale->number)->where('movements.2.quantity', '2')->where('movements.2.client', 'Աննա')
+            ->where('movements.1.from_stock', true)->where('movements.0.from_stock', true));
+
+        // a client's name only to one whose keys show clients or sales
+        $this->actingAs($this->personWith(['warehouse.view']));
+        $this->get("/warehouse/parts/{$pad->id}")->assertInertia(fn (Assert $p) => $p->where('movements.2.client', null)->where('movements.2.number', $sale->number));
     }
 
     /** @return array<string, string> */

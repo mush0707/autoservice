@@ -55,11 +55,16 @@ const picking = computed(() => can('orders.manage'))
 const dirty = computed(() => picking.value && sum.value.lines > 0)
 
 const form = useForm<{ supplier_id: number | null; lines: { line_id: number; quantity: string }[] }>({ supplier_id: null, lines: [] })
+/* a line's refusal from whichever send it came from: «Ստեղծել նոր պատվեր» or «Կցել» (G-UX-05) */
 const lineErr = (l: RemainingLine) => {
-  const i = form.lines.findIndex((x) => x.line_id === l.id)
-  if (i < 0) return undefined
-  const e = form.errors as Record<string, string>
-  return e[`lines.${i}.quantity`] ?? e[`lines.${i}.line_id`]
+  for (const f of [form, attach]) {
+    const i = f.lines.findIndex((x) => x.line_id === l.id)
+    if (i < 0) continue
+    const e = f.errors as Record<string, string>
+    const m = e[`lines.${i}.quantity`] ?? e[`lines.${i}.line_id`]
+    if (m) return m
+  }
+  return undefined
 }
 const topErr = computed(() => (form.errors as Record<string, string>).lines ?? (form.errors as Record<string, string>).supplier_id)
 /* B-REMAIN-9 (AS-023): «Կցել պատվերին» — the picked lines into a draft or waiting order of the chosen supplier; its page next */
@@ -87,7 +92,7 @@ function attachLines() {
 }
 const attachErr = computed(() => {
   const e = attach.errors as Record<string, string>
-  return e.order_id ?? e.supplier_id ?? e.lines ?? Object.values(e)[0]
+  return e.order_id ?? e.supplier_id ?? e.lines
 })
 function create() {
   if (!sum.value.payload.length || sum.value.invalid) return
@@ -104,7 +109,7 @@ function create() {
 </script>
 
 <template>
-  <TModal v-model:open="open" :title="t('orders.rem.allTitle')" size="xl" :dirty="dirty" :close-on-outside="false" :persistent="form.processing">
+  <TModal v-model:open="open" :title="t('orders.rem.allTitle')" size="xl" :dirty="dirty" :close-on-outside="false" :persistent="busy">
     <div class="d-flex flex-column gap-3">
       <TErrorState v-if="error" @retry="emit('retry')" />
       <div v-else-if="!lines" class="text-secondary" role="status"><template v-if="slow"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true" />{{ t('orders.rem.loading') }}</template></div>

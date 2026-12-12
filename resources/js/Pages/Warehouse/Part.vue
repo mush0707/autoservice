@@ -86,7 +86,8 @@ const mvRows = computed(() =>
     label: m.kind === 'return' && m.broken ? t('ex.mv.returnBroken') : t(`ex.mv.${m.kind}`),
     no: m.number ?? (m.id ? writeOffNo(m.id) : '—'),
     href: !can('warehouse.exit') ? null : m.sale_id ? saleHref(m.sale_id) : m.kind === 'write_off' ? '/warehouse/exit?tab=write-offs' : null,
-    sign: m.kind === 'return' && !m.broken ? '+' : '−',
+    // B-EXIT-22: only what moved the stock has a sign — a broken return and a damaged item's write-off none
+    sign: !m.from_stock ? '' : m.kind === 'return' ? '+' : '−',
     what: m.kind === 'write_off' && m.reason ? t(`ex.reasons.${m.reason}`) : (m.client ?? ''),
   })),
 )

@@ -25,7 +25,7 @@ import type { ExPart, PartPlaces } from './types'
 const props = defineProps<{ preset?: Pick<ClientRef, 'id' | 'name' | 'kind' | 'phone'> | null; resume?: boolean }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ newClient: [name: string]; sold: [id: number, number: string] }>()
-const { t, name, qty, dram, can } = useCs()
+const { t, name, qty, dram, can, unit } = useCs()
 const page = usePage()
 const toasts = useToasts()
 const phone = useMedia(PHONE)
@@ -116,7 +116,7 @@ function lineErr(l: Line, i: number, field: 'quantity' | 'price' | 'stock') {
     const p = placeOf(l)
     const m = toMilli(l.quantity) ?? 0
     if (p && m > (toMilli(p.free) ?? 0)) return t('ex.sl.over', { place: placeName(p), free: qty(p.free, l.part.unit), max: fmtQty(p.free) })
-    if (m <= 0 || (countsWhole(l.part.unit) && m % 1000 !== 0)) return t('ex.ms.qtyErr', { unit: l.part.unit })
+    if (m <= 0 || (countsWhole(l.part.unit) && m % 1000 !== 0)) return t('ex.ms.qtyErr', { unit: unit(l.part.unit) })
   }
   if (field === 'price' && l.price === '' && !(l.part.sale_price && l.part.sale_price > 0)) return t('ex.sl.priceReq')
   return undefined

@@ -12,7 +12,7 @@
 import { computed, ref, watch } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { IconCircleCheck, IconFilePencil, IconFilePlus } from '@tabler/icons-vue'
-import { TBadge, TButton, TCheckbox, TModal, TSteps, useMedia, useToasts, vPress, PHONE, type StepItem } from '@/ui'
+import { TBadge, TButton, TCheckbox, TErrorState, TModal, TSteps, useMedia, useToasts, vPress, PHONE, type StepItem } from '@/ui'
 import QtyStepper from '@/warehouse/QtyStepper.vue'
 import StatusBadge from '@/orders/StatusBadge.vue'
 import { missingLines } from '@/clients/logic'
@@ -25,7 +25,7 @@ import type { WorkOrderView } from '@/clients/types'
 
 const props = defineProps<{ order: WorkOrderView }>()
 const open = defineModel<boolean>('open', { default: false })
-const { t, name, qty, can } = useCs()
+const { t, name, qty, can, unit } = useCs()
 const page = usePage()
 const toasts = useToasts()
 const phone = useMedia(PHONE)
@@ -46,11 +46,30 @@ watch(open, async (o) => {
   start.value = JSON.stringify(picks.value)
   errors.value = {}
   chosen.value = null
+  touched.value = false
+  await loadOrders()
+})
+/* the orders arrive while the person may already be on step 2: what they chose is never overwritten; a failed read says so */
+const touched = ref(false)
+const ordersErr = ref(false)
+async function loadOrders() {
   orders.value = null
-  orders.value = (await reloadProp<AttachOrder[]>('openOrders', {})) ?? []
+  ordersErr.value = false
+  const got = await reloadProp<AttachOrder[]>('openOrders', {})
+  ordersErr.value = got === null
+  orders.value = got ?? []
+  if (touched.value) return
   mode.value = orders.value.length ? 'attach' : 'new'
   chosen.value = orders.value[0]?.id ?? null
-})
+}
+const pickMode = (m: 'attach' | 'new') => {
+  touched.value = true
+  mode.value = m
+}
+const pickOrder = (id: number) => {
+  touched.value = true
+  chosen.value = id
+}
 const pay = computed(() => missPayload(lines.value, picks.value))
 const pickedN = computed(() => lines.value.filter((l) => picks.value[l.id]?.on).length)
 const dirty = computed(() => step.value === 2 || JSON.stringify(picks.value) !== start.value)
@@ -58,9 +77,9 @@ const steps = computed<StepItem[]>(() => [
   { key: 's1', label: t('ex.ms.s1'), current: step.value === 1 },
   { key: 's2', label: t('ex.ms.s2'), current: step.value === 2 },
 ])
-const lineErr = (id: number, unit: string) => {
+const lineErr = (id: number, u: string) => {
   const i = pay.value.lines.findIndex((l) => l.line_id === id)
-  return errors.value[`lines.${i}.quantity`] ?? errors.value[`lines.${i}.line_id`] ?? (pay.value.bad.includes(id) ? t('ex.ms.qtyErr', { unit }) : undefined)
+  return errors.value[`lines.${i}.quantity`] ?? errors.value[`lines.${i}.line_id`] ?? (pay.value.bad.includes(id) ? t('ex.ms.qtyErr', { unit: unit(u) }) : undefined)
 }
 const list = computed(() =>
   lines.value.filter((l) => picks.value[l.id]?.on).map((l) => `${name(l.part)} · ${qty(picks.value[l.id]!.quantity, l.part.unit)}`).join(', '),
@@ -116,16 +135,17 @@ function send() {
       <template v-else>
         <div class="text-secondary">{{ t('ex.ms.lead2', { list }) }}</div>
         <div class="tb-ex-two">
-          <button v-press type="button" class="tb-ex-choice" :class="{ 'is-on': mode === 'attach' }" :aria-pressed="mode === 'attach'" :disabled="!orders?.length" @click="mode = 'attach'">
+          <button v-press type="button" class="tb-ex-choice" :class="{ 'is-on': mode === 'attach' }" :aria-pressed="mode === 'attach'" :disabled="!orders?.length" @click="pickMode('attach')">
             <span class="fw-medium"><IconFilePlus :size="18" class="me-1" aria-hidden="true" />{{ t('ex.ms.attach') }}</span>
             <span class="text-secondary small">{{ t('ex.ms.attachHint') }}</span>
           </button>
-          <button v-press type="button" class="tb-ex-choice" :class="{ 'is-on': mode === 'new' }" :aria-pressed="mode === 'new'" @click="mode = 'new'">
+          <button v-press type="button" class="tb-ex-choice" :class="{ 'is-on': mode === 'new' }" :aria-pressed="mode === 'new'" @click="pickMode('new')">
             <span class="fw-medium"><IconFilePencil :size="18" class="me-1" aria-hidden="true" />{{ t('ex.ms.newDraft') }}</span>
             <span class="text-secondary small">{{ t('ex.ms.newHint') }}</span>
           </button>
         </div>
         <div v-if="orders === null" class="text-secondary small">{{ t('ex.ms.loading') }}</div>
+        <TErrorState v-else-if="ordersErr" @retry="loadOrders" />
         <div v-else-if="!orders.length" class="text-secondary small">{{ t('ex.ms.noOrders') }}</div>
         <div v-else-if="mode === 'attach'">
           <div class="form-label">{{ t('ex.ms.pickOrder') }}</div>
@@ -138,7 +158,7 @@ function send() {
               class="list-group-item list-group-item-action d-flex flex-wrap gap-2 align-items-center"
               :class="{ active: chosen === o.id }"
               :aria-pressed="chosen === o.id"
-              @click="chosen = o.id"
+              @click="pickOrder(o.id)"
             >
               <span class="font-monospace fw-bold">{{ o.number }}</span>
               <StatusBadge :status="o.status as OrderStatus" />

@@ -22,7 +22,7 @@ import SaleModal from '@/exit/SaleModal.vue'
 import SaleViewModal from '@/exit/SaleViewModal.vue'
 import WriteOffModal from '@/exit/WriteOffModal.vue'
 import ClientPanel from '@/clients/ClientPanel.vue'
-import { feedKey, writeOffNo } from '@/exit/logic'
+import { feedKey, saleHref, writeOffNo } from '@/exit/logic'
 import { reloadProp } from '@/exit/reload'
 import type { DamagedRow, ExRequest, ExitProps, ExitTab, FeedRow, SaleView } from '@/exit/types'
 
@@ -112,16 +112,22 @@ function wrote(id: number) {
 const svOpen = ref(false)
 const svSale = ref<SaleView | null>(null)
 const svLoading = ref(false)
+let saleSeq = 0
 async function openSale(id: number) {
+  const mine = ++saleSeq
   svSale.value = props.sale && props.sale.id === id ? props.sale : null
   svOpen.value = true
   svLoading.value = true
   const got = await reloadProp<SaleView>('sale', { sale: id })
+  // B-SEARCH-10: only the answer to the sale asked last, and only while its window is open
+  if (mine !== saleSeq) return
   svLoading.value = false
-  if (svOpen.value) svSale.value = got
+  if (svOpen.value && (!got || got.id === id)) svSale.value = got
 }
+/* B-TOAST-10: a toast's action may outlive this page instance (a tab change remounts it) — it opens the sale by its link */
+const openSaleLink = (id: number) => router.visit(saleHref(id))
 function returned(saleId: number, number: string, sum: number) {
-  toasts.withAction('success', t('ex.rt.done', { number, sum: dram(sum) }), { label: t('ex.rt.openSale'), run: () => void openSale(saleId) })
+  toasts.withAction('success', t('ex.rt.done', { number, sum: dram(sum) }), { label: t('ex.rt.openSale'), run: () => openSaleLink(saleId) })
 }
 
 /* ── W3 and C2 in place: the sale window closes, the panel opens, the window comes back with the client (B-MODAL-10) ── */
@@ -155,7 +161,7 @@ function panelClosed(o: boolean) {
   }
 }
 function sold(id: number, number: string) {
-  toasts.withAction('success', t('ex.sl.saved', { number }), { label: t('ex.sl.open'), run: () => void openSale(id) })
+  toasts.withAction('success', t('ex.sl.saved', { number }), { label: t('ex.sl.open'), run: () => openSaleLink(id) })
   if (props.tab !== 'sales') router.get('/warehouse/exit', { tab: 'sales' })
 }
 

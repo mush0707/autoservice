@@ -127,28 +127,29 @@ final class Views
      *
      * @return list<array<string, mixed>>
      */
-    public static function partMovements(int $partId, int $limit = 30): array
+    public static function partMovements(int $partId, int $limit = 30, bool $withClient = true): array
     {
         $sold = SaleLine::query()->where('sale_lines.part_id', $partId)->join('sales', 'sales.id', '=', 'sale_lines.sale_id')
             ->leftJoin('users', 'users.id', '=', 'sales.user_id')->leftJoin('clients', 'clients.id', '=', 'sales.client_id')
             ->orderByDesc('sales.created_at')->orderByDesc('sale_lines.id')->limit($limit)
             ->get(['sale_lines.id', 'sale_lines.quantity', 'sales.id as sale_id', 'sales.number', 'sales.created_at', 'users.name as who', 'clients.name as client'])
-            ->map(fn ($r) => ['kind' => 'sale', 'key' => 'sale-'.$r->id, 'number' => $r->number, 'sale_id' => $r->sale_id, 'quantity' => Quantity::human(Quantity::toMilli((string) $r->quantity)),
+            ->map(fn ($r) => ['kind' => 'sale', 'from_stock' => true, 'key' => 'sale-'.$r->id, 'number' => $r->number, 'sale_id' => $r->sale_id, 'quantity' => Quantity::human(Quantity::toMilli((string) $r->quantity)),
                 'client' => $r->client, 'broken' => null, 'reason' => null, 'who' => (string) $r->who, 'ts' => (string) $r->created_at, 'at' => ClientViews::at(\Illuminate\Support\Carbon::parse($r->created_at))]);
         $back = \App\Models\SaleReturnLine::query()->where('sale_return_lines.part_id', $partId)->join('sale_returns', 'sale_returns.id', '=', 'sale_return_lines.sale_return_id')
             ->leftJoin('users', 'users.id', '=', 'sale_returns.user_id')->leftJoin('clients', 'clients.id', '=', 'sale_returns.client_id')
             ->orderByDesc('sale_returns.created_at')->orderByDesc('sale_return_lines.id')->limit($limit)
             ->get(['sale_return_lines.id', 'sale_return_lines.quantity', 'sale_return_lines.write_off_id', 'sale_returns.sale_id', 'sale_returns.number', 'sale_returns.created_at', 'users.name as who', 'clients.name as client'])
-            ->map(fn ($r) => ['kind' => 'return', 'key' => 'return-'.$r->id, 'number' => $r->number, 'sale_id' => $r->sale_id, 'quantity' => Quantity::human(Quantity::toMilli((string) $r->quantity)),
+            ->map(fn ($r) => ['kind' => 'return', 'from_stock' => $r->write_off_id === null, 'key' => 'return-'.$r->id, 'number' => $r->number, 'sale_id' => $r->sale_id, 'quantity' => Quantity::human(Quantity::toMilli((string) $r->quantity)),
                 'client' => $r->client, 'broken' => $r->write_off_id !== null, 'reason' => null, 'who' => (string) $r->who, 'ts' => (string) $r->created_at, 'at' => ClientViews::at(\Illuminate\Support\Carbon::parse($r->created_at))]);
         $gone = WriteOff::query()->where('write_offs.part_id', $partId)->leftJoin('users', 'users.id', '=', 'write_offs.user_id')
             ->orderByDesc('write_offs.created_at')->orderByDesc('write_offs.id')->limit($limit)
-            ->get(['write_offs.id', 'write_offs.quantity', 'write_offs.reason', 'write_offs.created_at', 'users.name as who'])
-            ->map(fn ($r) => ['kind' => 'write_off', 'key' => 'write_off-'.$r->id, 'number' => null, 'id' => $r->id, 'sale_id' => null, 'quantity' => Quantity::human(Quantity::toMilli((string) $r->quantity)),
+            ->get(['write_offs.id', 'write_offs.quantity', 'write_offs.reason', 'write_offs.damaged_item_id', 'write_offs.created_at', 'users.name as who'])
+            ->map(fn ($r) => ['kind' => 'write_off', 'from_stock' => $r->damaged_item_id === null, 'key' => 'write_off-'.$r->id, 'number' => null, 'id' => $r->id, 'sale_id' => null, 'quantity' => Quantity::human(Quantity::toMilli((string) $r->quantity)),
                 'client' => null, 'broken' => null, 'reason' => $r->reason, 'who' => (string) $r->who, 'ts' => (string) $r->getRawOriginal('created_at'), 'at' => ClientViews::at($r->created_at)]);
 
+        // a client's name only to one whose keys show clients or sales (the part's page is `warehouse.view`'s)
         return $sold->concat($back)->concat($gone)->sortByDesc('ts')->take($limit)
-            ->map(fn (array $m) => array_diff_key($m, ['ts' => true]))->values()->all();
+            ->map(fn (array $m) => ['client' => $withClient ? $m['client'] : null] + array_diff_key($m, ['ts' => true]))->values()->all();
     }
 
     /** How many of the orders' damaged items still wait for a write-off (the tab's count — B-029). */

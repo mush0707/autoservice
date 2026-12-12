@@ -401,6 +401,8 @@ final class ExitRoutesTest extends TestCase
         $target = app(OrderService::class)->create(['supplier_id' => $supplier->id, 'lines' => [['part_id' => $pad->id, 'quantity' => 1000]]], $this->by());
         $foreign = app(OrderService::class)->create(['supplier_id' => $another->id, 'lines' => [['part_id' => $pad->id, 'quantity' => 1000]]], $this->by());
         $url = '/orders/remaining/attach';
+        // AS-023 (B-REMAIN-9, B-EXIT-17): the window gets the remaining lines' suppliers' drafts and waiting orders only
+        $this->get('/orders/remaining')->assertInertia(fn (Assert $p) => $p->has('remaining.orders', 1)->where('remaining.orders.0.number', $target->number));
 
         $this->post($url, ['supplier_id' => $supplier->id, 'order_id' => $foreign->id, 'lines' => [['line_id' => $line->id, 'quantity' => 3]]])
             ->assertSessionHasErrors(['order_id' => "{$foreign->number}-ը այս մատակարարինը չէ․ ընտրեք նրա պատվերներից մեկը։"]);

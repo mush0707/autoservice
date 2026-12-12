@@ -1,4 +1,4 @@
-// Package update carries «Թարմացնել» (AS-025, B-LAUNCH-8, -9): fetch main → check it out → build its image beside the
+// Package update carries «Update» (AS-025, B-LAUNCH-8, -9): fetch main → check it out → build its image beside the
 // running one → migrate with the new image → bring it up → wait for its health. The database volume is never touched.
 // Whatever step fails, the previous version stays (or comes back) running and the reason is said.
 package update
@@ -49,7 +49,7 @@ type Plan struct {
 	RevertSource bool
 	// RestartPrevious: the previous image is brought up again (the new one replaced it, or tried to).
 	RestartPrevious bool
-	// Reason is said to the person, in Armenian, before the error itself.
+	// Reason is said to the person, in English (D-AS-54), before the error itself.
 	Reason string
 }
 
@@ -61,17 +61,17 @@ type Plan struct {
 func Decide(step Step) Plan {
 	switch step {
 	case StepFetch:
-		return Plan{Reason: "Նոր տարբերակը չհաջողվեց ներբեռնել (ինտերնետ կամ GitHub-ի բանալին)։ Ոչինչ չի փոխվել։"}
+		return Plan{Reason: "Could not download the new version (the internet or the GitHub key). Nothing has changed."}
 	case StepCheckout:
-		return Plan{RevertSource: true, Reason: "Նոր տարբերակի ֆայլերը չհաջողվեց դնել։ Աշխատում է նախորդ տարբերակը։"}
+		return Plan{RevertSource: true, Reason: "Could not put the new version's files in place. The previous version is running."}
 	case StepBuild:
-		return Plan{RevertSource: true, Reason: "Նոր տարբերակը չհավաքվեց։ Աշխատում է նախորդ տարբերակը։"}
+		return Plan{RevertSource: true, Reason: "The new version did not build. The previous version is running."}
 	case StepMigrate:
-		return Plan{RevertSource: true, Reason: "Բազայի թարմացումը (migration) ձախողվեց։ Աշխատում է նախորդ տարբերակը, տվյալները տեղում են։"}
+		return Plan{RevertSource: true, Reason: "The database update (migration) failed. The previous version is running and the data is in place."}
 	case StepUp, StepHealth:
-		return Plan{RevertSource: true, RestartPrevious: true, Reason: "Նոր տարբերակը չգործարկվեց։ Վերադարձվեց նախորդ տարբերակը (բազան մնում է նոր կառուցվածքով)։"}
+		return Plan{RevertSource: true, RestartPrevious: true, Reason: "The new version did not start. The previous version is back (the database keeps the new structure)."}
 	}
-	return Plan{RevertSource: true, RestartPrevious: true, Reason: "Անհայտ սխալ։"}
+	return Plan{RevertSource: true, RestartPrevious: true, Reason: "Unknown error."}
 }
 
 // Result of one update.
@@ -92,7 +92,7 @@ func (r Result) Error() string {
 	}
 	msg := fmt.Sprintf("%s (%s: %v)", r.Plan.Reason, r.Failed, r.Err)
 	if r.UndoError != nil {
-		msg += fmt.Sprintf(" Վերադարձը նույնպես չհաջողվեց՝ %v", r.UndoError)
+		msg += fmt.Sprintf(" Going back failed too: %v", r.UndoError)
 	}
 	return msg
 }

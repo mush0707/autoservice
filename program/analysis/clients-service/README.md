@@ -9,7 +9,7 @@ the owner before the next.
 | 2 | Design examples | not run (D-AS-7) | — |
 | 3 | The data | does not apply (the clients are entered by hand) | — |
 | 4 | The database | **answered** (D-AS-30, D-AS-32) — next: phase 5, the scenarios | [db.md](db.md) |
-| 5 | The scenarios | after 4 | `scenarios.md` |
+| 5 | The scenarios | **written, waiting for the owner** (Q1–Q4) | [scenarios.md](scenarios.md) |
 | 6 | The design | after 5 | `program/design/prompts/clients-service.md` |
 | 7–10 | Behaviours, tickets, land, record | — | — |
 

@@ -1,9 +1,71 @@
 {
-  "id": "AS-016", "title": "BYD out everywhere, the database included", "kind": "ticket", "zb": "D-AS-28", "repo": "autoservice", "type": "refactoring",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
-  "state_note": "written by the planner on D-AS-28; waits for AS-015 to land", "apps": ["app"], "screens": ["warehouse"], "complexity": 2,
-  "report": null, "source": null, "needs": ["AS-015"], "decisions": ["D-AS-28"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
-  "product": {"done": [], "planned": ["no BYD make, model or part anywhere"]},
-  "engineering": {"done": [], "planned": ["as:forget-make with a dry run", "the catalogue, fixtures and tests without BYD"]},
-  "updated_at": "2026-12-12 03:38 +04:00"
+  "id": "AS-016",
+  "title": "BYD out everywhere, the database included",
+  "kind": "ticket",
+  "zb": "D-AS-28",
+  "repo": "autoservice",
+  "type": "refactoring",
+  "versions": [
+    {
+      "id": null,
+      "scope": null,
+      "status": "done"
+    }
+  ],
+  "version": "backlog",
+  "status": "done",
+  "state_note": "done on as-016 (21961bd + report); the dry-run merge clean; the planner lands it and runs as:forget-make BYD on autoservice_dev (373 parts out, 263 left)",
+  "apps": [
+    "app"
+  ],
+  "screens": [
+    "warehouse"
+  ],
+  "complexity": 2,
+  "report": "tasks/refactoring/AS-016/report.md",
+  "source": null,
+  "needs": [
+    "AS-015"
+  ],
+  "decisions": [
+    "D-AS-28"
+  ],
+  "backlog": {
+    "opened": [],
+    "closed": []
+  },
+  "deviations": [
+    "damaged items refuse the command instead of being deleted (an invoice's record, B-PARTS-12)",
+    "a part of another brand fitting only the make's models refuses instead of going",
+    "grep -ri byd read as grep -riw (orderByDesc matches the plain search)",
+    "the session ran on Opus 5.5, not sonnet"
+  ],
+  "review": {
+    "at": "2026-12-12",
+    "by": "reviewer subagent (opus)",
+    "findings": 6,
+    "fixed": 5,
+    "deferred": 0,
+    "rejected": 0,
+    "kept": 1,
+    "owner": 0
+  },
+  "product": {
+    "done": [
+      "no BYD make, model or part: the make filter shows Changan, Deepal, Nevo; a search for BYD finds nothing (after the planner's run on dev)",
+      "a fresh install never makes BYD"
+    ],
+    "planned": []
+  },
+  "engineering": {
+    "done": [
+      "as:forget-make {make} {--apply}: a dry run, refusals (orders, invoices, damaged, mixed links, another brand), one locked transaction",
+      "the run on autoservice_as016: 373 parts, 12 models, 310 codes, 5 price changes, 421 links, 1 stock row deleted; 263 parts left",
+      "Catalogue::MODELS, fixtures, PHP and Vitest tests, behaviours.md B-FILTER-4 and prompts/orders.md without BYD",
+      "behaviours.md B-PARTS-13; review/README § Check one line",
+      "ForgetMakeTest (11 tests)"
+    ],
+    "planned": []
+  },
+  "updated_at": "2026-12-12 04:06 +04:00"
 }

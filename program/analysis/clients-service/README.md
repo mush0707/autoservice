@@ -10,7 +10,7 @@ the owner before the next.
 | 3 | The data | does not apply (the clients are entered by hand) | — |
 | 4 | The database | **answered** (D-AS-30, D-AS-32) — next: phase 5, the scenarios | [db.md](db.md) |
 | 5 | The scenarios | **answered** (D-AS-36, -37) — next: phase 6, the design prompt | [scenarios.md](scenarios.md) |
-| 6 | The design | after 5 | `program/design/prompts/clients-service.md` |
+| 6 | The design | **the prompt written** — waiting for the design and the owner's approval | [../../design/prompts/clients-service.md](../../design/prompts/clients-service.md) |
 | 7–10 | Behaviours, tickets, land, record | — | — |
 
 ## The planner's readings (the owner corrects)

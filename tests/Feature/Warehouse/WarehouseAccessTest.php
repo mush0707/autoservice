@@ -43,6 +43,7 @@ final class WarehouseAccessTest extends TestCase
                 '{row}' => $cell->rack->row_id, '{rack}' => $cell->rack_id, '{cell}' => $cell->id, '{part}' => $part->id,
                 '{stock}' => $stock->id, '{description}' => $description->id, '{section}' => $kind->section_id, '{kind}' => $kind->id,
                 '{make}' => $model->make_id, '{vehicleModel}' => $model->id,
+                '{token}' => '9b2f8a52-3c1d-4e5f-8a6b-7c8d9e0f1a2b', '{type}' => 'parts', // the import's leave and sample (AS-017)
             ]);
             $permission = collect($route->gatherMiddleware())->first(fn ($m) => is_string($m) && str_starts_with($m, 'permission:'));
             $routes[$name] = [collect($route->methods())->first(fn ($m) => $m !== 'HEAD'), $url, substr((string) $permission, 11)];
@@ -51,11 +52,11 @@ final class WarehouseAccessTest extends TestCase
         return $routes;
     }
 
-    public function test_there_are_the_thirty_seven_routes_each_with_a_warehouse_permission(): void
+    public function test_there_are_the_thirty_nine_routes_each_with_a_warehouse_permission(): void
     {
         $routes = $this->routes();
 
-        $this->assertCount(37, $routes);
+        $this->assertCount(39, $routes);
         foreach ($routes as $name => [, , $permission]) {
             $this->assertStringStartsWith('warehouse.', $permission, $name);
         }

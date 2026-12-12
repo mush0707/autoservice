@@ -119,7 +119,12 @@ Route::middleware(['auth', 'active'])->group(function () {
         });
         // The sale price's window (D-AS-3, E2): one change, written to its history.
         Route::put('parts/{part}/price', [Warehouse\PriceController::class, 'update'])->middleware('permission:warehouse.prices.manage')->name('.parts.price');
-        Route::post('import', [Warehouse\ImportController::class, 'store'])->middleware('permission:warehouse.parts.import')->name('.import');
+        // The CSV import (C7, AS-017): the dry run takes the person's files, the apply its token; a sample per kind.
+        Route::controller(Warehouse\ImportController::class)->middleware('permission:warehouse.parts.import')->group(function () {
+            Route::post('import', 'store')->name('.import');
+            Route::delete('import/{token}', 'destroy')->name('.import.destroy');
+            Route::get('import/sample/{type}', 'sample')->whereIn('type', ['parts', 'materials', 'accessories'])->name('.import.sample');
+        });
 
         Route::post('stock', [Warehouse\StockController::class, 'store'])->middleware('permission:warehouse.stock.receive')->name('.stock.store');
         Route::put('stock/{stock}', [Warehouse\StockController::class, 'update'])->middleware('permission:warehouse.stock.adjust')->name('.stock.update');

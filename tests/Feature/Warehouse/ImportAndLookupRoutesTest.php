@@ -5,6 +5,8 @@ namespace Tests\Feature\Warehouse;
 use App\Models\Part;
 use Database\Seeders\PartsLibrarySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use Tests\Warehouse\Http;
 
@@ -22,25 +24,30 @@ final class ImportAndLookupRoutesTest extends TestCase
 
     public function test_the_import_gives_its_dry_run_report_then_applies(): void
     {
+        // AS-017: the person's three files (the fixture), checked, then applied by the dry run's token
+        Storage::fake('local');
         $this->seed(PartsLibrarySeeder::class);
-        config(['warehouse.import_dir' => base_path('tests/Fixtures/import')]);
+        $files = collect(['parts', 'materials', 'accessories'])->mapWithKeys(fn ($kind) => [$kind => new UploadedFile(
+            base_path("tests/Fixtures/import/{$kind}.csv"), "{$kind}.csv", 'text/csv', null, true,
+        )])->all();
 
-        $this->post('/warehouse/import', ['apply' => false])->assertSessionHasNoErrors()
+        $this->post('/warehouse/import', ['apply' => false, ...$files])->assertSessionHasNoErrors()
             ->assertSessionHas('flash.type', 'warning')
             ->assertSessionHas('flash.message', 'Փորձնական անցում․ նոր՝ 9, թարմացված՝ 1, անփոփոխ՝ 0, սխալ՝ 3։ Ոչինչ չի գրվել։')
             ->assertSessionHas('flash.report.unmatched_models', ['Tesla Model 3' => 1]);
         $this->assertSame(0, Part::query()->count());
+        $token = session('flash.report.token');
 
-        $this->post('/warehouse/import', ['apply' => true])->assertSessionHas('flash.report.new', 9);
+        $this->post('/warehouse/import', ['apply' => true, 'token' => $token])->assertSessionHas('flash.report.new', 9);
         $this->assertSame(9, Part::query()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles('imports'));
         $this->post('/warehouse/import', [])->assertSessionHasErrors('apply');
     }
 
-    public function test_the_import_says_when_its_files_are_missing(): void
+    public function test_the_import_asks_for_a_file(): void
     {
-        config(['warehouse.import_dir' => base_path('tests/Fixtures/none')]);
-
-        $this->post('/warehouse/import', ['apply' => false])->assertSessionHasErrors('apply');
+        $this->post('/warehouse/import', ['apply' => false])
+            ->assertSessionHasErrors(['parts' => 'Ընտրեք գոնե մեկ .csv ֆայլ՝ պահեստամասերի, նյութերի կամ աքսեսուարների։']);
     }
 
     public function test_the_description_autocomplete(): void

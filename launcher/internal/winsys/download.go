@@ -31,6 +31,10 @@ var ErrGaveUp = errors.New("the download did not complete")
 // ErrCheckFailed: the complete file failed its check twice (the second time after a download from the start).
 var ErrCheckFailed = errors.New("the downloaded file failed its check")
 
+// ErrCannotCheck: the check could not run (PowerShell blocked, …) — the file is not judged bad, so it is not downloaded
+// again; it is kept as the .part for the next run. A Check wraps it.
+var ErrCannotCheck = errors.New("the downloaded file could not be checked")
+
 // Retry is what the launcher says before a retry.
 type Retry struct {
 	N, Of       int           // this retry's number and how many there are
@@ -62,7 +66,15 @@ func Download(ctx context.Context, url, path string, o DownloadOptions) (string,
 	if o.Waits == nil {
 		o.Waits = DefaultWaits
 	}
-	os.Remove(path) // a complete file of an earlier run is not trusted: it was not checked by this one
+	// A complete file of an earlier run (its window closed while it was checked or installed) is not trusted: it goes
+	// back to being the .part, which the server's 416 finds complete, and is checked again.
+	if _, err := os.Stat(path); err == nil {
+		if sizeOf(path+".part") >= sizeOf(path) {
+			os.Remove(path)
+		} else if err := os.Rename(path, path+".part"); err != nil {
+			return "", err
+		}
+	}
 	d := &downloader{url: url, path: path, part: path + ".part", tag: path + ".part.tag", o: o}
 	for checked := 0; ; checked++ {
 		if err := d.fetch(ctx); err != nil {
@@ -71,13 +83,16 @@ func Download(ctx context.Context, url, path string, o DownloadOptions) (string,
 		if err := os.Rename(d.part, path); err != nil {
 			return "", err
 		}
-		os.Remove(d.tag)
 		if o.Check == nil {
 			break
 		}
 		err := o.Check(path)
 		if err == nil {
 			break
+		}
+		if errors.Is(err, ErrCannotCheck) {
+			KeepForNextRun(path)
+			return "", err
 		}
 		os.Remove(path)
 		if checked > 0 {
@@ -90,6 +105,21 @@ func Download(ctx context.Context, url, path string, o DownloadOptions) (string,
 	return fileSHA256(path)
 }
 
+// KeepForNextRun turns a complete but not yet installed file back into the .part (its .part.tag kept), so the next
+// run checks it again without downloading it (a refused UAC prompt, a failed install).
+func KeepForNextRun(path string) {
+	if os.Rename(path, path+".part") != nil {
+		os.Remove(path)
+	}
+}
+
+// Discard removes the file, its .part and its .part.tag (after a successful install).
+func Discard(path string) {
+	for _, f := range []string{path, path + ".part", path + ".part.tag"} {
+		os.Remove(f)
+	}
+}
+
 type downloader struct {
 	url, path, part, tag string
 	o                    DownloadOptions
@@ -99,7 +129,7 @@ type downloader struct {
 // fetch brings the .part to the file's full size, retrying a lost connection up to len(Waits) times.
 func (d *downloader) fetch(ctx context.Context) error {
 	for n := 0; ; n++ {
-		err := d.attempt(ctx)
+		err := d.attempt(ctx, n == 0)
 		if err == nil {
 			return nil
 		}
@@ -146,7 +176,8 @@ var client = &http.Client{CheckRedirect: func(r *http.Request, via []*http.Reque
 }}
 
 // attempt is one request: from the .part's size when there is one (a 206 appends, a 200 starts over), to the end.
-func (d *downloader) attempt(parent context.Context) error {
+// first is the run's first attempt: only there a 206 is said as the earlier run's download continued.
+func (d *downloader) attempt(parent context.Context, first bool) error {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
 	var stalled atomic.Bool
@@ -185,11 +216,12 @@ func (d *downloader) attempt(parent context.Context) error {
 		start, total, ok := parseContentRange(resp.Header.Get("Content-Range"))
 		if !ok || start != offset {
 			os.Remove(d.part)
+			d.total = 0
 			return fmt.Errorf("the server resumed at another place (%q)", resp.Header.Get("Content-Range"))
 		}
 		d.total = total
 		flags |= os.O_APPEND
-		if d.o.Resumed != nil {
+		if first && d.o.Resumed != nil {
 			d.o.Resumed(offset, total)
 		}
 	case http.StatusOK: // no .part, or the server will not resume: from the start
@@ -206,6 +238,7 @@ func (d *downloader) attempt(parent context.Context) error {
 			return nil
 		}
 		os.Remove(d.part)
+		d.total = 0
 		return fmt.Errorf("GET %s: HTTP 416, starting over", d.url)
 	default:
 		err := fmt.Errorf("GET %s: HTTP %d", d.url, resp.StatusCode)

@@ -261,7 +261,6 @@ func (l *launcher) installDocker(ctx context.Context) error {
 		return err
 	}
 	path := filepath.Join(dir, "Docker Desktop Installer.exe")
-	defer os.Remove(path)
 	l.con.say(txtDownloading)
 	sum, err := winsys.Download(ctx, winsys.DockerInstallerURL, path, winsys.DownloadOptions{
 		Progress: func(done, total int64) { l.con.say(txtProgress, done*100/total, done>>20, total>>20) },
@@ -291,14 +290,24 @@ func (l *launcher) installDocker(ctx context.Context) error {
 		l.con.say(txtDownloadFail)
 		return errSaid
 	case errors.Is(err, winsys.ErrCheckFailed):
+		l.con.note("download: %v", err)
 		l.con.say(txtBadInstaller, err)
+		return errSaid
+	case errors.Is(err, winsys.ErrCannotCheck), ctx.Err() != nil:
 		return err
-	case err != nil:
-		return err
+	case err != nil: // refused for good (an HTTP 4xx, a redirect to plain HTTP, the disk): no retry mends it
+		l.con.note("download: %v", err)
+		l.con.say(txtDownloadNo, err)
+		return errSaid
 	}
 	l.con.note("Docker Desktop installer sha256 %s", sum)
 	l.con.say(txtInstalling)
-	return winsys.InstallDocker(path)
+	if err := winsys.InstallDocker(path); err != nil {
+		winsys.KeepForNextRun(path) // a refused UAC prompt or a failed install does not cost the download
+		return err
+	}
+	winsys.Discard(path)
+	return nil
 }
 
 // errSaid: the failure was already said in full; installFailed adds nothing.

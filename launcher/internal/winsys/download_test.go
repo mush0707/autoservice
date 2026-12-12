@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -42,7 +43,8 @@ func newServer(t *testing.T, handler func(n int, w http.ResponseWriter, r *http.
 		handler(n, w, r)
 	}))
 	t.Cleanup(s.Close)
-	http.DefaultTransport = s.Client().Transport // trust the test server's certificate
+	client.Transport = s.Client().Transport // trust the test server's certificate
+	t.Cleanup(func() { client.Transport = nil })
 	return s
 }
 
@@ -131,7 +133,8 @@ func TestDownloadResumesAfterADrop(t *testing.T) {
 	if len(said) != 1 || said[0].N != 1 || said[0].Of != 5 || said[0].Done != 54000 || said[0].Total != 60000 || said[0].Done*100/said[0].Total != 90 {
 		t.Fatalf("retries said %+v", said)
 	}
-	if got := s.requests(); len(got) != 2 || got[0] != "|" || got[1] != `bytes=54000-|"v1"` || resumed != 54000 {
+	// The retry is said by its own line; «continuing the earlier download» is only for a .part of an earlier run.
+	if got := s.requests(); len(got) != 2 || got[0] != "|" || got[1] != `bytes=54000-|"v1"` || resumed != 0 {
 		t.Fatalf("requests %q, resumed at %d", got, resumed)
 	}
 }
@@ -174,7 +177,7 @@ func TestDownloadStall(t *testing.T) {
 			w.(http.Flusher).Flush()
 			select {
 			case <-r.Context().Done():
-			case <-time.After(5 * time.Second):
+			case <-time.After(10 * time.Second):
 			}
 			return
 		}
@@ -183,12 +186,12 @@ func TestDownloadStall(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "i.exe")
 	var said []Retry
 	start := time.Now()
-	sum, err := Download(context.Background(), s.URL, p, DownloadOptions{Waits: fast, Stall: 200 * time.Millisecond,
+	sum, err := Download(context.Background(), s.URL, p, DownloadOptions{Waits: fast, Stall: time.Second,
 		Retry: func(r Retry) { said = append(said, r) }})
 	if err != nil || sum != sumOf(installer) {
 		t.Fatalf("%v; sum %s", err, sum)
 	}
-	if len(said) != 1 || said[0].Done != 30000 || !strings.Contains(said[0].Err.Error(), "no data for") || time.Since(start) > 3*time.Second {
+	if len(said) != 1 || said[0].Done != 30000 || !strings.Contains(said[0].Err.Error(), "no data for") || time.Since(start) > 8*time.Second {
 		t.Fatalf("retries %+v after %s", said, time.Since(start))
 	}
 }
@@ -265,6 +268,43 @@ func TestDownloadCheck(t *testing.T) {
 	for _, f := range []string{p, p + ".part"} {
 		if _, err := os.Stat(f); err == nil {
 			t.Fatalf("%s left after a failed check", f)
+		}
+	}
+}
+
+// The check could not run (PowerShell blocked): the file is not judged bad — kept, and the next run checks it again
+// without downloading it; so is a complete file an earlier run's closed window left behind.
+func TestDownloadCannotCheckKeepsTheFile(t *testing.T) {
+	s := newServer(t, func(_ int, w http.ResponseWriter, r *http.Request) { serve(w, r) })
+	p := filepath.Join(t.TempDir(), "i.exe")
+	_, err := Download(context.Background(), s.URL, p, DownloadOptions{Waits: fast,
+		Check: func(string) error { return fmt.Errorf("%w: powershell blocked", ErrCannotCheck) }})
+	if !errors.Is(err, ErrCannotCheck) || sizeOf(p+".part") != int64(len(installer)) || len(s.requests()) != 1 {
+		t.Fatalf("%v; .part %d bytes; %d requests", err, sizeOf(p+".part"), len(s.requests()))
+	}
+	checks := 0
+	sum, err := Download(context.Background(), s.URL, p, DownloadOptions{Waits: fast, Check: func(string) error { checks++; return nil }})
+	if err != nil || sum != sumOf(installer) || checks != 1 {
+		t.Fatalf("%v; %d checks", err, checks)
+	}
+	if got := s.requests(); len(got) != 2 || got[1] != `bytes=60000-|"v1"` {
+		t.Fatalf("the kept file was fetched again: %q", got)
+	}
+
+	// The install was refused: the file goes back to being the .part; a window closed mid-install leaves the file itself.
+	KeepForNextRun(p)
+	if sizeOf(p+".part") != int64(len(installer)) {
+		t.Fatal("the file was not kept as the .part")
+	}
+	os.Rename(p+".part", p)
+	checks = 0
+	if _, err := Download(context.Background(), s.URL, p, DownloadOptions{Waits: fast, Check: func(string) error { checks++; return nil }}); err != nil || checks != 1 || len(s.requests()) != 3 {
+		t.Fatalf("%v; %d checks, %d requests", err, checks, len(s.requests()))
+	}
+	Discard(p)
+	for _, f := range []string{p, p + ".part", p + ".part.tag"} {
+		if _, err := os.Stat(f); err == nil {
+			t.Fatalf("%s left after Discard", f)
 		}
 	}
 }

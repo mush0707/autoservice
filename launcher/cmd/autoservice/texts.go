@@ -20,6 +20,7 @@ const (
 	txtRetryAt      = "Connection lost at %d%%. Retrying in %d s (%d of %d)..."
 	txtRetry        = "Connection lost. Retrying in %d s (%d of %d)..."
 	txtDownloadFail = "Could not download Docker Desktop. Check the internet connection and run autoservice.exe again - it continues where it stopped. Or install Docker Desktop yourself from https://www.docker.com/products/docker-desktop/ and run autoservice.exe again."
+	txtDownloadNo   = "Could not download Docker Desktop. (%v) Install Docker Desktop yourself from https://www.docker.com/products/docker-desktop/ and run autoservice.exe again."
 	txtRedownload   = "The downloaded file did not pass the check, so I am downloading it again from the start. (%v)"
 	txtVerifying    = "Checking the downloaded file's signature (Docker Inc)..."
 	txtBadInstaller = "The downloaded file is not Docker's or is damaged, so I will not run it. (%v)"

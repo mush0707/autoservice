@@ -14,7 +14,7 @@
   ],
   "version": "backlog",
   "status": "done",
-  "state_note": "done on as-019 (1bbf4cf, 610a9b8, 91f91df with D-AS-35); review 6/6 fixed; dry-run merge onto main ab5aa8d clean; waits for the planner to land",
+  "state_note": "landed on main fdae8fd (with D-AS-35, the stepper one row); built",
   "apps": [
     "app"
   ],
@@ -74,5 +74,5 @@
     ],
     "planned": []
   },
-  "updated_at": "2026-12-12 05:10 +04:00"
+  "updated_at": "2026-12-12 04:46 +04:00"
 }

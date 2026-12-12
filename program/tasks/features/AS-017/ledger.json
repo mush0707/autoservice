@@ -1,9 +1,48 @@
 {
-  "id": "AS-017", "title": "The CSV import takes the person's files and gives a sample", "kind": "ticket", "zb": "D-AS-31", "repo": "autoservice", "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
-  "state_note": "written by the planner on D-AS-31; waits for AS-016 to land", "apps": ["app"], "screens": ["warehouse"], "complexity": 2,
-  "report": null, "source": null, "needs": ["AS-016"], "decisions": ["D-AS-31"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
-  "product": {"done": [], "planned": ["upload your own CSV", "a sample per kind"]},
-  "engineering": {"done": [], "planned": ["the import's upload step", "sample downloads from the importer's columns", "B-IMPORT-2 amended"]},
-  "updated_at": "2026-12-12 03:54 +04:00"
+  "id": "AS-017",
+  "title": "The CSV import takes the person's files and gives a sample",
+  "kind": "ticket",
+  "zb": "D-AS-31",
+  "repo": "autoservice",
+  "type": "features",
+  "versions": [{"id": null, "scope": null, "status": "done"}],
+  "version": "backlog",
+  "status": "done",
+  "state_note": "done on as-017 (23edb16 + report); the dry-run merge onto main cbbad74 clean; waits for the planner to land",
+  "apps": ["app"],
+  "screens": ["warehouse"],
+  "complexity": 2,
+  "report": "tasks/features/AS-017/report.md",
+  "source": null,
+  "needs": ["AS-016"],
+  "decisions": ["D-AS-31"],
+  "backlog": {"opened": ["B-024", "B-025"], "closed": []},
+  "deviations": [
+    "ran on Opus 5.5, not sonnet",
+    "TFileDrop got a name prop (B-FILE-7), allowed by the ticket",
+    "PartsImporter's entry: a file list, the BOM, the «;» separator; its row rules unchanged",
+    "the window uses the kit's TSteps"
+  ],
+  "review": {"at": "2026-12-12", "by": "general-purpose subagent (opus)", "findings": 11, "fixed": 9, "deferred": 2, "rejected": 0, "kept": 1, "owner": 0},
+  "product": {
+    "done": [
+      "the import window takes your own .csv per kind (parts, materials, accessories), at least one",
+      "«Ներբեռնել նմուշ» beside each kind: the columns and two rows, opens in Excel in Armenian",
+      "a wrong file is refused under its kind saying what to do (type, size, encoding, missing columns by name)",
+      "the apply runs exactly the checked files; leaving drops them"
+    ],
+    "planned": []
+  },
+  "engineering": {
+    "done": [
+      "POST /warehouse/import with files / token; DELETE /warehouse/import/{token}; GET /warehouse/import/sample/{type} (warehouse.parts.import)",
+      "ImportRequest checks per kind; ImportController token storage in the private disk, prune; Samples from PartsImporter::COLUMNS",
+      "PartsImporter::runFiles, header() (BOM), separator() («;»)",
+      "ImportModal step 1, importFiles.ts; TFileDrop name (B-FILE-7)",
+      "B-IMPORT-2, -5 amended, B-IMPORT-9, B-FILE-7; review/README § Check two lines; README",
+      "ImportUploadTest (12), import-files.test.ts (10); php 259, vitest 220, build clean; shots 1440/390"
+    ],
+    "planned": []
+  },
+  "updated_at": "2026-12-12 05:15 +04:00"
 }

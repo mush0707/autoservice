@@ -110,7 +110,7 @@ An action (`POST` / `PUT` / `DELETE` under `/warehouse/…`, `php artisan route:
 the page with the shared prop `flash` (`type`, `message`, and what it made: `id`, the cells `created` / `skipped`, the
 import's `report`); a refusal lands on its field as a validation error, in HY or EN — two land on a key no field
 carries, so the page shows them beside the button: `part` (a part that still lies somewhere is not deleted) and `apply`
-(the import's files are missing). The JSON lookups:
+(the import's checked files are gone: check again). The JSON lookups:
 `/warehouse/lookup/descriptions?q=` (10, prefix first, the most used first), `/warehouse/lookup/parts?q=` (20, by name or
 any code — an old main code too, said by `old_code` —, with the sale price and where each lies), `/warehouse/lookup/cells?q=` (20 usable cells, «a0312» finds A-03-12).
 
@@ -156,8 +156,14 @@ entry `EntryModal` and the price window `PriceModal` since AS-006, the code wind
 card; `logic.ts`, `entry.ts` and `codes.ts` are the page logic Vitest reads). What a screen keeps where: the list's search, section, kind,
 model, archive and page in the URL (`useListQuery`); the opened cell or description in the URL (`?cell=`,
 `?description=` — the server sends it); `?put=1` on a part opens its entry window, `?code=1` its code window; the part page's `tree` comes only when
-the picker asks for it («Ծառից», a partial reload). The import reads the server's folder (`config/warehouse.php`); its
-dry run and apply are the same request with `apply` false / true.
+the picker asks for it («Ծառից», a partial reload). The import window takes the person's files (AS-017): the dry run
+is `POST /warehouse/import` with `apply` false and one to three files `parts` / `materials` / `accessories` (each refused
+on its field), kept in the private disk under `imports/<user>/<token>/` — the report carries the `token`; the apply is
+the same route with `apply` true and the `token` alone (the files are deleted after); `DELETE /warehouse/import/{token}`
+drops them when the window is left; `GET /warehouse/import/sample/{parts|materials|accessories}` is the kind's sample
+(`App\Warehouse\Import\Samples`, from the importer's columns). The server's folder (`config/warehouse.php`) is
+`php artisan as:import-parts`'s only. A server must take 5 MB a file and three at once: PHP's `upload_max_filesize ≥ 5M`,
+`post_max_size ≥ 16M` (the defaults are 2M / 8M).
 
 ## The orders (AS-008, AS-009)
 

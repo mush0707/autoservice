@@ -151,6 +151,12 @@ Look for, most important first:
   grows for the longest line in it — a reason, an error, a lead sentence — not only for the content it is meant to fit;
   the intended content alone sets the width (the rest held, `contain: inline-size`) and every free text in it has a
   measure (`tb-cell-text`), checked with the longest text and with an error shown.
+- **An upload limit the server does not keep** (AS-017): a size the window or a message promises must hold on PHP's
+  `upload_max_filesize` / `post_max_size`; a file PHP refused fails as `uploaded`, so its message states the real limit,
+  and the README names the ini values a server needs.
+- **A CSV as Excel writes it** (AS-017): a file read from a person may start with a byte-order mark, be separated by «;»
+  (where the decimal point is a comma) or carry «?» for every Armenian letter (the plain «CSV» type, valid ASCII) — each is
+  read or refused in words, never reported as missing columns or imported as «????».
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

@@ -118,11 +118,12 @@ final class WarehouseScreensTest extends TestCase
 
     public function test_the_import_window_s_dry_run_reports_and_writes_nothing(): void
     {
-        config(['warehouse.import_dir' => base_path('tests/Fixtures/import')]);
+        \Illuminate\Support\Facades\Storage::fake('local');
         $this->seed(\Database\Seeders\DatabaseSeeder::class);
         $before = \App\Models\Part::query()->count();
+        $parts = new \Illuminate\Http\UploadedFile(base_path('tests/Fixtures/import/parts.csv'), 'parts.csv', 'text/csv', null, true);
 
-        $this->actingAs($this->admin())->from('/warehouse')->post('/warehouse/import', ['apply' => false])
+        $this->actingAs($this->admin())->from('/warehouse')->post('/warehouse/import', ['apply' => false, 'parts' => $parts])
             ->assertRedirect('/warehouse')
             ->assertSessionHas('flash', fn ($f) => $f['report']['apply'] === false && isset($f['report']['new'], $f['report']['errors']));
         $this->assertSame($before, \App\Models\Part::query()->count());

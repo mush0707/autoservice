@@ -1,53 +1,97 @@
 <script setup lang="ts">
 /**
  * The CSV import (C7) in three steps — the files, the dry run, the apply (the approved design's wide window; B-IMPORT-*
- * as amended by AS-003). The files are TR-693's three CSVs in the server's folder (`config/warehouse.php`, AS-002): the
- * check runs the import in one transaction rolled back and reports new, updated, unchanged and the errors (each with its
- * file, row and what to fix); «Կիրառել N տող» applies the same files — the rows with errors are left out and named, the
- * rest go in (B-IMPORT-4 as amended). Leaving a checked, not applied import asks the guard (B-IMPORT-7). The result's
- * step and counts fade in (B-IMPORT-8).
+ * as amended by AS-003 and AS-017). The files are the person's (B-IMPORT-2, AS-017): one `.csv` per kind — Պահեստամասեր,
+ * Նյութեր, Աքսեսուարներ — each its `TFileDrop` (a drop on a desktop / tablet, the button everywhere — B-FILE-1) with
+ * «Ներբեռնել նմուշ» beside it (B-IMPORT-9); at least one file to go on. A refusal of the server stands under its kind
+ * (B-FILE-3, G-UX-05). The check sends the files; the server keeps them under a token and runs the import in one
+ * transaction rolled back, reporting new, updated, unchanged and the errors (each with its file, row and what to fix);
+ * «Կիրառել N տող» sends only the token — the same files, never others (B-IMPORT-5); the rows with errors are left out and
+ * named, the rest go in (B-IMPORT-4 as amended). «Հետ» or leaving drops the checked files on the server; leaving a checked,
+ * not applied import asks the guard first (B-IMPORT-7). The result's step and counts fade in (B-IMPORT-8).
  */
-import { computed, ref, watch } from 'vue'
-import { useForm } from '@inertiajs/vue3'
-import { IconFileSpreadsheet, IconFileUpload } from '@tabler/icons-vue'
-import { TButton, TModal, useToasts } from '@/ui'
+import { computed, reactive, ref, watch } from 'vue'
+import { router } from '@inertiajs/vue3'
+import { IconDownload } from '@tabler/icons-vue'
+import { PHONE, TButton, TFileDrop, TModal, TSteps, useMedia, useToasts, vPress } from '@/ui'
+import { IMPORT_KINDS, canCheck, checkData, kindOfFile, noFiles, oversized, sampleUrl, splitErrors, type ImportKind } from './importFiles'
 import { useWh } from './useWh'
 import type { ImportReport } from './types'
 
 const open = defineModel<boolean>('open', { default: false })
 const { t } = useWh()
 const toasts = useToasts()
+const phone = useMedia(PHONE)
 
 type Step = 'files' | 'report' | 'done'
 const stepNow = ref<Step>('files')
 const report = ref<ImportReport | null>(null)
-const form = useForm({ apply: false })
+const files = reactive(noFiles())
+const errors = ref<Record<string, string | undefined>>({})
+const processing = ref(false)
+const refused = computed(() => splitErrors(errors.value))
+
 watch(open, (o) => {
   if (o) {
     stepNow.value = 'files'
     report.value = null
-    form.clearErrors()
+    Object.assign(files, noFiles())
+    errors.value = {}
+  } else if (stepNow.value === 'report') {
+    discard()
   }
 })
-const FILES = [
-  ['parts.csv', 'parts'],
-  ['materials.csv', 'materials'],
-  ['accessories.csv', 'accessories'],
-] as const
+/** A file chosen again or removed: its kind's refusal goes with the old file. */
+for (const k of IMPORT_KINDS) watch(() => files[k], () => (errors.value = { ...errors.value, [k]: undefined }))
 
-function run(apply: boolean) {
-  form.apply = apply
-  form.post('/warehouse/import', {
-    preserveScroll: true,
-    preserveState: true,
+const visit = { preserveScroll: true, preserveState: true }
+function check() {
+  if (!canCheck(files) || processing.value) return
+  const big = oversized(files)
+  if (big.length) {
+    errors.value = Object.fromEntries(big.map((k) => [k, t('wh.import.tooBig', { kind: kindLabel(k) })]))
+    return
+  }
+  processing.value = true
+  errors.value = {}
+  router.post('/warehouse/import', checkData(files), {
+    ...visit,
+    forceFormData: true,
+    onSuccess: (p) => {
+      report.value = (p.props.flash as { report?: ImportReport } | null)?.report ?? null
+      stepNow.value = 'report'
+    },
+    onError: (e) => (errors.value = e),
+    onFinish: () => (processing.value = false),
+  })
+}
+function apply() {
+  if (!report.value?.token || processing.value) return
+  processing.value = true
+  router.post('/warehouse/import', { apply: true, token: report.value.token }, {
+    ...visit,
     onSuccess: (p) => {
       const r = (p.props.flash as { report?: ImportReport } | null)?.report ?? null
       report.value = r
-      stepNow.value = apply ? 'done' : 'report'
-      if (apply && r) toasts.show(r.errors.length ? 'warning' : 'success', t('wh.import.done'), t('wh.import.doneText', counts(r)))
+      stepNow.value = 'done'
+      if (r) toasts.show(r.errors.length ? 'warning' : 'success', t('wh.import.done'), t('wh.import.doneText', counts(r)))
     },
+    onError: (e) => (errors.value = e),
+    onFinish: () => (processing.value = false),
   })
 }
+/** The checked files leave the server: back to the files, or the window closed before the apply (B-IMPORT-5, -7). */
+function discard() {
+  const token = report.value?.token
+  if (token) router.delete(`/warehouse/import/${token}`, { ...visit, only: ['flash'] })
+}
+function back() {
+  discard()
+  report.value = null
+  errors.value = {}
+  stepNow.value = 'files'
+}
+
 const counts = (r: ImportReport) => ({ new: r.new, updated: r.updated, unchanged: r.unchanged, errors: r.errors.length })
 const toApply = computed(() => (report.value ? report.value.new + report.value.updated : 0))
 const stats = computed(() =>
@@ -60,33 +104,42 @@ const stats = computed(() =>
       ]
     : [],
 )
-const step = (s: Step) => (stepNow.value === s ? 'active' : '')
+const steps = computed(() =>
+  (['files', 'report', 'done'] as const).map((s, i) => ({ key: s, label: t(`wh.import.s${i + 1}`), current: stepNow.value === s })),
+)
+const kindLabel = (k: ImportKind) => t(`wh.import.files.${k}`)
+const fileLabel = (file: string) => {
+  const k = kindOfFile(file)
+  return k ? kindLabel(k) : file
+}
 </script>
 
 <template>
-  <TModal v-model:open="open" :title="t('wh.import.title')" size="lg" :dirty="stepNow === 'report'" :close-on-outside="false" :persistent="form.processing">
+  <TModal v-model:open="open" :title="t('wh.import.title')" size="lg" :dirty="stepNow === 'report'" :close-on-outside="false" :persistent="processing">
     <div class="d-flex flex-column gap-3">
-      <ul class="steps steps-counter my-1">
-        <li class="step-item" :class="step('files')">{{ t('wh.import.s1') }}</li>
-        <li class="step-item" :class="step('report')">{{ t('wh.import.s2') }}</li>
-        <li class="step-item" :class="step('done')">{{ t('wh.import.s3') }}</li>
-      </ul>
+      <TSteps :steps="steps" :label="t('wh.import.title')" class="my-1" />
 
       <template v-if="stepNow === 'files'">
-        <div class="tb-dropzone">
-          <IconFileUpload :size="36" class="text-secondary" aria-hidden="true" />
-          <div>{{ t('wh.import.folder') }}</div>
-        </div>
-        <div class="list-group">
-          <div v-for="[file, kind] in FILES" :key="file" class="list-group-item d-flex gap-2 align-items-center">
-            <IconFileSpreadsheet :size="22" class="text-secondary" aria-hidden="true" />
-            <div class="flex-fill min-w-0 font-monospace fw-medium">{{ file }}</div>
-            <span class="badge bg-secondary-lt">{{ t(`wh.import.files.${kind}`) }}</span>
+        <div class="text-secondary">{{ t('wh.import.intro') }}</div>
+        <div v-for="k in IMPORT_KINDS" :key="k" class="d-flex flex-column gap-2" :data-kind="k">
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div class="fw-bold flex-fill">{{ kindLabel(k) }}</div>
+            <a v-press :href="sampleUrl(k)" class="btn btn-quiet" download>
+              <IconDownload class="icon" :size="18" aria-hidden="true" />{{ t('wh.import.sample') }}
+            </a>
           </div>
+          <TFileDrop
+            v-model="files[k]"
+            :name="kindLabel(k)"
+            :text="phone ? t('wh.import.dropPhone') : t('wh.import.drop')"
+            accept=".csv,text/csv"
+            :error="refused.kinds[k]"
+            :disabled="processing"
+          />
         </div>
       </template>
 
-      <div v-if="form.errors.apply" class="alert alert-danger mb-0" role="alert">{{ form.errors.apply }}</div>
+      <div v-if="refused.other" class="alert alert-danger mb-0" role="alert">{{ refused.other }}</div>
       <template v-if="stepNow !== 'files' && report">
         <div class="row g-2">
           <div v-for="s in stats" :key="s.label" class="col-6 col-md-3">
@@ -110,7 +163,7 @@ const step = (s: Step) => (stepNow.value === s ? 'active' : '')
               </thead>
               <tbody>
                 <tr v-for="(e, i) in report.errors" :key="i">
-                  <td class="font-monospace small tb-break">{{ e.file }}</td>
+                  <td class="small tb-break">{{ fileLabel(e.file) }}</td>
                   <td class="text-end tb-num">{{ e.line }}</td>
                   <td>{{ e.reason }}</td>
                 </tr>
@@ -124,13 +177,13 @@ const step = (s: Step) => (stepNow.value === s ? 'active' : '')
     </div>
     <template #footer="{ close }">
       <template v-if="stepNow === 'files'">
-        <TButton @click="close">{{ t('wh.cancel') }}</TButton>
-        <TButton variant="main" :loading="form.processing" @click="run(false)">{{ form.processing ? t('wh.import.checking') : t('wh.import.check') }}</TButton>
+        <TButton :disabled="processing" @click="close">{{ t('wh.cancel') }}</TButton>
+        <TButton variant="main" :loading="processing" :disabled="!canCheck(files)" @click="check">{{ processing ? t('wh.import.checking') : t('wh.import.check') }}</TButton>
       </template>
       <template v-else-if="stepNow === 'report'">
-        <TButton :disabled="form.processing" @click="stepNow = 'files'">{{ t('wh.import.back') }}</TButton>
-        <TButton variant="main" :loading="form.processing" :disabled="!toApply" @click="run(true)">
-          {{ form.processing ? t('wh.import.applying') : toApply ? t('wh.import.apply', { n: toApply }) : t('wh.import.nothing') }}
+        <TButton :disabled="processing" @click="back">{{ t('wh.import.back') }}</TButton>
+        <TButton variant="main" :loading="processing" :disabled="!toApply" @click="apply">
+          {{ processing ? t('wh.import.applying') : toApply ? t('wh.import.apply', { n: toApply }) : t('wh.import.nothing') }}
         </TButton>
       </template>
       <TButton v-else variant="main" @click="close">{{ t('wh.close') }}</TButton>

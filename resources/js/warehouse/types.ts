@@ -87,6 +87,8 @@ export interface ImportReport {
   errors: { file: string; line: number; reason: string }[]
   unmatched_models: string[]
   new_kinds: string[]
+  /** the dry run's files on the server; the apply sends it back (B-IMPORT-5, AS-017); null after the apply */
+  token: string | null
 }
 
 export interface Flash { type: 'success' | 'warning' | 'info' | 'danger'; message: string; id?: number | null; report?: ImportReport; created?: string[]; skipped?: string[] }

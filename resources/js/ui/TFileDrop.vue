@@ -5,6 +5,8 @@
  * its name, its size, and the page's own end (a bordered ✕ by default, «Այլ ֆայլ» or a spinner from the slot `end`).
  * `accept` is a hint to the browser only: the server checks the type and the size (B-BASE-12). `block`: the large
  * centred area of a window whose first step is the file (the invoice's import); else one line (the PO contract).
+ * `name`: whose file it is when a window holds several (the import's kinds — AS-017): the button and the ✕ say it to a
+ * screen reader, and the refusal is tied to them (B-FILE-7).
  */
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,7 +14,7 @@ import { IconFileSpreadsheet, IconFileUpload, IconFolderOpen, IconX } from '@tab
 import TButton from './TButton.vue'
 import { vPress } from './press'
 
-const props = defineProps<{ label?: string; text: string; accept?: string; block?: boolean; meta?: string; error?: string; disabled?: boolean }>()
+const props = defineProps<{ label?: string; name?: string; text: string; accept?: string; block?: boolean; meta?: string; error?: string; disabled?: boolean }>()
 const file = defineModel<File | null>({ default: null })
 const emit = defineEmits<{ picked: [file: File] }>()
 const { t } = useI18n()
@@ -38,6 +40,8 @@ const size = computed(() => {
   const b = file.value?.size ?? 0
   return b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`
 })
+const named = (what: string) => (props.name ? `${what} — ${props.name}` : undefined)
+const errId = `${uid}-err`
 defineExpose({ choose: () => input.value?.click() })
 </script>
 
@@ -52,7 +56,7 @@ defineExpose({ choose: () => input.value?.click() })
         <div class="text-secondary small tb-num">{{ meta ?? size }}</div>
       </div>
       <slot name="end">
-        <button v-press type="button" class="btn btn-icon btn-quiet tb-hit" :aria-label="t('ui.fileRemove')" :title="t('ui.fileRemove')" @click="file = null">
+        <button v-press type="button" class="btn btn-icon btn-quiet tb-hit" :aria-label="named(t('ui.fileRemove')) ?? t('ui.fileRemove')" :title="t('ui.fileRemove')" :aria-describedby="error ? errId : undefined" @click="file = null">
           <IconX :size="16" />
         </button>
       </slot>
@@ -67,8 +71,8 @@ defineExpose({ choose: () => input.value?.click() })
     >
       <IconFileUpload :size="block ? 40 : 28" class="text-secondary" stroke-width="1.5" aria-hidden="true" />
       <div :class="block ? 'fw-medium' : 'text-secondary flex-fill'">{{ text }}</div>
-      <TButton :icon="IconFolderOpen" :disabled="disabled" @click="input?.click()">{{ t('ui.chooseFile') }}</TButton>
+      <TButton :icon="IconFolderOpen" :disabled="disabled" :aria-label="named(t('ui.chooseFile'))" :aria-describedby="error ? errId : undefined" @click="input?.click()">{{ t('ui.chooseFile') }}</TButton>
     </div>
-    <div v-if="error" class="invalid-feedback d-block">{{ error }}</div>
+    <div v-if="error" :id="errId" class="invalid-feedback d-block">{{ error }}</div>
   </div>
 </template>

@@ -33,7 +33,8 @@ final class PartsImporter
     /** file => the section's English name it goes into (null: the file's own `section` column) */
     public const FILES = ['parts.csv' => null, 'materials.csv' => PartSection::MATERIALS, 'accessories.csv' => PartSection::ACCESSORIES];
 
-    private const COLUMNS = ['model', 'section', 'kind', 'name_en', 'name_hy', 'oem_code', 'other_codes', 'image_url'];
+    /** The columns a file must have (the header row; more columns are read past): the upload's check and the samples (AS-017). */
+    public const COLUMNS = ['model', 'section', 'kind', 'name_en', 'name_hy', 'oem_code', 'other_codes', 'image_url'];
 
     /** @var array<string, VehicleModel> */
     private array $models = [];
@@ -61,6 +62,19 @@ final class PartsImporter
                 throw Refusal::on('apply', 'import_missing', ['path' => $dir.'/'.$file]);
             }
         }
+
+        return $this->runFiles($dir, array_keys(self::FILES), $apply);
+    }
+
+    /**
+     * The files of `$dir` that are there, of `FILES` (AS-017: the person uploads one, two or three of them); the others
+     * are not read. Same report as `run`, its `files` naming only the files read.
+     *
+     * @param  list<string>  $files
+     * @return array<string, mixed>
+     */
+    public function runFiles(string $dir, array $files, bool $apply): array
+    {
         $this->sections = $this->kinds = [];
         $this->report = ['apply' => $apply, 'files' => [], 'new' => 0, 'updated' => 0, 'unchanged' => 0, 'errors' => [], 'unmatched_models' => [], 'new_kinds' => []];
         $this->models = VehicleModel::query()->with('make')->get()
@@ -69,7 +83,9 @@ final class PartsImporter
         DB::beginTransaction();
         try {
             foreach (self::FILES as $file => $section) {
-                $this->file($dir.'/'.$file, $file, $section);
+                if (in_array($file, $files, true)) {
+                    $this->file($dir.'/'.$file, $file, $section);
+                }
             }
             $apply ? DB::commit() : DB::rollBack();
         } catch (Throwable $e) {
@@ -84,7 +100,8 @@ final class PartsImporter
     private function file(string $path, string $file, ?string $section): void
     {
         $handle = fopen($path, 'r');
-        $header = fgetcsv($handle, escape: '');
+        $separator = self::separator($path);
+        $header = self::header(fgetcsv($handle, separator: $separator, escape: ''));
         $missing = array_diff(self::COLUMNS, $header ?: []);
         $this->report['files'][$file] = 0;
         if ($missing !== []) {
@@ -94,7 +111,7 @@ final class PartsImporter
             return;
         }
         $line = 1;
-        while (($values = fgetcsv($handle, escape: '')) !== false) {
+        while (($values = fgetcsv($handle, separator: $separator, escape: '')) !== false) {
             $line++;
             if ($values === [null]) {
                 continue;
@@ -115,6 +132,36 @@ final class PartsImporter
             }
         }
         fclose($handle);
+    }
+
+    /**
+     * The file's field separator: «;» when its first line has semicolons and no comma (Excel writes so where the decimal
+     * point is a comma — Armenian, Russian; AS-017), else «,».
+     */
+    public static function separator(string $path): string
+    {
+        $handle = fopen($path, 'r');
+        $first = (string) fgets($handle);
+        fclose($handle);
+
+        return str_contains($first, ';') && ! str_contains($first, ',') ? ';' : ',';
+    }
+
+    /**
+     * The header row's names, without the byte-order mark Excel writes at the head of a UTF-8 CSV (and our samples
+     * carry, so Excel opens them in UTF-8 — AS-017) and without outer spaces.
+     *
+     * @param  list<?string>|false  $row
+     * @return list<string>
+     */
+    public static function header(array|false $row): array
+    {
+        if ($row === false || $row === [null]) {
+            return [];
+        }
+        $row[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $row[0]);
+
+        return array_map(fn ($name) => trim((string) $name), $row);
     }
 
     /** @param array<string, string> $row @return 'new'|'updated'|'unchanged' */

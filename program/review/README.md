@@ -157,6 +157,9 @@ Look for, most important first:
 - **A CSV as Excel writes it** (AS-017): a file read from a person may start with a byte-order mark, be separated by «;»
   (where the decimal point is a comma) or carry «?» for every Armenian letter (the plain «CSV» type, valid ASCII) — each is
   read or refused in words, never reported as missing columns or imported as «????».
+- **A placeholder or a label one option can lengthen** (AS-014): a text built from a name and a choice («Նվազագույն
+  քանակ, հավաքածու») is measured at 390 with the longest choice; where it does not fit it is shortened by its rule
+  (`placeholderFor`), never cut — and a value whose only name is a placeholder also has a visible label.
 
 Do not report formatting the rules do not ask for, taste without a reason, or anything outside the diff unless the diff
 breaks it.

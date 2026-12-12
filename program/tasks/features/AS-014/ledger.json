@@ -1,9 +1,13 @@
 {
   "id": "AS-014", "title": "The unit segment opens into the minimum's input; an (i) for «հավաքածու»", "kind": "ticket", "zb": "D-AS-26", "repo": "autoservice", "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "waiting"}], "version": "backlog", "status": "waiting",
-  "state_note": "written by the planner on D-AS-26; waits for AS-013 to land", "apps": ["app"], "screens": ["warehouse"], "complexity": 2,
-  "report": null, "source": null, "needs": ["AS-013"], "decisions": ["D-AS-26"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
-  "product": {"done": [], "planned": ["the minimum typed inside the chosen unit", "an (i) explaining «հավաքածու»"]},
-  "engineering": {"done": [], "planned": ["a kit segment that opens into an input (G-UX-25)", "a kit (i) info button", "B-PARTFORM-1 and a kit rule amended"]},
-  "updated_at": "2026-12-12 03:19 +04:00"
+  "versions": [{"id": null, "scope": null, "status": "done"}], "version": "backlog", "status": "done",
+  "state_note": "done on as-014 (ac16a99, 1aa0a25 + the report); the dry-run merge onto main clean; waits for the planner to land",
+  "apps": ["app"], "screens": ["warehouse"], "complexity": 2,
+  "report": "tasks/features/AS-014/report.md", "source": null, "needs": ["AS-013"], "decisions": ["D-AS-26"],
+  "backlog": {"opened": ["B-026"], "closed": []},
+  "deviations": ["the placeholder is «Նվազագույն քանակ» alone where «…, հավաքածու» would be cut (the unit stays as the suffix)", "the control's label is «Միավոր և նվազագույն քանակ» (B-FIELD-1)", "the /ui page does not show the new pieces (not pre-approved, like B-022)"],
+  "review": {"at": "2026-12-12", "by": "reviewer subagent (opus)", "findings": 10, "fixed": 9, "deferred": 1, "rejected": 0, "kept": 1, "owner": 0},
+  "product": {"done": ["the minimum typed inside the chosen unit, the value kept across units", "a fraction refused for «հատ» / «հավաքածու» under the control", "an (i) explaining «հավաքածու»", "no label cut at 390"], "planned": []},
+  "engineering": {"done": ["kit TSegmentedField (B-SEGFIELD-1…6) and TInfo (B-ICON-6), logic/info.ts, placeholderFor", "PartForm's separate minimum removed", "B-FIELD-1, B-ICON-4, B-PARTFORM-1 amended, § 17", "segmented-field.test.ts (11 tests); npm test 230 green; build clean", "shots 1440 / 390 light, 768 / 390 dark"], "planned": []},
+  "updated_at": "2026-12-12 05:50 +04:00"
 }

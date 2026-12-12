@@ -21,3 +21,11 @@ export function moveChoice(options: readonly SegOption[], current: string, key: 
       return null
   }
 }
+
+/** B-SEGFIELD-1, -3: a segmented field's placeholder — «<name>, <option>» when its measured width fits the input's room
+ *  (or when either cannot be measured), else «<name>» alone: the option stays beside it as the suffix. */
+export function placeholderFor(name: string, option: string | null, fullWidth: number | null, room: number | null): string {
+  if (!option) return name
+  if (fullWidth === null || room === null || fullWidth <= room) return `${name}, ${option}`
+  return name
+}

@@ -58,3 +58,4 @@ model and answers with the phone / WhatsApp; the management sees the month's spe
 
 Q1 (a) a request now, the bank later; Q2 (a) «Հայտեր», a booking → a work order in one press; Q3 (a) 90 days;
 Q4 (a) every part with a sale price, its availability shown.
+

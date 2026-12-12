@@ -1,0 +1,9 @@
+{
+  "id": "AS-026", "title": "The demo data: loaded by the launcher, removed by the admin", "kind": "ticket", "zb": "D-AS-53", "repo": "autoservice", "type": "features",
+  "versions": [{"id": null, "scope": null, "status": "todo"}], "version": "backlog", "status": "todo",
+  "state_note": "written by the planner on D-AS-53; its chat started", "apps": ["app", "launcher"], "screens": ["header"], "complexity": 3,
+  "report": null, "source": null, "needs": ["AS-025"], "decisions": ["D-AS-49", "D-AS-53"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
+  "product": {"done": [], "planned": ["the demo loaded at the first start", "the header's button removing the demo"]},
+  "engineering": {"done": [], "planned": ["demo_rows registry", "DemoDataService::purge", "system.demo.purge", "the launcher's seed-once"]},
+  "updated_at": "2026-12-12 10:25 +04:00"
+}

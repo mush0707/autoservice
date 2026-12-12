@@ -25,3 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# The hand-over zip (bin/package-zip.sh) and the deploy key it puts in the launcher for one build (AS-025)
+/dist
+/launcher/internal/secret/files/deploy_key

@@ -1,9 +1,13 @@
 {
   "id": "AS-025", "title": "The Windows launcher (.exe) and the hand-over zip", "kind": "ticket", "zb": "D-AS-49", "repo": "autoservice", "type": "features",
-  "versions": [{"id": null, "scope": null, "status": "todo"}], "version": "backlog", "status": "todo",
-  "state_note": "written by the planner on D-AS-47, -49; its chat started", "apps": ["launcher"], "screens": [], "complexity": 4,
-  "report": null, "source": null, "needs": [], "decisions": ["D-AS-47", "D-AS-49"], "backlog": {"opened": [], "closed": []}, "deviations": [], "review": null,
-  "product": {"done": [], "planned": ["the .exe: install, bring up, update, trennity", "the hand-over zip"]},
-  "engineering": {"done": [], "planned": ["docker compose", "the Go launcher with tests", "the packaging script", "TRENNITY.md"]},
-  "updated_at": "2026-12-12 10:10 +04:00"
+  "versions": [{"id": null, "scope": null, "status": "done"}], "version": "backlog", "status": "done",
+  "state_note": "done on as-025 (faf365f + report); dry-run merge onto main c9520ee clean; the zip with the real key is the owner's command (AS-025-zip); one owner question (AS-025-Q1, the seeded password)",
+  "apps": ["launcher"], "screens": [], "complexity": 4,
+  "report": "tasks/features/AS-025/report.md", "source": null, "needs": [], "decisions": ["D-AS-47", "D-AS-49"],
+  "backlog": {"opened": ["B-034", "B-035", "B-036", "B-037", "B-038"], "closed": []},
+  "deviations": ["the real-key zip left to the owner's command (a relayed request, the ticket named a throwaway key)", "the env file is autoservice.env beside the .exe, not .env in the project (go-git's checkout removes untracked files)"],
+  "review": {"at": "2026-12-12", "by": "reviewer subagent (opus)", "findings": 10, "fixed": 9, "deferred": 0, "rejected": 0, "kept": 0, "owner": 1},
+  "product": {"done": ["autoservice.exe: checks Windows, installs WSL 2 and Docker Desktop with consent, brings the app up and opens it", "the menu Բացել · Թարմացնել · Կանգնեցնել · Մատյան · Ելք", "«Թարմացնել» from GitHub with rollback", "trennity's version and heartbeat (contract in TRENNITY.md)", "the hand-over zip"], "planned": ["trennity's endpoints (trennity's ticket)", "the client's admin password (AS-025-Q1)"]},
+  "engineering": {"done": ["docker-compose.yml, docker/app (not built here)", "launcher/ Go module with tests", "bin/package-zip.sh, a throwaway-key zip listed", "behaviours § 19 B-LAUNCH-1…13"], "planned": []},
+  "updated_at": "2026-12-12 10:25 +04:00"
 }

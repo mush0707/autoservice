@@ -288,7 +288,8 @@ func (l *launcher) fail(err error) {
 	l.save()
 }
 
-// start brings the app up (B-LAUNCH-6): up, health, migrations, the seed on the first run only, the access sync; then
+// start brings the app up (B-LAUNCH-6): up, health, migrations, the seed on the first run only, the access sync, the demo
+// data once (B-DEMO-8); then
 // the browser and trennity.
 func (l *launcher) start(ctx context.Context) {
 	if err := l.bringUp(ctx); err != nil {
@@ -329,6 +330,9 @@ func (l *launcher) bringUp(ctx context.Context) error {
 			return err
 		}
 		if !has {
+			// B-DEMO-8: planned before the seed, so a window closed in between still loads the demo at the next start
+			l.st.PlanDemo()
+			l.save()
 			l.con.say(txtSeeding)
 			if err := l.stack.Seed(ctx, tag); err != nil {
 				return err
@@ -337,7 +341,25 @@ func (l *launcher) bringUp(ctx context.Context) error {
 		l.st.Seeded = true
 		l.save()
 	}
-	return l.stack.SyncAccess(ctx, tag)
+	if err := l.stack.SyncAccess(ctx, tag); err != nil {
+		return err
+	}
+	l.loadDemo(ctx, tag)
+	return nil
+}
+
+// loadDemo loads the demo data once (D-AS-53, B-DEMO-8): a failure is said and the app runs on; the next start tries again.
+func (l *launcher) loadDemo(ctx context.Context, tag string) {
+	if !l.st.DemoDue() {
+		return
+	}
+	l.con.say(txtDemoLoading)
+	if err := l.stack.SeedDemo(ctx, tag); err != nil {
+		l.con.say(txtDemoFail, err)
+		return
+	}
+	l.st.DemoLoaded()
+	l.save()
 }
 
 func (l *launcher) open() {

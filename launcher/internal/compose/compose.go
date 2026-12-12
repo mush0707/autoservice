@@ -99,6 +99,17 @@ func (s Stack) Seed(ctx context.Context, tag string) error {
 	return s.run(ctx, tag, "exec", "-T", "app", "php", "artisan", "db:seed", "--force")
 }
 
+// SeedDemo loads the demo data (D-AS-53, B-DEMO-8): DemoSeeder, the one way the demo enters a production database —
+// every row recorded, so the admin's header button removes it.
+func (s Stack) SeedDemo(ctx context.Context, tag string) error {
+	return s.run(ctx, tag, DemoArgs()...)
+}
+
+// DemoArgs is SeedDemo's compose command.
+func DemoArgs() []string {
+	return []string{"exec", "-T", "app", "php", "artisan", "db:seed", "--class=DemoSeeder", "--force"}
+}
+
 // HasData says whether the (migrated) database already holds accounts — a seed is then never run again, even when
 // the launcher's state was lost (B-LAUNCH-6). It reads through psql in the db container, with its own credentials.
 func (s Stack) HasData(ctx context.Context, tag string) (bool, error) {

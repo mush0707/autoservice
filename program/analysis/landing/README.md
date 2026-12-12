@@ -1,0 +1,30 @@
+# The public site (landing) — the analysis
+
+The car service's public site, built in this app (D-AS-44), to the design made in trennity (TR-707,
+https://claude.ai/artifact/KM9GrxNszuLdTK8go5Xo96, corrections 1–8) and the owner's decisions D-PX-980…996
+(`/home/mush/projects/zipup-board/trennity/decisions.md`) and D-AS-38, -40, -44 here. The intake:
+[../../backlog/INTAKE-2026-12-12-byd-and-landing.md](../../backlog/INTAKE-2026-12-12-byd-and-landing.md) item 2.
+
+| # | Phase | State | Where |
+|---|---|---|---|
+| 1 | The request | **done** — D-PX-980…996, D-AS-38, -40, -44 | trennity's and our `decisions.md` |
+| 2 | Design examples | not run (D-AS-7) — the design was made in trennity | — |
+| 3 | The data | the cars for sale are entered by hand in the new section (D-AS-44); the parts and the service from our database | — |
+| 4 | The database | next | `db.md` |
+| 5 | The scenarios | after 4 | `scenarios.md` |
+| 6 | The design | **drawn** in trennity (TR-707), corrections 7, 8 on their way; to be approved by the owner with the scenarios | the artifact above |
+| 7–10 | Behaviours, tickets, land, record | — | — |
+
+## What the build answers (D-AS-44)
+
+- **Where:** the same Laravel app — the public site at `/` (no login), the management behind the login (its own prefix).
+- **Cars for sale:** a new management section «Մեքենաներ վաճառքի» — model (the warehouse's makes / models), year, price
+  in drams, photos, in the showroom or on order, colour, description; published or not. The site shows only published.
+- **The agent:** the chat answers through our server on Claude (a small model), from our database (cars, parts with
+  price, the service), under a monthly cap (~$30, D-PX-980); past the cap, or after three misses (D-PX-985), it offers
+  our phone / WhatsApp with the message prefilled. Voice (ElevenLabs) later.
+- **Languages:** HY + RU.
+
+## Still open (asked at phase 4 / 5)
+
+N-EPC (writing to them, the 10-VIN check — D-PX-980) — outside the build for now.
